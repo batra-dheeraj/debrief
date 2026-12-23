@@ -4,6 +4,7 @@ import { auth } from "../auth.js";
 import type { AppEnv } from "../context.js";
 import { db } from "../db/client.js";
 import { user } from "../db/schema.js";
+import { usageLimitMs, usedMs } from "../services/usage.js";
 import { errorResponses, StatsSchema, security, UserSchema } from "./schemas.js";
 
 const meRoute = createRoute({
@@ -95,6 +96,8 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
         meetingsThisWeek: r?.meetings_this_week ?? 0,
         openActionItems: r?.open_action_items ?? 0,
         processing: r?.processing ?? 0,
+        usedMs: await usedMs(userId),
+        limitMs: usageLimitMs(),
       },
       200,
     );

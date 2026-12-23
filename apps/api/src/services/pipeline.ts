@@ -14,6 +14,10 @@ import { generateNotes, LlmProviderError } from "../lib/llm.js";
 import { toMeetingNotes } from "../lib/notes-schema.js";
 import { getObjectStream } from "../lib/storage.js";
 import { NOTES_SYSTEM_PROMPT, renderTranscriptForPrompt } from "./prompt.js";
+import { refundTime, refundTranscript, reserveTime } from "./usage.js";
+
+/** Allowance for the reported length being slightly shorter than the audio. */
+const END_GRACE_MS = 5_000;
 
 /** Loose comparison key for action items, so rewording like a trailing period still matches. */
 const normalize = (text: string) =>
@@ -36,14 +40,19 @@ async function fail(meetingId: string, err: unknown) {
 /** Step 1: hand the recording to AssemblyAI. */
 export async function startTranscription(meetingId: string) {
   const e = env();
+  let reserved: { userId: string; ms: number } | undefined;
   try {
     const [rec] = await db().select().from(recordings).where(eq(recordings.meetingId, meetingId));
     if (!rec) throw new Error("No recording uploaded for this meeting");
 
-    await db()
+    const [meeting] = await db()
       .update(meetings)
       .set({ status: "transcribing", error: null })
-      .where(eq(meetings.id, meetingId));
+      .where(eq(meetings.id, meetingId))
+      .returning();
+    if (!meeting) return;
+    const reservedMs = await reserveTime(meeting.userId, meeting.durationMs ?? 0);
+    if (reservedMs !== null) reserved = { userId: meeting.userId, ms: reservedMs };
 
     // Upload through AssemblyAI's /v2/upload so private/local storage still works.
     const uploadUrl = await aai.uploadAudio(await getObjectStream(rec.storageKey));
@@ -52,16 +61,19 @@ export async function startTranscription(meetingId: string) {
       audioUrl: uploadUrl,
       webhookUrl,
       webhookSecret: e.WEBHOOK_SECRET,
+      endAtMs: reservedMs === null ? undefined : reservedMs + END_GRACE_MS,
     });
+    reserved = undefined; // Submitted, so from here on the time counts.
 
     await db()
       .insert(transcripts)
-      .values({ meetingId, assemblyaiId: id })
+      .values({ meetingId, assemblyaiId: id, reservedMs })
       .onConflictDoUpdate({
         target: transcripts.meetingId,
-        set: { assemblyaiId: id, text: null, completedAt: null },
+        set: { assemblyaiId: id, reservedMs, text: null, completedAt: null },
       });
   } catch (err) {
+    if (reserved) await refundTime(reserved.userId, reserved.ms);
     await fail(meetingId, err);
   }
 }
@@ -71,6 +83,7 @@ export async function ingestTranscript(assemblyaiId: string, enqueue: Enqueue) {
   const [row] = await db()
     .select({
       meetingId: transcripts.meetingId,
+      userId: meetings.userId,
       status: meetings.status,
       durationMs: meetings.durationMs,
     })
@@ -82,6 +95,7 @@ export async function ingestTranscript(assemblyaiId: string, enqueue: Enqueue) {
   const t = await aai.getTranscript(assemblyaiId);
   if (t.status === "queued" || t.status === "processing") return;
   if (t.status === "error") {
+    await refundTranscript(row.userId, assemblyaiId);
     await fail(row.meetingId, new Error(`Transcription failed: ${t.error ?? "unknown error"}`));
     return;
   }

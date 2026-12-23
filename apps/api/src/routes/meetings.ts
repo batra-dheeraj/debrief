@@ -1,9 +1,11 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { and, desc, eq, ilike, inArray, lt, or, sql } from "drizzle-orm";
+import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "../context.js";
 import { db } from "../db/client.js";
 import { meetingNotes, meetings, recordings, speakers, transcripts } from "../db/schema.js";
 import { deleteObject } from "../lib/storage.js";
+import { assertHasTime, UsageLimitError } from "../services/usage.js";
 import { getOwnedMeeting, iso } from "./helpers.js";
 import {
   errorResponses,
@@ -208,6 +210,10 @@ export const meetingRoutes = new OpenAPIHono<AppEnv>()
   })
   .openapi(createMeetingRoute, async (c) => {
     const userId = c.get("userId");
+    await assertHasTime(userId).catch((err) => {
+      if (err instanceof UsageLimitError) throw new HTTPException(403, { message: err.message });
+      throw err;
+    });
     const body = c.req.valid("json");
     const startedAt = body.startedAt ? new Date(body.startedAt) : new Date();
     const [m] = await db()

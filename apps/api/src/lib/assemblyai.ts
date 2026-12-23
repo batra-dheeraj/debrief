@@ -42,7 +42,13 @@ export async function uploadAudio(body: ReadableStream<Uint8Array> | Uint8Array)
   return res.upload_url;
 }
 
-export type SubmitOptions = { audioUrl: string; webhookUrl?: string; webhookSecret?: string };
+export type SubmitOptions = {
+  audioUrl: string;
+  webhookUrl?: string;
+  webhookSecret?: string;
+  /** Stop transcribing here, even if the audio is longer. */
+  endAtMs?: number;
+};
 
 export async function submitTranscript(opts: SubmitOptions): Promise<{ id: string }> {
   const e = env();
@@ -55,6 +61,7 @@ export async function submitTranscript(opts: SubmitOptions): Promise<{ id: strin
       language_detection: true,
       punctuate: true,
       format_text: true,
+      ...(opts.endAtMs !== undefined ? { audio_end_at: opts.endAtMs } : {}),
       ...(opts.webhookUrl
         ? {
             webhook_url: opts.webhookUrl,

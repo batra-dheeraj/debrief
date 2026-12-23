@@ -524,6 +524,17 @@
           },
           "processing": {
             "type": "integer"
+          },
+          "usedMs": {
+            "type": "integer",
+            "description": "Recording time counted towards the limit"
+          },
+          "limitMs": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "null means no limit"
           }
         },
         "required": [
@@ -531,7 +542,9 @@
           "totalDurationMs",
           "meetingsThisWeek",
           "openActionItems",
-          "processing"
+          "processing",
+          "usedMs",
+          "limitMs"
         ]
       },
       "ExtensionToken": {

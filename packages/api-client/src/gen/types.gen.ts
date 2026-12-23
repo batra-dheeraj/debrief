@@ -127,6 +127,14 @@ export type Stats = {
     meetingsThisWeek: number;
     openActionItems: number;
     processing: number;
+    /**
+     * Recording time counted towards the limit
+     */
+    usedMs: number;
+    /**
+     * null means no limit
+     */
+    limitMs: number | null;
 };
 
 export type ExtensionToken = {

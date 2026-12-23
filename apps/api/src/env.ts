@@ -24,6 +24,8 @@ const EnvSchema = z.object({
     .enum(["true", "false"])
     .default("true")
     .transform((v) => v === "true"),
+  /** Total recording minutes each user may transcribe. Leave unset for no limit. */
+  MAX_MINUTES_PER_USER: z.coerce.number().positive().optional(),
   ASSEMBLYAI_API_KEY: z.string().min(1),
   ASSEMBLYAI_BASE_URL: z.url().default("https://api.assemblyai.com"),
   ASSEMBLYAI_LLM_BASE_URL: z.url().default("https://llm-gateway.assemblyai.com/v1"),

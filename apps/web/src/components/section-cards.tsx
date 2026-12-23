@@ -1,4 +1,4 @@
-import { getStatsOptions } from "@dictai/api-client";
+import { getStatsOptions, type Stats } from "@dictai/api-client";
 import {
   Card,
   CardDescription,
@@ -9,6 +9,14 @@ import {
 import { Skeleton } from "@dictai/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { formatDuration } from "@/lib/format";
+
+function usageText(stats: Stats | undefined) {
+  if (stats?.limitMs == null) return "Total audio recorded";
+  const limit = Math.round(stats.limitMs / 60_000);
+  if (stats.usedMs >= stats.limitMs)
+    return `All ${limit} minutes used. New audio isn’t transcribed.`;
+  return `${Math.ceil(stats.usedMs / 60_000)} of ${limit} minutes used`;
+}
 
 /** Stat cards, adapted from the shadcn dashboard-01 block. */
 export function SectionCards() {
@@ -26,7 +34,7 @@ export function SectionCards() {
     {
       label: "Time captured",
       value: formatDuration(data?.totalDurationMs),
-      footer: "Total audio transcribed",
+      footer: usageText(data),
     },
     {
       label: "Open action items",

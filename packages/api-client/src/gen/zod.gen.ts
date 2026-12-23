@@ -127,7 +127,9 @@ export const zStats = z.object({
     totalDurationMs: z.int(),
     meetingsThisWeek: z.int(),
     openActionItems: z.int(),
-    processing: z.int()
+    processing: z.int(),
+    usedMs: z.int(),
+    limitMs: z.int().nullable()
 });
 
 export const zExtensionToken = z.object({

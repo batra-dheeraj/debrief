@@ -65,6 +65,8 @@ export const StatsSchema = z
     meetingsThisWeek: z.number().int(),
     openActionItems: z.number().int(),
     processing: z.number().int(),
+    usedMs: z.number().int().openapi({ description: "Recording time counted towards the limit" }),
+    limitMs: z.number().int().nullable().openapi({ description: "null means no limit" }),
   })
   .openapi("Stats");
 

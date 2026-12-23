@@ -66,6 +66,14 @@ export const recordings = pgTable("recordings", {
   uploadedAt: timestamp("uploaded_at", { withTimezone: true }),
 });
 
+/** Recording time each user has spent; survives meeting deletion. */
+export const transcriptionUsage = pgTable("transcription_usage", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  usedMs: bigint("used_ms", { mode: "number" }).notNull().default(0),
+});
+
 export const transcripts = pgTable(
   "transcripts",
   {
@@ -76,6 +84,8 @@ export const transcripts = pgTable(
     language: text("language"),
     confidence: real("confidence"),
     speechModel: text("speech_model"),
+    /** Time taken from the user's allowance; null when unlimited or refunded. */
+    reservedMs: integer("reserved_ms"),
     text: text("text"),
     searchVector: tsvector("search_vector").generatedAlwaysAs(
       sql`to_tsvector('english', coalesce(text, ''))`,
