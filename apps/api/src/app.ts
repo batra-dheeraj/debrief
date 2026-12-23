@@ -18,7 +18,7 @@ import { webhookRoutes } from "./routes/webhooks.js";
 export const OPENAPI_DOC = {
   openapi: "3.1.0",
   info: {
-    title: "DictAI API",
+    title: "Debrief API",
     version: "1.0.0",
     description:
       "Record Google Meet calls, transcribe them with AssemblyAI and get structured notes.",
@@ -99,7 +99,7 @@ export function createApp() {
   app.route("/webhooks", webhookRoutes);
   app.route("/v1", createApiRoutes());
   app.get("/openapi.json", (c) => c.json(getOpenApiDocument()));
-  app.get("/docs", Scalar({ url: "/openapi.json", pageTitle: "DictAI API" }));
+  app.get("/docs", Scalar({ url: "/openapi.json", pageTitle: "Debrief API" }));
 
   if (e.WEB_DIST) {
     const root = e.WEB_DIST;

@@ -11,7 +11,7 @@ export function meetingToMarkdown(opts: {
   const { notes } = opts;
   const out: string[] = [`# ${opts.title}`, ""];
   out.push(
-    `_${opts.startedAt.toUTCString()}${opts.durationMs ? ` · ${formatTimestamp(opts.durationMs)}` : ""} · recorded with DictAI_`,
+    `_${opts.startedAt.toUTCString()}${opts.durationMs ? ` · ${formatTimestamp(opts.durationMs)}` : ""} · recorded with Debrief_`,
     "",
   );
   if (notes) {

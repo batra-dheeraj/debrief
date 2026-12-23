@@ -1,6 +1,6 @@
-# DictAI (Dictation AI)
+# Debrief
 
-Record Google Meet calls with a Chrome extension. DictAI transcribes them with
+Record Google Meet calls with a Chrome extension. Debrief transcribes them with
 [AssemblyAI](https://www.assemblyai.com/), turns them into structured notes (summary, topics,
 decisions, action items, open questions), and lists every meeting in a dashboard.
 
@@ -15,7 +15,7 @@ packages/ui        shared shadcn/ui components and theme
 
 ## How it works
 
-1. In a Meet call, click the DictAI toolbar icon and press **Record** (or press `Alt+Shift+R`).
+1. In a Meet call, click the Debrief toolbar icon and press **Record** (or press `Alt+Shift+R`).
    Chrome only allows tab capture after you click the extension itself, so recording starts
    from the toolbar icon. The in-call overlay shows the timer and a **Stop** button.
 2. An offscreen document mixes the Meet tab audio with your microphone. It records webm/opus

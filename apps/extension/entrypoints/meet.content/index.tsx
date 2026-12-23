@@ -56,7 +56,7 @@ function Overlay() {
     return (
       <div style={pill} role="status">
         <span style={{ width: 10, height: 10, borderRadius: 99, background: "#ef4444" }} />
-        DictAI recording · {elapsed}
+        Debrief recording · {elapsed}
         <button
           type="button"
           onClick={() => send({ type: "stop-recording" } satisfies BackgroundMessage)}
@@ -77,13 +77,13 @@ function Overlay() {
     );
   }
   if (mine && rec.phase === "uploading") {
-    return <div style={pill}>DictAI: uploading recording…</div>;
+    return <div style={pill}>Debrief: uploading recording…</div>;
   }
   if (rec || dismissed) return null;
   return (
     <div style={pill}>
       <span style={{ width: 10, height: 10, borderRadius: 99, background: "#9ca3af" }} />
-      Click the DictAI icon (or Alt+Shift+R) to record
+      Click the Debrief icon (or Alt+Shift+R) to record
       <button
         type="button"
         aria-label="Dismiss"

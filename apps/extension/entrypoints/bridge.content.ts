@@ -2,7 +2,7 @@ import { defineContentScript } from "wxt/utils/define-content-script";
 import type { BackgroundMessage } from "@/lib/messages";
 
 /**
- * Runs on the DictAI dashboard. Relays the token from /extension/connect to the background
+ * Runs on the Debrief dashboard. Relays the token from /extension/connect to the background
  * worker via window.postMessage, so the dashboard needs no extension ID.
  */
 export default defineContentScript({

@@ -22,7 +22,7 @@ export function AppSidebar({ user, ...props }: ComponentProps<typeof Sidebar> & 
             <SidebarMenuButton asChild className="data-[slot=sidebar-menu-button]:p-1.5!">
               <Link to="/">
                 <img src="/favicon.svg" alt="" className="size-5" />
-                <span className="text-base font-semibold">DictAI</span>
+                <span className="text-base font-semibold">Debrief</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

@@ -61,7 +61,7 @@ async function startRecording(tabId: number): Promise<Result> {
     return { ok: false, error: "Review and accept the data notice first." };
   }
   const auth = await authItem.getValue();
-  if (!auth) return { ok: false, error: "Connect the extension to your DictAI account first." };
+  if (!auth) return { ok: false, error: "Connect the extension to your Debrief account first." };
   if (await recordingItem.getValue()) return { ok: false, error: "Already recording." };
 
   const tab = await chrome.tabs.get(tabId);

@@ -24,7 +24,7 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 export const getPublicConfig = <ThrowOnError extends boolean = false>(options?: Options<GetPublicConfigData, ThrowOnError>): RequestResult<GetPublicConfigResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetPublicConfigResponses, unknown, ThrowOnError>({ url: '/v1/public/config', ...options });
 
 /**
- * List meetings recorded by DictAI
+ * List meetings recorded by Debrief
  */
 export const listMeetings = <ThrowOnError extends boolean = false>(options?: Options<ListMeetingsData, ThrowOnError>): RequestResult<ListMeetingsResponses, ListMeetingsErrors, ThrowOnError> => (options?.client ?? client).get<ListMeetingsResponses, ListMeetingsErrors, ThrowOnError>({
     security: [{
@@ -269,7 +269,7 @@ export const getStats = <ThrowOnError extends boolean = false>(options?: Options
 });
 
 /**
- * Issue a bearer token for the DictAI Chrome extension
+ * Issue a bearer token for the Debrief Chrome extension
  *
  * Creates a separate long-lived session so signing out of the dashboard does not disconnect the extension.
  */

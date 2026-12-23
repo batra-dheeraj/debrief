@@ -68,7 +68,7 @@ const listRoute = createRoute({
   path: "/meetings",
   operationId: "listMeetings",
   tags: ["Meetings"],
-  summary: "List meetings recorded by DictAI",
+  summary: "List meetings recorded by Debrief",
   security,
   request: {
     query: z.object({

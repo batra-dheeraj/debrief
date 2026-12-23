@@ -52,7 +52,7 @@ function Settings() {
         <Card>
           <CardHeader>
             <CardTitle>Chrome extension</CardTitle>
-            <CardDescription>Record Google Meet calls straight into DictAI.</CardDescription>
+            <CardDescription>Record Google Meet calls straight into Debrief.</CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild variant="outline">
@@ -64,7 +64,7 @@ function Settings() {
           <CardHeader>
             <CardTitle>API</CardTitle>
             <CardDescription>
-              The DictAI REST API is described by an OpenAPI 3.1 spec.
+              The Debrief REST API is described by an OpenAPI 3.1 spec.
             </CardDescription>
           </CardHeader>
           <CardContent>

@@ -58,6 +58,6 @@ describe("docs", () => {
   it("serves the OpenAPI document", async () => {
     const res = await app.request("/openapi.json");
     expect(res.status).toBe(200);
-    expect(((await res.json()) as { info: { title: string } }).info.title).toBe("DictAI API");
+    expect(((await res.json()) as { info: { title: string } }).info.title).toBe("Debrief API");
   });
 });

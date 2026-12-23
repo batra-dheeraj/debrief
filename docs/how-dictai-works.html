@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How DictAI works</title>
-<meta name="claude:search" content="An interactive explainer of the DictAI meeting recorder's architecture. Step through an animated diagram that follows one meeting's audio from a Google Meet tab through a Chrome extension, storage, a job worker, AssemblyAI speech-to-text and an LLM, into a React dashboard. Also covers why Docker is used, the meeting status lifecycle, how data changes shape, and a frontend-to-backend glossary. Similar to a system design walkthrough or data flow diagram.">
+<title>How Debrief works</title>
+<meta name="claude:search" content="An interactive explainer of the Debrief meeting recorder's architecture. Step through an animated diagram that follows one meeting's audio from a Google Meet tab through a Chrome extension, storage, a job worker, AssemblyAI speech-to-text and an LLM, into a React dashboard. Also covers why Docker is used, the meeting status lifecycle, how data changes shape, and a frontend-to-backend glossary. Similar to a system design walkthrough or data flow diagram.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <style>
@@ -112,11 +112,11 @@ th{font-weight:600;font-size:14px;color:var(--soft)}
 <section class="band hero" id="flow">
   <div class="wrap">
     <h1>What happens to your voice between “Record” and the dashboard</h1>
-    <p class="lead">DictAI is four programs in three places: a Chrome extension in your browser, an API and a job worker on your server, two data stores in Docker, and two AI models at AssemblyAI. Press Play, or step through the 12 stages one at a time.</p>
+    <p class="lead">Debrief is four programs in three places: a Chrome extension in your browser, an API and a job worker on your server, two data stores in Docker, and two AI models at AssemblyAI. Press Play, or step through the 12 stages one at a time.</p>
 
     <div class="flow">
       <div class="stage">
-        <svg id="dia" viewBox="0 0 1000 540" role="img" aria-label="DictAI architecture: the Meet tab and extension in the browser, the API, worker, Postgres and S3 storage on the backend, and AssemblyAI speech-to-text and LLM Gateway in the cloud. The highlighted path shows the current step's data.">
+        <svg id="dia" viewBox="0 0 1000 540" role="img" aria-label="Debrief architecture: the Meet tab and extension in the browser, the API, worker, Postgres and S3 storage on the backend, and AssemblyAI speech-to-text and LLM Gateway in the cloud. The highlighted path shows the current step's data.">
           <rect class="lane" x="10" y="10" width="232" height="520" rx="14"/>
           <rect class="lane" x="262" y="10" width="476" height="520" rx="14"/>
           <rect class="lane" x="758" y="10" width="232" height="520" rx="14"/>
@@ -212,7 +212,7 @@ th{font-weight:600;font-size:14px;color:var(--soft)}
     <h2>Frontend ideas you already know, on the backend</h2>
     <div class="scroll">
       <table class="stack">
-        <thead><tr><th>You know (FE)</th><th>The backend version</th><th>In DictAI</th></tr></thead>
+        <thead><tr><th>You know (FE)</th><th>The backend version</th><th>In Debrief</th></tr></thead>
         <tbody id="fe"></tbody>
       </table>
     </div>
@@ -223,7 +223,7 @@ th{font-weight:600;font-size:14px;color:var(--soft)}
 {
 const N = {
   meet:{x:30,y:52,w:190,h:64,t:"Google Meet tab",s:"other people's voices"},
-  ext:{x:30,y:190,w:190,h:64,t:"DictAI extension",s:"offscreen recorder"},
+  ext:{x:30,y:190,w:190,h:64,t:"Debrief extension",s:"offscreen recorder"},
   idb:{x:30,y:320,w:190,h:64,t:"IndexedDB",s:"10-second audio chunks"},
   dash:{x:30,y:448,w:190,h:64,t:"Dashboard (React)",s:"TanStack Query"},
   api:{x:300,y:176,w:180,h:64,t:"Hono API",s:"/v1 routes, :8787"},
@@ -330,7 +330,7 @@ speakers:  (A, "Speaker A"), (B, "Speaker B")`},
   fe:"<b>FE analogy:</b> the JSON schema is a TypeScript type that the AI has to obey.",
   d:`POST https://llm-gateway.assemblyai.com/v1/chat/completions
 { "model": "gemma-4-31b",
-  "messages": [ { "role": "system", "content": "You are DictAI… Never invent…" },
+  "messages": [ { "role": "system", "content": "You are Debrief… Never invent…" },
                 { "role": "user", "content": "[00:08] Speaker B: I agree with…" } ],
   "response_format": { "type": "json_schema", "json_schema": { "strict": true, … } } }`},
  {t:"Notes are checked with Zod and saved",st:"ready",f:"apps/api/src/lib/notes-schema.ts",

@@ -41,11 +41,11 @@ function ConnectExtension() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Puzzle className="size-5" /> Connect the DictAI extension
+              <Puzzle className="size-5" /> Connect the Debrief extension
             </CardTitle>
             <CardDescription>
               The extension records Google Meet audio (other participants and your microphone) and
-              uploads it to your DictAI account when the call ends.
+              uploads it to your Debrief account when the call ends.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -58,7 +58,7 @@ function ConnectExtension() {
               </p>
             ) : (
               <p className="text-muted-foreground">
-                Extension not found. Install DictAI in Chrome, then reload this page.
+                Extension not found. Install Debrief in Chrome, then reload this page.
               </p>
             )}
             {connect.isSuccess ? (
@@ -87,7 +87,7 @@ function ConnectExtension() {
             </CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
-            Recording laws differ by country and state. Tell everyone in the call that DictAI is
+            Recording laws differ by country and state. Tell everyone in the call that Debrief is
             recording before you start.
           </CardContent>
         </Card>

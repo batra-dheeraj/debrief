@@ -20,21 +20,21 @@ function Consent() {
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <ShieldCheck className="size-5" /> Before you record with DictAI
+          <ShieldCheck className="size-5" /> Before you record with Debrief
         </CardTitle>
         <CardDescription>Please read what happens to your meeting data.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            When you press Record, DictAI captures the audio of the Google Meet tab and, if you
+            When you press Record, Debrief captures the audio of the Google Meet tab and, if you
             allow it, your microphone.
           </li>
           <li>
             It also saves the meeting title, code and the participant names shown in the call.
           </li>
           <li>
-            When recording stops, this is uploaded to your DictAI account. AssemblyAI processes the
+            When recording stops, this is uploaded to your Debrief account. AssemblyAI processes the
             audio to create the transcript and notes.
           </li>
           <li>You must tell everyone in the call, and get their consent, before you record.</li>
@@ -80,18 +80,18 @@ function Microphone() {
       variant="outline"
       onClick={() => chrome.tabs.create({ url: `${DEFAULT_WEB_URL}/extension/connect` })}
     >
-      Next: connect your DictAI account
+      Next: connect your Debrief account
     </Button>
   );
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Mic className="size-5" /> Allow DictAI to use your microphone
+          <Mic className="size-5" /> Allow Debrief to use your microphone
         </CardTitle>
         <CardDescription>
-          DictAI records the other participants from the Meet tab. To include your own voice it also
-          needs your microphone. Audio is only captured while you are recording.
+          Debrief records the other participants from the Meet tab. To include your own voice it
+          also needs your microphone. Audio is only captured while you are recording.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">

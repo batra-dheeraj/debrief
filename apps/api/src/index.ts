@@ -9,7 +9,7 @@ const e = env();
 await ensureBucket();
 await startQueue();
 const server = serve({ fetch: createApp().fetch, port: e.PORT }, (info) => {
-  console.log(`DictAI API listening on http://localhost:${info.port} (docs: /docs)`);
+  console.log(`Debrief API listening on http://localhost:${info.port} (docs: /docs)`);
 });
 
 async function shutdown() {

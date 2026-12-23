@@ -39,7 +39,7 @@ export async function startRecording(opts: {
         audio: { echoCancellation: true, noiseSuppression: true },
       });
     } catch (err) {
-      console.warn("[DictAI] Microphone unavailable, recording tab audio only", err);
+      console.warn("[Debrief] Microphone unavailable, recording tab audio only", err);
     }
   }
 

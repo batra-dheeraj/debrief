@@ -60,7 +60,7 @@ export const getPublicConfigOptions = (options?: Options<GetPublicConfigData>) =
 export const listMeetingsQueryKey = (options?: Options<ListMeetingsData>) => createQueryKey('listMeetings', options);
 
 /**
- * List meetings recorded by DictAI
+ * List meetings recorded by Debrief
  */
 export const listMeetingsOptions = (options?: Options<ListMeetingsData>) => queryOptions<ListMeetingsResponse, ListMeetingsError, ListMeetingsResponse, ReturnType<typeof listMeetingsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -107,7 +107,7 @@ const createInfiniteParams = <K extends Pick<QueryKey<Options>[0], 'body' | 'hea
 export const listMeetingsInfiniteQueryKey = (options?: Options<ListMeetingsData>): QueryKey<Options<ListMeetingsData>> => createQueryKey('listMeetings', options, true);
 
 /**
- * List meetings recorded by DictAI
+ * List meetings recorded by Debrief
  */
 export const listMeetingsInfiniteOptions = (options?: Options<ListMeetingsData>) => {
     const opts = infiniteQueryOptions<ListMeetingsResponse, ListMeetingsError, InfiniteData<ListMeetingsResponse>, QueryKey<Options<ListMeetingsData>>, string | Pick<QueryKey<Options<ListMeetingsData>>[0], 'body' | 'headers' | 'path' | 'query'>>(
@@ -414,7 +414,7 @@ export const getStatsOptions = (options?: Options<GetStatsData>) => queryOptions
 });
 
 /**
- * Issue a bearer token for the DictAI Chrome extension
+ * Issue a bearer token for the Debrief Chrome extension
  *
  * Creates a separate long-lived session so signing out of the dashboard does not disconnect the extension.
  */

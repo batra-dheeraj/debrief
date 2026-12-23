@@ -1,5 +1,5 @@
 /**
- * The DictAI extension injects a content script into /extension/connect.
+ * The Debrief extension injects a content script into /extension/connect.
  * We talk to it with window.postMessage, so the dashboard needs no extension ID.
  */
 export const BRIDGE = {

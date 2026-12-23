@@ -37,7 +37,7 @@ const extensionTokenRoute = createRoute({
   path: "/extension/token",
   operationId: "createExtensionToken",
   tags: ["Account"],
-  summary: "Issue a bearer token for the DictAI Chrome extension",
+  summary: "Issue a bearer token for the Debrief Chrome extension",
   description:
     "Creates a separate long-lived session so signing out of the dashboard does not disconnect the extension.",
   security,

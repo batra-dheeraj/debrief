@@ -52,7 +52,7 @@ export function Popup() {
     <div className="w-80 bg-background p-3 text-foreground">
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2 font-semibold">
-          <img src="/icon/48.png" alt="" className="size-5" /> DictAI
+          <img src="/icon/48.png" alt="" className="size-5" /> Debrief
         </div>
         <Button variant="ghost" size="sm" onClick={() => openTab(webUrl)}>
           Dashboard <ExternalLink />
@@ -63,7 +63,7 @@ export function Popup() {
         <Card className="gap-3 py-4">
           <CardHeader className="px-4">
             <CardTitle className="text-base">Before you record</CardTitle>
-            <CardDescription>Review how DictAI handles your meeting data.</CardDescription>
+            <CardDescription>Review how Debrief handles your meeting data.</CardDescription>
           </CardHeader>
           <CardContent className="px-4">
             <Button
@@ -78,7 +78,7 @@ export function Popup() {
         <Card className="gap-3 py-4">
           <CardHeader className="px-4">
             <CardTitle className="text-base">Connect your account</CardTitle>
-            <CardDescription>Sign in to DictAI and link this extension.</CardDescription>
+            <CardDescription>Sign in to Debrief and link this extension.</CardDescription>
           </CardHeader>
           <CardContent className="px-4">
             <Button className="w-full" onClick={() => openTab(`${webUrl}/extension/connect`)}>
@@ -142,7 +142,7 @@ export function Popup() {
               ) : (
                 <span className="size-2.5 rounded-full bg-red-500" />
               )}
-              Record with DictAI
+              Record with Debrief
             </Button>
             {!micGranted ? (
               <Button

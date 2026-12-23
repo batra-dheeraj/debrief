@@ -62,7 +62,7 @@ export function AuthForm({
       <Card>
         <CardHeader className="text-center">
           <CardTitle className="text-xl">
-            {mode === "login" ? "Welcome back" : "Create your DictAI account"}
+            {mode === "login" ? "Welcome back" : "Create your Debrief account"}
           </CardTitle>
           <CardDescription>
             {mode === "login"
@@ -147,7 +147,7 @@ export function AuthPage({ children }: { children: React.ReactNode }) {
       <div className="flex w-full max-w-sm flex-col gap-6">
         <div className="flex items-center gap-2 self-center font-medium">
           <img src="/favicon.svg" alt="" className="size-6" />
-          DictAI
+          Debrief
         </div>
         {children}
         <Link to="/privacy" className="text-center text-xs text-muted-foreground hover:underline">

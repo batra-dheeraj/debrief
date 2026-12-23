@@ -116,7 +116,7 @@ export function MeetingsTable() {
                       <>
                         <p className="font-medium text-foreground">No meetings yet</p>
                         <p className="text-sm">
-                          Join a Google Meet and click “Record with DictAI” in the extension.
+                          Join a Google Meet and click “Record with Debrief” in the extension.
                         </p>
                       </>
                     )}

@@ -4,7 +4,7 @@ export const Route = createFileRoute("/privacy")({ component: Privacy });
 
 const SECTIONS: { title: string; body: string[] }[] = [
   {
-    title: "What DictAI collects",
+    title: "What Debrief collects",
     body: [
       "Account details: your name, email address and password (stored only as a hash). If you sign in with Google, we receive your name, email address and profile picture.",
       "Meeting recordings: when you start a recording, the audio of the Google Meet tab and, if you allow it, your microphone. The extension records only between the moment you press Record and the moment the recording stops.",
@@ -18,13 +18,13 @@ const SECTIONS: { title: string; body: string[] }[] = [
     body: [
       "Only to record, transcribe and summarise your meetings, show them to you, and keep your account secure.",
       "We do not sell your data, use it for advertising, or use it to judge creditworthiness. We do not read your recordings or notes unless you ask for help with them, or when needed for security or by law.",
-      "The use of information received by the DictAI extension adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.",
+      "The use of information received by the Debrief extension adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.",
     ],
   },
   {
     title: "Who processes it",
     body: [
-      "Railway hosts the DictAI app, its database and the stored recordings.",
+      "Railway hosts the Debrief app, its database and the stored recordings.",
       "AssemblyAI receives the recording to create the transcript, and the transcript to write the notes.",
       "Google handles sign-in if you choose Continue with Google.",
     ],
@@ -32,8 +32,8 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: "How long it is kept",
     body: [
-      "Recordings, transcripts and notes stay in your account until you delete the meeting. Deleting a meeting removes them from the DictAI database and storage.",
-      "AssemblyAI keeps its own copies for a limited time under its data retention policy. Deleting a meeting in DictAI does not delete those copies early.",
+      "Recordings, transcripts and notes stay in your account until you delete the meeting. Deleting a meeting removes them from the Debrief database and storage.",
+      "AssemblyAI keeps its own copies for a limited time under its data retention policy. Deleting a meeting in Debrief does not delete those copies early.",
       "While recording, audio is kept temporarily in your browser and removed after a successful upload.",
       "To delete your whole account, contact us.",
     ],
@@ -47,13 +47,13 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: "Security",
     body: [
-      "Data is encrypted while it travels between your browser, DictAI and the services above. Recordings are private and are opened through links that expire.",
+      "Data is encrypted while it travels between your browser, Debrief and the services above. Recordings are private and are opened through links that expire.",
     ],
   },
   {
     title: "Contact",
     body: [
-      "DictAI is operated by Dheeraj Batra. For questions or deletion requests, use the developer contact email on the DictAI page in the Chrome Web Store.",
+      "Debrief is operated by Dheeraj Batra. For questions or deletion requests, use the developer contact email on the Debrief page in the Chrome Web Store.",
     ],
   },
 ];
@@ -63,9 +63,9 @@ function Privacy() {
     <main className="mx-auto max-w-2xl space-y-8 px-6 py-12">
       <header className="space-y-3">
         <img src="/favicon.svg" alt="" className="size-10" />
-        <h1 className="text-3xl font-semibold tracking-tight">DictAI privacy policy</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Debrief privacy policy</h1>
         <p className="text-sm text-muted-foreground">
-          Applies to the DictAI website and Chrome extension. Last updated 23 December 2026.
+          Applies to the Debrief website and Chrome extension. Last updated 23 December 2026.
         </p>
       </header>
       {SECTIONS.map((s) => (

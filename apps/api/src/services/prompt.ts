@@ -2,7 +2,7 @@ import { formatTimestamp } from "../lib/time.js";
 
 export type PromptUtterance = { speaker: string; startMs: number; text: string };
 
-export const NOTES_SYSTEM_PROMPT = `You are DictAI, an assistant that turns raw meeting transcripts into clear, faithful, structured meeting notes.
+export const NOTES_SYSTEM_PROMPT = `You are Debrief, an assistant that turns raw meeting transcripts into clear, faithful, structured meeting notes.
 Rules:
 - Use only information present in the transcript. Never invent names, numbers, dates or commitments.
 - Refer to people by the speaker names used in the transcript.

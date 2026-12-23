@@ -23,13 +23,13 @@ export default defineConfig({
     },
   }),
   manifest: {
-    name: "DictAI: Meeting Recorder",
+    name: "Debrief: Meeting Recorder",
     description: "Record Google Meet calls and get AI transcripts and structured notes.",
     permissions: ["tabCapture", "offscreen", "storage"],
     host_permissions: [
       ...new Set(["https://meet.google.com/*", origin(API_URL), origin(UPLOAD_ORIGIN)]),
     ],
-    action: { default_title: "DictAI" },
+    action: { default_title: "Debrief" },
     commands: {
       "toggle-recording": {
         suggested_key: { default: "Alt+Shift+R" },
