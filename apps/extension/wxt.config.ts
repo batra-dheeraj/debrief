@@ -25,7 +25,7 @@ export default defineConfig({
   manifest: {
     name: "DictAI: Meeting Recorder",
     description: "Record Google Meet calls and get AI transcripts and structured notes.",
-    permissions: ["tabCapture", "offscreen", "storage", "tabs"],
+    permissions: ["tabCapture", "offscreen", "storage"],
     host_permissions: [
       ...new Set(["https://meet.google.com/*", origin(API_URL), origin(UPLOAD_ORIGIN)]),
     ],

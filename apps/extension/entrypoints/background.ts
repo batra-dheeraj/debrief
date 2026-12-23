@@ -3,7 +3,13 @@ import { defineBackground } from "wxt/utils/define-background";
 import { apiClientFor, apiErrorMessage } from "@/lib/api";
 import { type MeetingInfo, meetCodeFromUrl } from "@/lib/meet";
 import type { BackgroundMessage, ContentMessage, OffscreenMessage, Result } from "@/lib/messages";
-import { authItem, micGrantedItem, pendingUploadsItem, recordingItem } from "@/lib/state";
+import {
+  authItem,
+  consentItem,
+  micGrantedItem,
+  pendingUploadsItem,
+  recordingItem,
+} from "@/lib/state";
 
 const OFFSCREEN_PATH = "/offscreen.html";
 
@@ -46,7 +52,14 @@ async function meetingInfo(tabId: number, url: string | undefined): Promise<Meet
   }
 }
 
+const openWelcome = () => chrome.tabs.create({ url: chrome.runtime.getURL("/permissions.html") });
+
 async function startRecording(tabId: number): Promise<Result> {
+  // Checked here, not just in the popup, because the keyboard shortcut also starts recordings.
+  if (!(await consentItem.getValue())) {
+    await openWelcome();
+    return { ok: false, error: "Review and accept the data notice first." };
+  }
   const auth = await authItem.getValue();
   if (!auth) return { ok: false, error: "Connect the extension to your DictAI account first." };
   if (await recordingItem.getValue()) return { ok: false, error: "Already recording." };
@@ -211,13 +224,15 @@ export default defineBackground(() => {
     const rec = await recordingItem.getValue();
     if (rec?.tabId === tabId && rec.phase === "recording") await stopRecording();
   });
-  chrome.tabs.onUpdated.addListener(async (tabId, change) => {
-    if (!change.url) return;
+  // Without the "tabs" permission Chrome hides URLs of other sites, so a missing URL means the
+  // tab left Meet. Those navigations only show up as a "loading" status.
+  chrome.tabs.onUpdated.addListener(async (tabId, change, tab) => {
+    if (!change.url && change.status !== "loading") return;
     const rec = await recordingItem.getValue();
     if (
       rec?.tabId === tabId &&
       rec.phase === "recording" &&
-      meetCodeFromUrl(change.url) !== rec.meetCode
+      meetCodeFromUrl(tab.url) !== rec.meetCode
     ) {
       await stopRecording();
     }
@@ -235,7 +250,7 @@ export default defineBackground(() => {
 
   chrome.runtime.onInstalled.addListener(async ({ reason }) => {
     if (reason === "install") {
-      await chrome.tabs.create({ url: chrome.runtime.getURL("/permissions.html") });
+      await openWelcome();
     }
   });
 });

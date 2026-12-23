@@ -57,18 +57,9 @@ function ConnectExtension() {
                 Extension detected{detected.data.version ? ` (v${detected.data.version})` : ""}.
               </p>
             ) : (
-              <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
-                <li>
-                  Build it with <code>pnpm --filter @dictai/extension build</code>.
-                </li>
-                <li>
-                  Open <code>chrome://extensions</code>, turn on Developer mode, and click{" "}
-                  <em>Load unpacked</em>.
-                </li>
-                <li>
-                  Select <code>apps/extension/.output/chrome-mv3</code>, then reload this page.
-                </li>
-              </ol>
+              <p className="text-muted-foreground">
+                Extension not found. Install DictAI in Chrome, then reload this page.
+              </p>
             )}
             {connect.isSuccess ? (
               <p className="flex items-center gap-2 font-medium">

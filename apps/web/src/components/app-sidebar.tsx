@@ -9,7 +9,6 @@ import {
   SidebarMenuItem,
 } from "@dictai/ui/components/sidebar";
 import { Link } from "@tanstack/react-router";
-import { AudioLines } from "lucide-react";
 import type { ComponentProps } from "react";
 import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
@@ -22,7 +21,7 @@ export function AppSidebar({ user, ...props }: ComponentProps<typeof Sidebar> & 
           <SidebarMenuItem>
             <SidebarMenuButton asChild className="data-[slot=sidebar-menu-button]:p-1.5!">
               <Link to="/">
-                <AudioLines className="size-5!" />
+                <img src="/favicon.svg" alt="" className="size-5" />
                 <span className="text-base font-semibold">DictAI</span>
               </Link>
             </SidebarMenuButton>

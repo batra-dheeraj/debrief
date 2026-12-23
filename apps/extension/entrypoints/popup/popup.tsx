@@ -6,21 +6,18 @@ import {
   CardHeader,
   CardTitle,
 } from "@dictai/ui/components/card";
-import {
-  AudioLines,
-  CircleStop,
-  ExternalLink,
-  Loader2,
-  Mic,
-  MicOff,
-  RotateCcw,
-  X,
-} from "lucide-react";
+import { CircleStop, ExternalLink, Loader2, Mic, MicOff, RotateCcw, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DEFAULT_WEB_URL } from "@/lib/config";
 import { meetCodeFromUrl } from "@/lib/meet";
 import type { BackgroundMessage } from "@/lib/messages";
-import { authItem, micGrantedItem, pendingUploadsItem, recordingItem } from "@/lib/state";
+import {
+  authItem,
+  consentItem,
+  micGrantedItem,
+  pendingUploadsItem,
+  recordingItem,
+} from "@/lib/state";
 import { send, useElapsed, useStorageItem } from "@/lib/use-storage";
 
 const sendBg = (m: BackgroundMessage) => send(m);
@@ -30,6 +27,7 @@ export function Popup() {
   const auth = useStorageItem(authItem);
   const recording = useStorageItem(recordingItem);
   const pending = useStorageItem(pendingUploadsItem) ?? [];
+  const consented = useStorageItem(consentItem);
   const micGranted = useStorageItem(micGrantedItem);
   const [tab, setTab] = useState<chrome.tabs.Tab>();
   const [error, setError] = useState<string | null>(null);
@@ -54,14 +52,29 @@ export function Popup() {
     <div className="w-80 bg-background p-3 text-foreground">
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2 font-semibold">
-          <AudioLines className="size-5" /> DictAI
+          <img src="/icon/48.png" alt="" className="size-5" /> DictAI
         </div>
         <Button variant="ghost" size="sm" onClick={() => openTab(webUrl)}>
           Dashboard <ExternalLink />
         </Button>
       </div>
 
-      {auth === undefined ? null : !auth ? (
+      {auth === undefined || consented === undefined ? null : !consented ? (
+        <Card className="gap-3 py-4">
+          <CardHeader className="px-4">
+            <CardTitle className="text-base">Before you record</CardTitle>
+            <CardDescription>Review how DictAI handles your meeting data.</CardDescription>
+          </CardHeader>
+          <CardContent className="px-4">
+            <Button
+              className="w-full"
+              onClick={() => openTab(chrome.runtime.getURL("/permissions.html"))}
+            >
+              Review and agree
+            </Button>
+          </CardContent>
+        </Card>
+      ) : !auth ? (
         <Card className="gap-3 py-4">
           <CardHeader className="px-4">
             <CardTitle className="text-base">Connect your account</CardTitle>

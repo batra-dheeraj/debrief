@@ -7,6 +7,7 @@
     "dev": "wxt",
     "build": "wxt build",
     "zip": "wxt zip",
+    "zip:store": "WXT_API_URL=https://dictai-production.up.railway.app WXT_WEB_URL=https://dictai-production.up.railway.app WXT_UPLOAD_ORIGIN=https://recordings-3xqnlvryjxfte4.t3.storageapi.dev wxt zip",
     "typecheck": "wxt prepare && tsc --noEmit",
     "test": "vitest run"
   },
