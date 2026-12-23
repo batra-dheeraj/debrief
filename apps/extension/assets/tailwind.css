@@ -1,0 +1,3 @@
+@import "@dictai/ui/globals.css";
+@source "../entrypoints/**/*.{ts,tsx}";
+@source "../lib/**/*.{ts,tsx}";

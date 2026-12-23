@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How DictAI works</title>
+<meta name="claude:search" content="An interactive explainer of the DictAI meeting recorder's architecture. Step through an animated diagram that follows one meeting's audio from a Google Meet tab through a Chrome extension, storage, a job worker, AssemblyAI speech-to-text and an LLM, into a React dashboard. Also covers why Docker is used, the meeting status lifecycle, how data changes shape, and a frontend-to-backend glossary. Similar to a system design walkthrough or data flow diagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#eef5f0);--soft:light-dark(#4a4f57,#a9b8ae);--mist:light-dark(#eafaf2,#0e2419);--line:light-dark(#d5ddd8,#24402f);--card:light-dark(#ffffff,#0b1c13);--green:#00a862;--greenInk:light-dark(#007a47,#3fd690);--code:light-dark(#f4f6f5,#0f2218)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px)}
+h2{font-size:clamp(26px,3.2vw,38px);margin-bottom:12px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--greenInk)}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--code);border-radius:10px;padding:12px 14px;margin:0;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;color:var(--soft);max-width:68ch;margin-top:12px}
+.hero{background:var(--mist)}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+.nav a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:6px 12px;border-radius:99px;border:1px solid var(--line)}
+.nav a:hover{border-color:var(--green)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+
+/* flow explorer */
+.flow{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;margin-top:24px;align-items:start}
+@media(max-width:980px){.flow{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;overflow-x:auto}
+.stage svg{display:block;width:100%;min-width:620px;height:auto}
+.lane{fill:var(--mist);stroke:none}
+.laneT{font:600 13px Inter,sans-serif;fill:var(--soft)}
+.box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.dock{fill:none;stroke:var(--soft);stroke-width:1.2;stroke-dasharray:5 5}
+.dockT{font:500 12px Inter,sans-serif;fill:var(--soft)}
+.node text{font:600 13px Inter,sans-serif;fill:var(--ink)}
+.node .sub{font:400 11.5px Inter,sans-serif;fill:var(--soft)}
+.node.on .box{stroke:var(--green);stroke-width:3;fill:light-dark(#f2fff8,#0f2d1d)}
+.edge{stroke:var(--line);stroke-width:2;fill:none}
+.edge.on{stroke:var(--green);stroke-width:3}
+.elab{font:600 12px Inter,sans-serif;fill:var(--greenInk);paint-order:stroke;stroke:var(--card);stroke-width:5px}
+.dot{fill:var(--green)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--green)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+button.primary{background:var(--green);border-color:var(--green);color:#fff}
+.count{font-size:14px;color:var(--soft);margin-left:auto}
+.pips{display:flex;gap:4px;margin-bottom:16px}
+.pips span{height:6px;flex:1;border-radius:3px;background:var(--line);cursor:pointer}
+.pips span.done{background:var(--green)}
+.badge{display:inline-block;font:600 13px Inter,sans-serif;padding:3px 10px;border-radius:99px;background:var(--mist);color:var(--greenInk);border:1px solid var(--green)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--soft);margin:10px 0 12px}
+.fe{font-size:14px;background:var(--mist);border-radius:10px;padding:10px 12px;margin:12px 0}
+.fe b{color:var(--greenInk)}
+
+/* docker */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.green{background:var(--green);color:#fff}
+.green h2,.green h3{color:#fff}
+.green p{color:#eafff4}
+.green .card{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3)}
+.green code{color:#fff}
+.map{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px 12px;align-items:center;margin-top:12px}
+.map div{background:rgba(255,255,255,.14);border-radius:10px;padding:10px 12px;font-size:15px}
+.map span{font-size:20px;text-align:center}
+
+/* lifecycle */
+.life{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.st{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--green);border-radius:12px;padding:14px}
+.st b{font-family:"Space Grotesk",sans-serif;font-size:18px;display:block}
+.st small{display:block;color:var(--soft);font-size:14px;margin-top:4px}
+.st.bad{border-top-color:#d93a3a}
+
+/* shapes */
+.chain{display:grid;gap:0;margin-top:20px}
+.link{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;padding:16px 0;border-top:1px solid var(--line)}
+@media(max-width:700px){.link{grid-template-columns:minmax(0,1fr)}}
+.link h3{font-size:17px}
+.link p{font-size:14px;color:var(--soft)}
+
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--soft)}
+.scroll{overflow-x:auto}
+.note{font-size:14px;color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.dot{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<nav class="nav" aria-label="Sections">
+  <a href="#flow">Live data flow</a>
+  <a href="#docker">Why Docker</a>
+  <a href="#lifecycle">Status lifecycle</a>
+  <a href="#shapes">How data changes shape</a>
+  <a href="#storage">Where data lives</a>
+  <a href="#translate">FE → BE translation</a>
+</nav>
+
+<section class="band hero" id="flow">
+  <div class="wrap">
+    <h1>What happens to your voice between “Record” and the dashboard</h1>
+    <p class="lead">DictAI is four programs in three places: a Chrome extension in your browser, an API and a job worker on your server, two data stores in Docker, and two AI models at AssemblyAI. Press Play, or step through the 12 stages one at a time.</p>
+
+    <div class="flow">
+      <div class="stage">
+        <svg id="dia" viewBox="0 0 1000 540" role="img" aria-label="DictAI architecture: the Meet tab and extension in the browser, the API, worker, Postgres and S3 storage on the backend, and AssemblyAI speech-to-text and LLM Gateway in the cloud. The highlighted path shows the current step's data.">
+          <rect class="lane" x="10" y="10" width="232" height="520" rx="14"/>
+          <rect class="lane" x="262" y="10" width="476" height="520" rx="14"/>
+          <rect class="lane" x="758" y="10" width="232" height="520" rx="14"/>
+          <text class="laneT" x="26" y="34">Your Chrome browser</text>
+          <text class="laneT" x="278" y="34">Your backend (your Mac today)</text>
+          <text class="laneT" x="774" y="34">AssemblyAI cloud</text>
+          <rect class="dock" x="282" y="140" width="436" height="128" rx="12"/>
+          <text class="dockT" x="296" y="160">Node.js processes, started by pnpm dev</text>
+          <rect class="dock" x="282" y="372" width="436" height="132" rx="12"/>
+          <text class="dockT" x="296" y="392">Docker containers, started by docker compose up</text>
+          <g id="edges"></g>
+          <g id="labels"></g>
+          <g id="nodes"></g>
+          <g id="dots"></g>
+        </svg>
+      </div>
+
+      <div class="panel" aria-live="polite">
+        <div class="ctrl">
+          <button id="prev" type="button" aria-label="Previous step">← Back</button>
+          <button id="play" type="button" class="primary">▶ Play</button>
+          <button id="next" type="button" aria-label="Next step">Next →</button>
+          <span class="count" id="count"></span>
+        </div>
+        <div class="pips" id="pips"></div>
+        <h3 id="sTitle"></h3>
+        <div class="meta"><span>meetings.status: <span class="badge" id="sStatus"></span></span><span>Code: <code id="sFile"></code></span></div>
+        <p id="sBody"></p>
+        <div class="fe" id="sFe"></div>
+        <pre id="sData"></pre>
+      </div>
+    </div>
+    <p class="note" style="margin-top:12px">Data samples come from the real test meeting run on your machine, a 31-second two-voice clip. Its transcript and notes are what AssemblyAI returned.</p>
+  </div>
+</section>
+
+<section class="band green" id="docker">
+  <div class="wrap">
+    <h2>Why Docker is needed</h2>
+    <p>Your app needs two pieces of infrastructure that you didn't write: a <b>database</b> (Postgres) and <b>file storage</b> (S3). On a real server they're hosted services. On your laptop, something has to run them. Docker runs each one in a sealed mini-Linux box (a container), started from a ready-made image with one command.</p>
+    <div class="two">
+      <div class="card">
+        <h3>Without Docker</h3>
+        <p>You'd install Postgres and an S3 server on macOS with Homebrew, manage their versions and config by hand, and hope your teammate's laptop matches. Uninstalling them leaves files behind.</p>
+      </div>
+      <div class="card">
+        <h3>With Docker</h3>
+        <p><code>docker-compose.yml</code> pins the exact versions and ports. <code>docker compose up -d</code> starts both, <code>docker compose down</code> stops them, and data survives in named volumes. Every developer and CI machine gets the same setup.</p>
+      </div>
+    </div>
+    <h3 style="margin-top:28px">Your code is not in Docker</h3>
+    <p>The API, worker and dashboard run directly on your Mac with <code>pnpm dev</code>, so edits hot-reload. Docker only holds the data services, which you see as the two dashed boxes in the diagram above. In production the same roles map to hosted services:</p>
+    <div class="map">
+      <div>Postgres container :5432</div><span>→</span><div>Managed Postgres (e.g. Neon, AWS RDS)</div>
+      <div>SeaweedFS container :9000</div><span>→</span><div>AWS S3 or Cloudflare R2</div>
+      <div>API + worker via pnpm dev</div><span>→</span><div>A Node server (e.g. Fly.io, Railway, ECS)</div>
+    </div>
+    <p style="margin-top:16px">The code doesn't change between these; only the URLs in <code>.env</code> do. That's why <code>DATABASE_URL</code> and <code>S3_ENDPOINT</code> are config, not code. (Today's Docker fix: Docker tried to install Apple's Rosetta Intel emulator, which failed. Both images are native ARM, so we turned Rosetta off.)</p>
+  </div>
+</section>
+
+<section class="band" id="lifecycle">
+  <div class="wrap">
+    <h2>One meeting, seven statuses</h2>
+    <p>The <code>meetings.status</code> column is the backbone. Each stage moves it forward, and the dashboard polls it to draw the badge you see in the table.</p>
+    <div class="life" id="life"></div>
+    <p class="note" style="margin-top:12px">Any stage can fail. The error goes into <code>meetings.error</code>, and <b>Retry</b> restarts from the last finished stage. If the transcript exists, only the LLM step runs again.</p>
+  </div>
+</section>
+
+<section class="band hero" id="shapes">
+  <div class="wrap">
+    <h2>How one sentence changes shape</h2>
+    <p>Follow what Speaker B said 8 seconds into the test meeting as it turns from sound into a checkbox on your dashboard.</p>
+    <div class="chain" id="chain"></div>
+  </div>
+</section>
+
+<section class="band" id="storage">
+  <div class="wrap">
+    <h2>Where each piece of data lives</h2>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Data</th><th>Stored in</th><th>How long</th><th>Why there</th></tr></thead>
+        <tbody id="store"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band hero" id="translate">
+  <div class="wrap">
+    <h2>Frontend ideas you already know, on the backend</h2>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>You know (FE)</th><th>The backend version</th><th>In DictAI</th></tr></thead>
+        <tbody id="fe"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const N = {
+  meet:{x:30,y:52,w:190,h:64,t:"Google Meet tab",s:"other people's voices"},
+  ext:{x:30,y:190,w:190,h:64,t:"DictAI extension",s:"offscreen recorder"},
+  idb:{x:30,y:320,w:190,h:64,t:"IndexedDB",s:"10-second audio chunks"},
+  dash:{x:30,y:448,w:190,h:64,t:"Dashboard (React)",s:"TanStack Query"},
+  api:{x:300,y:176,w:180,h:64,t:"Hono API",s:"/v1 routes, :8787"},
+  worker:{x:520,y:176,w:180,h:64,t:"Job worker",s:"pg-boss queue"},
+  s3:{x:300,y:410,w:180,h:64,t:"S3 storage",s:"SeaweedFS, audio files"},
+  pg:{x:520,y:410,w:180,h:64,t:"Postgres",s:"meetings, transcripts…"},
+  stt:{x:790,y:110,w:180,h:64,t:"Speech-to-text",s:"assemblyai-stt-3-7"},
+  llm:{x:790,y:330,w:180,h:64,t:"LLM Gateway",s:"gemma-4-31b"}
+};
+const E = [["meet","ext"],["ext","idb"],["ext","api"],["ext","s3"],["api","pg"],["pg","worker"],["s3","worker"],["worker","stt"],["worker","pg"],["worker","llm"],["dash","api"]];
+const c = k => ({x:N[k].x+N[k].w/2, y:N[k].y+N[k].h/2});
+const key = (a,b) => [a,b].sort().join("-");
+
+const S = [
+ {t:"You click Record in the extension",st:"recording",f:"apps/extension/entrypoints/background.ts",
+  go:[["ext","api","POST /v1/meetings"],["api","pg","INSERT meeting"]],
+  b:"Chrome only lets an extension capture a tab after you click the extension, so recording starts from the toolbar. The background worker reads the Meet code and title from the page, then asks the API to create a meeting row. The API checks your bearer token and saves the row.",
+  fe:"<b>FE analogy:</b> a useMutation that POSTs a form. The server returns the new record's id.",
+  d:`POST /v1/meetings
+Authorization: Bearer 89Oa…
+{ "meetCode": "abc-defg-hij",
+  "title": "Weekly sync (test)",
+  "participants": [{ "name": "Samantha" }, { "name": "Daniel" }] }
+
+→ 201 { "id": "c37d8224-…", "status": "recording" }`},
+ {t:"You talk; audio is captured and mixed",st:"recording",f:"apps/extension/lib/recorder.ts",
+  go:[["meet","ext","tab audio + mic"]],
+  b:"An offscreen document opens two audio streams: the Meet tab (everyone else) and your microphone (you). The Web Audio API mixes them into one track and also plays the tab audio back to your speakers, because tab capture would otherwise mute it.",
+  fe:"<b>FE analogy:</b> the same Web Audio and MediaRecorder APIs you'd use in a React app, just running in a hidden extension page.",
+  d:`tabStream  = getUserMedia({ chromeMediaSource: "tab" })
+micStream  = getUserMedia({ audio: { echoCancellation: true } })
+AudioContext: tab ─┬─▶ recording destination
+                   └─▶ your speakers
+              mic ───▶ recording destination
+MediaRecorder("audio/webm;codecs=opus", 64 kbps)`},
+ {t:"Every 10 seconds a chunk is saved",st:"recording",f:"apps/extension/lib/chunk-store.ts",
+  go:[["ext","idb","save chunk"]],
+  b:"MediaRecorder hands over a compressed chunk every 10 seconds, and each one goes into IndexedDB in your browser. If Chrome crashes mid-meeting, the audio so far is still on disk, and the popup offers to upload it later.",
+  fe:"<b>FE analogy:</b> like saving a form draft to localStorage, but for binary audio and with more room.",
+  d:`IndexedDB "dictai" › store "chunks"
+{ meetingId: "c37d8224-…", seq: 0, blob: Blob(80 KB) }
+{ meetingId: "c37d8224-…", seq: 1, blob: Blob(80 KB) }
+{ meetingId: "c37d8224-…", seq: 2, blob: Blob(80 KB) }
+…`},
+ {t:"You click Stop; the extension asks where to upload",st:"uploading",f:"apps/api/src/routes/recording.ts",
+  go:[["ext","api","upload-url"],["api","pg","status=uploading"]],
+  b:"The chunks are joined into one file. Instead of sending megabytes of audio through the API, the extension asks the API for a presigned URL: a link that grants permission to upload one specific file to storage, valid for an hour.",
+  fe:"<b>FE analogy:</b> like getting a signed Cloudinary or S3 URL before uploading an avatar.",
+  d:`POST /v1/meetings/c37d8224-…/recording/upload-url
+{ "mimeType": "audio/webm" }
+
+→ { "uploadUrl": "http://localhost:9000/dictai-audio/recordings/…?X-Amz-Signature=f89c…",
+    "method": "PUT", "expiresAt": "…" }`},
+ {t:"Audio goes straight to S3 storage",st:"uploading",f:"apps/extension/lib/recorder.ts",
+  go:[["ext","s3","PUT audio file"]],
+  b:"The extension PUTs the file directly to S3 (SeaweedFS locally). The API never touches the audio bytes, so a large recording can't slow it down. This is where we found today's checksum bug: the SDK signed a checksum of an empty file into the URL.",
+  fe:"<b>FE analogy:</b> a fetch() with a Blob body to a URL the server gave you.",
+  d:`PUT http://localhost:9000/dictai-audio/recordings/<user>/<meeting>.webm
+Content-Type: audio/webm
+<binary audio, 955,676 bytes for the 31 s test>
+
+→ 200 OK`},
+ {t:"Upload confirmed; a job is queued",st:"queued",f:"apps/api/src/routes/recording.ts",
+  go:[["ext","api","complete"],["api","pg","status=queued + job"]],
+  b:"The extension tells the API the upload is done. The API checks the file really exists in S3, updates the meeting, and adds a transcribe job to a queue. The queue (pg-boss) is just a table in Postgres, so it needs no extra service.",
+  fe:"<b>FE analogy:</b> the API answers right away, like an optimistic update. The slow work happens later in the background.",
+  d:`POST /v1/meetings/c37d8224-…/recording/complete
+{ "durationMs": 31000 }
+
+pgboss.job  ← { name: "transcribe", data: { meetingId: "c37d8224-…" } }
+→ 200 { "status": "queued" }`},
+ {t:"The worker sends the audio to AssemblyAI",st:"transcribing",f:"apps/api/src/services/pipeline.ts",
+  go:[["pg","worker","take job"],["s3","worker","stream audio"],["worker","stt","upload + submit"]],
+  b:"The worker is a loop in the API process that picks up jobs. It streams the file from S3 to AssemblyAI's upload endpoint, because AssemblyAI can't reach storage on your laptop. Then it asks for a transcript with speaker labels.",
+  fe:"<b>FE analogy:</b> a long-running task you'd never do in a click handler. The backend's version of a Web Worker.",
+  d:`POST https://api.assemblyai.com/v2/upload      → { "upload_url": "https://cdn.assemblyai.com/…" }
+POST https://api.assemblyai.com/v2/transcript
+{ "audio_url": "https://cdn.assemblyai.com/…",
+  "speech_models": ["assemblyai-stt-3-7", "universal-2"],
+  "speaker_labels": true, "language_detection": true }
+→ { "id": "31e0192b-…", "status": "queued" }`},
+ {t:"AssemblyAI transcribes and separates speakers",st:"transcribing",f:"apps/api/src/services/pipeline.ts",
+  go:[["stt","worker","finished transcript"]],
+  b:"AssemblyAI turns speech into words with timestamps and works out who spoke when (diarization). Your server learns it's done in one of two ways: a webhook call, which needs a public URL, or a poller that checks every 60 seconds. Locally, the poller does the job.",
+  fe:"<b>FE analogy:</b> the poller is refetchInterval. The webhook is a push notification from AssemblyAI's server to yours.",
+  d:`GET https://api.assemblyai.com/v2/transcript/31e0192b-…
+{ "status": "completed", "speech_model_used": "assemblyai-stt-3-7",
+  "utterances": [
+    { "speaker": "A", "start": 20,   "end": 7600,  "text": "Okay team, let's start the weekly sync…" },
+    { "speaker": "B", "start": 8110, "end": 15000, "text": "I agree with September 15th, but we still need…" } ] }`},
+ {t:"The transcript is saved to Postgres",st:"structuring",f:"apps/api/src/services/pipeline.ts",
+  go:[["worker","pg","save utterances"]],
+  b:"In one database transaction (all or nothing), the worker saves the full text, one row per utterance, and one row per speaker ('Speaker A', 'Speaker B', which you can rename). Postgres also builds a full-text search index, which is what makes the dashboard search find words inside transcripts. Then a structure job is queued.",
+  fe:"<b>FE analogy:</b> normalizing an API response into an entity store, but on disk and permanent.",
+  d:`utterances
+ seq │ speaker_label │ start_ms │ text
+ ────┼───────────────┼──────────┼──────────────────────────────
+  0  │ A             │     20   │ Okay team, let's start…
+  1  │ B             │   8110   │ I agree with September 15th…
+speakers:  (A, "Speaker A"), (B, "Speaker B")`},
+ {t:"An LLM writes the structured notes",st:"structuring",f:"apps/api/src/services/prompt.ts",
+  go:[["worker","llm","transcript + JSON schema"]],
+  b:"The worker formats the transcript with timestamps and speaker names and sends it to AssemblyAI's LLM Gateway with a system prompt and a strict JSON schema. The schema forces the model to answer in exactly the shape the app expects, never free text.",
+  fe:"<b>FE analogy:</b> the JSON schema is a TypeScript type that the AI has to obey.",
+  d:`POST https://llm-gateway.assemblyai.com/v1/chat/completions
+{ "model": "gemma-4-31b",
+  "messages": [ { "role": "system", "content": "You are DictAI… Never invent…" },
+                { "role": "user", "content": "[00:08] Speaker B: I agree with…" } ],
+  "response_format": { "type": "json_schema", "json_schema": { "strict": true, … } } }`},
+ {t:"Notes are checked with Zod and saved",st:"ready",f:"apps/api/src/lib/notes-schema.ts",
+  go:[["llm","worker","notes JSON"],["worker","pg","save notes, status=ready"]],
+  b:"The model's reply is parsed and checked with Zod. If it's malformed, the worker asks again, up to 3 tries. Empty strings become null, action items get ids and done:false, and the notes are saved as one JSON document. The meeting is now ready.",
+  fe:"<b>FE analogy:</b> the same Zod you'd use to validate a form, guarding against a model that doesn't follow instructions.",
+  d:`meeting_notes.data =
+{ "title": "Weekly Sync: Version 2 Launch",
+  "tldr": "The team agreed to launch version 2 on September 15th…",
+  "decisions":   [{ "text": "Ship version 2 on September 15th", "speaker": "Speaker A" }],
+  "actionItems": [{ "id": "ai_1", "text": "Draft the launch plan",
+                    "owner": "Daniel", "due": "Friday", "done": false }],
+  "openQuestions": ["Whether to raise the price for version 2."] }`},
+ {t:"The dashboard polls and shows it",st:"ready",f:"apps/web/src/routes/_app/meetings/$meetingId.tsx",
+  go:[["dash","api","GET /v1/meetings/:id"],["api","pg","SELECT"]],
+  b:"While the meeting is processing, TanStack Query refetches every 3 to 4 seconds. Once the status is ready it stops polling and loads the notes and transcript. Every call goes through the client generated from the OpenAPI spec, so the types match the server's exactly.",
+  fe:"<b>This part is home turf:</b> useQuery(getMeetingOptions(...)) with refetchInterval, wrapped in shadcn components.",
+  d:`useQuery({
+  ...getMeetingOptions({ path: { id } }),
+  refetchInterval: (q) => isProcessing(q.state.data?.status) ? 3000 : false,
+})
+GET /v1/meetings/c37d8224-…/notes  → renders Summary, Action items, Decisions`}
+];
+
+const svgNS = "http://www.w3.org/2000/svg";
+const el = (n,a,p) => {const e=document.createElementNS(svgNS,n);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const gE=document.getElementById("edges"), gL=document.getElementById("labels"), gN=document.getElementById("nodes"), gD=document.getElementById("dots");
+const edgeEl = {};
+for(const [a,b] of E){const p=c(a),q=c(b);edgeEl[key(a,b)]=el("line",{class:"edge",x1:p.x,y1:p.y,x2:q.x,y2:q.y},gE)}
+const nodeEl = {};
+for(const k in N){const n=N[k];const g=el("g",{class:"node"},gN);el("rect",{class:"box",x:n.x,y:n.y,width:n.w,height:n.h,rx:12},g);
+  const t1=el("text",{x:n.x+n.w/2,y:n.y+28,"text-anchor":"middle"},g);t1.textContent=n.t;
+  const t2=el("text",{class:"sub",x:n.x+n.w/2,y:n.y+47,"text-anchor":"middle"},g);t2.textContent=n.s;nodeEl[k]=g}
+
+const lifeData=[["recording","Extension is capturing audio"],["uploading","Audio file is going to S3"],["queued","Waiting for the worker"],["transcribing","AssemblyAI speech-to-text"],["structuring","LLM is writing notes"],["ready","Notes shown in dashboard"]];
+document.getElementById("life").innerHTML=lifeData.map(([s,d])=>`<div class="st"><b>${s}</b><small>${d}</small></div>`).join("")+`<div class="st bad"><b>failed</b><small>Error saved, Retry available</small></div>`;
+
+let i=0, timer=null, raf=null;
+const pips=document.getElementById("pips");
+pips.innerHTML=S.map((_,k)=>`<span data-k="${k}" title="Step ${k+1}"></span>`).join("");
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function show(k){
+  i=(k+S.length)%S.length; const s=S[i];
+  Object.values(edgeEl).forEach(e=>e.classList.remove("on"));
+  Object.values(nodeEl).forEach(e=>e.classList.remove("on"));
+  gL.innerHTML=""; gD.innerHTML="";
+  cancelAnimationFrame(raf);
+  const runs=[];
+  s.go.forEach(([a,b,lab],j)=>{
+    edgeEl[key(a,b)]?.classList.add("on"); nodeEl[a].classList.add("on"); nodeEl[b].classList.add("on");
+    const p=c(a),q=c(b);
+    const t=el("text",{class:"elab",x:(p.x+q.x)/2,y:(p.y+q.y)/2-8+j*2,"text-anchor":"middle"},gL); t.textContent=lab;
+    runs.push({p,q,dot:el("circle",{class:"dot",r:7,cx:p.x,cy:p.y},gD),delay:j*0.5});
+  });
+  const t0=performance.now();
+  const tick=now=>{const s2=(now-t0)/1000;for(const r of runs){const u=Math.max(0,((s2-r.delay)%1.6)/1.6);r.dot.setAttribute("cx",r.p.x+(r.q.x-r.p.x)*u);r.dot.setAttribute("cy",r.p.y+(r.q.y-r.p.y)*u)}raf=requestAnimationFrame(tick)};
+  if(!reduce) raf=requestAnimationFrame(tick);
+  document.getElementById("sTitle").textContent=`${i+1}. ${s.t}`;
+  document.getElementById("sStatus").textContent=s.st;
+  document.getElementById("sFile").textContent=s.f;
+  document.getElementById("sBody").textContent=s.b;
+  document.getElementById("sFe").innerHTML=s.fe;
+  document.getElementById("sData").textContent=s.d;
+  document.getElementById("count").textContent=`Step ${i+1} of ${S.length}`;
+  [...pips.children].forEach((p,k)=>p.classList.toggle("done",k<=i));
+}
+function stop(){clearInterval(timer);timer=null;document.getElementById("play").textContent="▶ Play"}
+function play(){if(timer)return stop();document.getElementById("play").textContent="❚❚ Pause";timer=setInterval(()=>{if(i===S.length-1)return stop();show(i+1)},6000)}
+document.getElementById("next").addEventListener("click",()=>{stop();show(i+1)});
+document.getElementById("prev").addEventListener("click",()=>{stop();show(i-1)});
+document.getElementById("play").addEventListener("click",play);
+pips.addEventListener("click",e=>{const k=e.target.dataset?.k;if(k!==undefined){stop();show(+k)}});
+addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))return;if(e.key==="ArrowRight"){stop();show(i+1)}if(e.key==="ArrowLeft"){stop();show(i-1)}});
+show(0);
+
+const chain=[
+ ["1. Sound","Air pressure from Speaker B's voice, picked up by the Meet tab and mixed with your mic.","~~ sound waves ~~"],
+ ["2. Compressed audio","Opus-encoded webm, saved in 10 s chunks, then one file in S3.","Blob { type: \"audio/webm\", size: … }"],
+ ["3. AssemblyAI utterance","Words plus timing plus a speaker letter. Times are in milliseconds.",`{ "speaker": "B", "start": 8110, "end": 15000,
+  "text": "I agree with September 15th, but we still need someone to write the launch plan. I can draft it by Friday." }`],
+ ["4. Postgres rows","One row in utterances, plus a speakers row you can rename (B becomes Daniel).",`utterances(seq=1, speaker_label='B', start_ms=8110, text='I agree…')
+speakers(label='B', display_name='Daniel')`],
+ ["5. LLM prompt line","Timestamp and real name, so the model can attribute tasks.","[00:08] Daniel: I agree with September 15th, but we still need someone to write the launch plan. I can draft it by Friday."],
+ ["6. Structured note","The model turns the promise into a typed action item; Zod checks it.",`{ "id": "ai_1", "text": "Draft the launch plan",
+  "owner": "Daniel", "due": "Friday", "done": false }`],
+ ["7. Dashboard","A shadcn Checkbox with owner and due badges. Ticking it sends PATCH /v1/meetings/:id/action-items/ai_1.","☐ Draft the launch plan   [Daniel] [Due Friday]"]
+];
+document.getElementById("chain").innerHTML=chain.map(([h,p,d])=>`<div class="link"><div><h3>${h}</h3><p>${p}</p></div><pre>${d.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</pre></div>`).join("");
+
+const store=[
+ ["Audio chunks while recording","IndexedDB in your browser","Until uploaded","Survives a crash, with no network needed"],
+ ["The full recording","S3 (SeaweedFS locally)","Until you delete the meeting","Big binary files don't belong in a database"],
+ ["Meeting info and status","Postgres › meetings","Permanent","The dashboard list and every stage read it"],
+ ["Transcript and utterances","Postgres › transcripts, utterances, speakers","Permanent","Searchable, with click-to-seek timestamps"],
+ ["Structured notes","Postgres › meeting_notes (JSON)","Permanent","One document per meeting, easy to regenerate"],
+ ["Job queue","Postgres › pgboss schema","Until done (with retries)","Background work with no extra service"],
+ ["Login sessions","Postgres › session","30 days","Better Auth checks them on every API call"],
+ ["Audio copy and transcript at AssemblyAI","AssemblyAI cloud","Their retention policy","They process it; we keep our own copy"]
+];
+document.getElementById("store").innerHTML=store.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("");
+
+const fe=[
+ ["TypeScript types for API data","OpenAPI spec (the contract)","Zod schemas in apps/api/src/routes generate packages/openapi/openapi.json"],
+ ["A hand-written fetch wrapper","A generated client","Hey API turns the spec into packages/api-client: SDK + TanStack Query options"],
+ ["React Router routes","HTTP routes","Hono: app.openapi(route, handler) in apps/api/src/routes/*.ts"],
+ ["Form validation with Zod","Request validation","Every body, param and query is checked before the handler runs; bad input gets a 400"],
+ ["Redux / Zustand store","The database","Postgres via Drizzle ORM (apps/api/src/db/schema.ts)"],
+ ["Changing a store's shape","A migration","drizzle-kit generates SQL in apps/api/drizzle; pnpm db:migrate applies it"],
+ ["setTimeout / Web Worker","Job queue + worker","pg-boss jobs: transcribe, structure, poll-transcripts"],
+ ["refetchInterval polling","Poller / webhook","Every 60 s the server asks AssemblyAI what's finished"],
+ [".env.local with VITE_ vars","Server secrets","apps/api/.env holds the API keys; the browser never sees them"],
+ ["Auth context / useSession","Middleware","requireAuth checks the cookie (dashboard) or bearer token (extension) on every /v1 call"]
+];
+document.getElementById("fe").innerHTML=fe.map(r=>`<tr>${r.map((x,k)=>`<td>${k===2?x.replace(/(apps\/[\w/.\-$]+|packages\/[\w/.\-]+)/g,"<code>$1</code>"):x}</td>`).join("")}</tr>`).join("");
+}
+</script>
+</body>
+</html>

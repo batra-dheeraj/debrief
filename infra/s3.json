@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "dictai",
+      "credentials": [{ "accessKey": "dictai", "secretKey": "dictai-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/styles/globals.css",
+    "baseColor": "neutral",
+    "cssVariables": true
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@dictai/ui/components",
+    "utils": "@dictai/ui/lib/utils",
+    "hooks": "@dictai/ui/hooks",
+    "lib": "@dictai/ui/lib",
+    "ui": "@dictai/ui/components"
+  }
+}

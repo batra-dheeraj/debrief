@@ -1,0 +1,11 @@
+{
+  "name": "@dictai/openapi",
+  "private": true,
+  "version": "1.0.0",
+  "files": [
+    "openapi.json"
+  ],
+  "exports": {
+    "./openapi.json": "./openapi.json"
+  }
+}

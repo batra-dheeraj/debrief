@@ -1,0 +1,93 @@
+# DictAI (Dictation AI)
+
+Record Google Meet calls with a Chrome extension. DictAI transcribes them with
+[AssemblyAI](https://www.assemblyai.com/), turns them into structured notes (summary, topics,
+decisions, action items, open questions), and lists every meeting in a dashboard.
+
+```
+apps/api           Hono + TypeScript API (OpenAPI 3.1 via @hono/zod-openapi), Drizzle/Postgres, Better Auth, pg-boss
+apps/web           React dashboard: Vite, TanStack Router + Query, shadcn/ui (sidebar-07, dashboard-01, login-03 blocks)
+apps/extension     Chrome MV3 extension (WXT + React): tab + mic capture, crash-safe chunked recording, upload
+packages/openapi   openapi.json, generated from the API and committed
+packages/api-client  Hey API generated SDK + TanStack Query options (used by the web app and the extension)
+packages/ui        shared shadcn/ui components and theme
+```
+
+## How it works
+
+1. In a Meet call, click the DictAI toolbar icon and press **Record** (or press `Alt+Shift+R`).
+   Chrome only allows tab capture after you click the extension itself, so recording starts
+   from the toolbar icon. The in-call overlay shows the timer and a **Stop** button.
+2. An offscreen document mixes the Meet tab audio with your microphone. It records webm/opus
+   and saves 10-second chunks in IndexedDB, so a crash doesn't lose the recording.
+3. When you stop, it uploads the recording through a presigned URL to S3/MinIO and calls
+   `POST /v1/meetings/{id}/recording/complete`.
+4. A pg-boss job streams the audio to AssemblyAI (`/v2/upload`, then `/v2/transcript` with the
+   `assemblyai-stt-3-7` model and speaker labels).
+   - A webhook brings the result back. A poller that runs every minute also catches finished
+     transcripts, so local dev works without a public URL.
+5. The speaker-labelled transcript goes to the **AssemblyAI LLM Gateway**
+   (`/v1/chat/completions`) with a strict JSON schema. The output is checked with Zod and stored.
+6. The dashboard polls while a meeting is processing.
+   - The meeting page has notes, an action-item checklist, and a transcript you can click to
+     jump the audio. You can rename speakers and export to Markdown.
+
+Status flow: `recording → uploading → queued → transcribing → structuring → ready | failed`
+(failed meetings can be retried).
+
+## Local setup
+
+Requirements: Node 22+, pnpm, Docker.
+
+```bash
+pnpm install
+docker compose up -d                 # Postgres :5432, SeaweedFS S3 on :9000 (the API creates the bucket)
+cp apps/api/.env.example apps/api/.env
+#   fill in ASSEMBLYAI_API_KEY, BETTER_AUTH_SECRET (openssl rand -base64 32), WEBHOOK_SECRET (openssl rand -hex 24)
+pnpm db:migrate
+pnpm dev                             # API on http://localhost:8787 (docs at /docs), web on http://localhost:5173
+pnpm --filter @dictai/extension build
+```
+
+Load the extension: go to `chrome://extensions`, turn on Developer mode, click **Load unpacked**,
+and pick `apps/extension/.output/chrome-mv3`. Allow the microphone when asked. Then sign up in
+the dashboard and open **Chrome extension → Connect extension**.
+
+Smoke-test AssemblyAI without the database or storage:
+
+```bash
+pnpm --filter @dictai/api script:transcribe ./sample.mp3
+```
+
+## API & codegen
+
+- Every `/v1` route is declared with `createRoute` + Zod, so the OpenAPI spec is the contract.
+  The live spec is at `GET /openapi.json` and the docs UI at `GET /docs` (Scalar).
+- `pnpm gen` exports `packages/openapi/openapi.json` and regenerates the Hey API client.
+  CI runs `pnpm gen:check` and fails if either one is stale.
+- Better Auth's own routes (`/api/auth/*`) are not part of the spec. The dashboard uses a
+  cookie session. The extension uses a bearer token from `POST /v1/extension/token`, handed
+  over with `window.postMessage` on `/extension/connect`.
+
+## Scripts
+
+| Command                                | What it does                                          |
+| -------------------------------------- | ----------------------------------------------------- |
+| `pnpm dev`                             | API + web in watch mode                               |
+| `pnpm dev:extension`                   | WXT dev mode (opens Chrome with the extension loaded) |
+| `pnpm gen`                             | Export the OpenAPI spec and regenerate the client     |
+| `pnpm check` / `pnpm format`           | Biome lint and format                                 |
+| `pnpm typecheck` / `pnpm test`         | All packages                                          |
+| `pnpm db:generate` / `pnpm db:migrate` | Drizzle migrations                                    |
+
+## Production notes
+
+- The root `Dockerfile` builds one service: the API, which also serves the dashboard. Set
+  `PUBLIC_API_URL` and `WEB_URL` to the same public URL. Migrations run on startup.
+- Set `PUBLIC_API_URL` to a public HTTPS URL and `WEBHOOKS_ENABLED=true`, so AssemblyAI calls
+  back instead of waiting on the poller.
+- Build the extension with `WXT_API_URL`, `WXT_WEB_URL` and `WXT_UPLOAD_ORIGIN` pointing at
+  production, and set `EXTENSION_ID` on the API.
+- If you use headphones, your microphone won't pick up the other speakers a second time.
+  Without headphones, echo cancellation reduces the doubled audio but may not remove it.
+- Recording laws vary by place. Tell participants before you record.

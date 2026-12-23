@@ -1,0 +1,19 @@
+{
+  "name": "@dictai/api-client",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "gen": "openapi-ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "^0.99.0"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.9",
+    "zod": "^4.6.7"
+  }
+}

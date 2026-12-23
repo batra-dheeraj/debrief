@@ -1,0 +1,218 @@
+import { and, asc, eq, isNull } from "drizzle-orm";
+import { db } from "../db/client.js";
+import {
+  meetingNotes,
+  meetings,
+  recordings,
+  speakers,
+  transcripts,
+  utterances,
+} from "../db/schema.js";
+import { env } from "../env.js";
+import * as aai from "../lib/assemblyai.js";
+import { generateNotes, LlmProviderError } from "../lib/llm.js";
+import { toMeetingNotes } from "../lib/notes-schema.js";
+import { getObjectStream } from "../lib/storage.js";
+import { NOTES_SYSTEM_PROMPT, renderTranscriptForPrompt } from "./prompt.js";
+
+/** Loose comparison key for action items, so rewording like a trailing period still matches. */
+const normalize = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+type Enqueue = (job: "structure", data: { meetingId: string }) => Promise<void>;
+
+async function fail(meetingId: string, err: unknown) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error(`[pipeline] meeting ${meetingId} failed:`, message);
+  await db()
+    .update(meetings)
+    .set({ status: "failed", error: message.slice(0, 1000) })
+    .where(eq(meetings.id, meetingId));
+}
+
+/** Step 1: hand the recording to AssemblyAI. */
+export async function startTranscription(meetingId: string) {
+  const e = env();
+  try {
+    const [rec] = await db().select().from(recordings).where(eq(recordings.meetingId, meetingId));
+    if (!rec) throw new Error("No recording uploaded for this meeting");
+
+    await db()
+      .update(meetings)
+      .set({ status: "transcribing", error: null })
+      .where(eq(meetings.id, meetingId));
+
+    // Upload through AssemblyAI's /v2/upload so private/local storage still works.
+    const uploadUrl = await aai.uploadAudio(await getObjectStream(rec.storageKey));
+    const webhookUrl = e.WEBHOOKS_ENABLED ? `${e.PUBLIC_API_URL}/webhooks/assemblyai` : undefined;
+    const { id } = await aai.submitTranscript({
+      audioUrl: uploadUrl,
+      webhookUrl,
+      webhookSecret: e.WEBHOOK_SECRET,
+    });
+
+    await db()
+      .insert(transcripts)
+      .values({ meetingId, assemblyaiId: id })
+      .onConflictDoUpdate({
+        target: transcripts.meetingId,
+        set: { assemblyaiId: id, text: null, completedAt: null },
+      });
+  } catch (err) {
+    await fail(meetingId, err);
+  }
+}
+
+/** Step 2: pull a finished transcript (called from the webhook or the poller). Idempotent. */
+export async function ingestTranscript(assemblyaiId: string, enqueue: Enqueue) {
+  const [row] = await db()
+    .select({
+      meetingId: transcripts.meetingId,
+      status: meetings.status,
+      durationMs: meetings.durationMs,
+    })
+    .from(transcripts)
+    .innerJoin(meetings, eq(meetings.id, transcripts.meetingId))
+    .where(eq(transcripts.assemblyaiId, assemblyaiId));
+  if (row?.status !== "transcribing") return;
+
+  const t = await aai.getTranscript(assemblyaiId);
+  if (t.status === "queued" || t.status === "processing") return;
+  if (t.status === "error") {
+    await fail(row.meetingId, new Error(`Transcription failed: ${t.error ?? "unknown error"}`));
+    return;
+  }
+
+  const utts = t.utterances ?? [];
+  await db().transaction(async (tx) => {
+    await tx
+      .update(transcripts)
+      .set({
+        text: t.text ?? "",
+        language: t.language_code ?? null,
+        confidence: t.confidence ?? null,
+        speechModel: t.speech_model_used ?? null,
+        completedAt: new Date(),
+      })
+      .where(eq(transcripts.assemblyaiId, assemblyaiId));
+    await tx.delete(utterances).where(eq(utterances.meetingId, row.meetingId));
+    if (utts.length > 0) {
+      await tx.insert(utterances).values(
+        utts.map((u, i) => ({
+          meetingId: row.meetingId,
+          seq: i,
+          speakerLabel: u.speaker,
+          startMs: Math.round(u.start),
+          endMs: Math.round(u.end),
+          text: u.text,
+          confidence: u.confidence ?? null,
+        })),
+      );
+      const labels = [...new Set(utts.map((u) => u.speaker))];
+      await tx
+        .insert(speakers)
+        .values(
+          labels.map((label) => ({
+            meetingId: row.meetingId,
+            label,
+            displayName: `Speaker ${label}`,
+          })),
+        )
+        .onConflictDoNothing();
+    }
+    await tx
+      .update(meetings)
+      .set({
+        status: "structuring",
+        durationMs:
+          row.durationMs ?? (t.audio_duration ? Math.round(t.audio_duration * 1000) : null),
+      })
+      .where(eq(meetings.id, row.meetingId));
+  });
+
+  await enqueue("structure", { meetingId: row.meetingId });
+}
+
+/** Fallback for missed webhooks / local dev: check every transcript still in flight. */
+export async function pollPendingTranscripts(enqueue: Enqueue) {
+  const pending = await db()
+    .select({ assemblyaiId: transcripts.assemblyaiId })
+    .from(transcripts)
+    .innerJoin(meetings, eq(meetings.id, transcripts.meetingId))
+    .where(and(eq(meetings.status, "transcribing"), isNull(transcripts.completedAt)));
+  for (const p of pending) {
+    try {
+      await ingestTranscript(p.assemblyaiId, enqueue);
+    } catch (err) {
+      console.error(`[poller] ${p.assemblyaiId}:`, err);
+    }
+  }
+}
+
+/** Step 3: ask the LLM Gateway for the structured layout. */
+export async function structureMeeting(meetingId: string) {
+  try {
+    await db()
+      .update(meetings)
+      .set({ status: "structuring", error: null })
+      .where(eq(meetings.id, meetingId));
+
+    const names = new Map(
+      (await db().select().from(speakers).where(eq(speakers.meetingId, meetingId))).map((s) => [
+        s.label,
+        s.displayName,
+      ]),
+    );
+    const lines = await db()
+      .select()
+      .from(utterances)
+      .where(eq(utterances.meetingId, meetingId))
+      .orderBy(asc(utterances.seq));
+    if (lines.length === 0) throw new Error("Transcript is empty: no speech was detected");
+
+    const transcript = renderTranscriptForPrompt(
+      lines.map((u) => ({
+        speaker: names.get(u.speakerLabel) ?? `Speaker ${u.speakerLabel}`,
+        startMs: u.startMs,
+        text: u.text,
+      })),
+    );
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await generateNotes(NOTES_SYSTEM_PROMPT, transcript);
+        const notes = toMeetingNotes(res.notes);
+        // Keep checkboxes the user already ticked when notes are regenerated.
+        const [previous] = await db()
+          .select({ data: meetingNotes.data })
+          .from(meetingNotes)
+          .where(eq(meetingNotes.meetingId, meetingId));
+        const doneTexts = new Set(
+          previous?.data.actionItems.filter((a) => a.done).map((a) => normalize(a.text)),
+        );
+        for (const item of notes.actionItems) {
+          if (doneTexts.has(normalize(item.text))) item.done = true;
+        }
+        await db()
+          .insert(meetingNotes)
+          .values({ meetingId, data: notes, model: res.model })
+          .onConflictDoUpdate({
+            target: meetingNotes.meetingId,
+            set: { data: notes, model: res.model },
+          });
+        await db().update(meetings).set({ status: "ready" }).where(eq(meetings.id, meetingId));
+        return;
+      } catch (err) {
+        lastError = err;
+        // Only retry malformed output; surface provider errors (auth, quota, refusal) immediately.
+        if (err instanceof LlmProviderError) break;
+      }
+    }
+    throw lastError;
+  } catch (err) {
+    await fail(meetingId, err);
+  }
+}
