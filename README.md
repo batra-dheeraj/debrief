@@ -40,6 +40,7 @@ Status flow: `recording → uploading → queued → transcribing → structurin
 Requirements: Node 22+, pnpm, Docker.
 
 ```bash
+git clone https://github.com/batra-dheeraj/debrief.git && cd debrief
 pnpm install
 docker compose up -d                 # Postgres :5432, SeaweedFS S3 on :9000 (the API creates the bucket)
 cp apps/api/.env.example apps/api/.env
@@ -91,3 +92,9 @@ pnpm --filter @dictai/api script:transcribe ./sample.mp3
 - If you use headphones, your microphone won't pick up the other speakers a second time.
   Without headphones, echo cancellation reduces the doubled audio but may not remove it.
 - Recording laws vary by place. Tell participants before you record.
+- The extension's `zip:store` script points at the maintainer's hosted site. Change its three URLs
+  to your own before you build a release.
+
+## License
+
+[MIT](LICENSE). The packages keep the project's original name, `dictai`.
