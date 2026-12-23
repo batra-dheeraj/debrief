@@ -9,7 +9,7 @@ Build the upload file with `pnpm --filter @dictai/extension zip:store`. Raise `v
 - [ ] In AssemblyAI (Data Controls), opt out of model training. The store's Limited Use rules and our
       privacy policy depend on it. It needs a paid AssemblyAI account.
 - [ ] Create a demo account on the live site for the reviewer, with one finished meeting in it.
-- [ ] Read https://dictai-production.up.railway.app/privacy and confirm it is accurate.
+- [ ] Read https://debrief-notes.up.railway.app/privacy and confirm it is accurate.
 
 ## Store listing
 
@@ -53,7 +53,7 @@ meeting notes in their Debrief account.
   and unfinished uploads.
 - Host `meet.google.com`: Detects the call, reads its title and participant names for the notes, and
   shows the recording indicator and Stop button.
-- Host `dictai-production.up.railway.app`: Connects the extension to the user's Debrief account and
+- Host `debrief-notes.up.railway.app`: Connects the extension to the user's Debrief account and
   creates meetings.
 - Host `recordings-3xqnlvryjxfte4.t3.storageapi.dev`: Uploads the finished recording to Debrief's
   private storage.
@@ -65,7 +65,7 @@ Personal communications, Website content.
 
 **Certifications:** Tick all three only after the AssemblyAI opt-out above is done.
 
-**Privacy policy URL:** https://dictai-production.up.railway.app/privacy
+**Privacy policy URL:** https://debrief-notes.up.railway.app/privacy
 
 ## Distribution
 
@@ -73,7 +73,7 @@ Visibility: **Unlisted**. Price: free. Regions: all.
 
 ## Test instructions
 
-1. Sign in at https://dictai-production.up.railway.app/login with the demo account supplied here.
+1. Sign in at https://debrief-notes.up.railway.app/login with the demo account supplied here.
 2. Install the extension, press "I agree", and allow the microphone.
 3. In the dashboard open Chrome extension > Connect extension.
 4. Start a call at https://meet.new, click the Debrief icon and press "Record with Debrief".
