@@ -9,12 +9,12 @@ import { toast } from "sonner";
 import { errorMessage, formatTimestamp } from "@/lib/format";
 
 const COLORS = [
-  "text-blue-600 dark:text-blue-400",
-  "text-emerald-600 dark:text-emerald-400",
-  "text-amber-600 dark:text-amber-400",
-  "text-fuchsia-600 dark:text-fuchsia-400",
-  "text-cyan-600 dark:text-cyan-400",
-  "text-rose-600 dark:text-rose-400",
+  "text-name-1",
+  "text-name-2",
+  "text-name-3",
+  "text-name-4",
+  "text-name-5",
+  "text-name-6",
 ];
 
 function SpeakerChip({

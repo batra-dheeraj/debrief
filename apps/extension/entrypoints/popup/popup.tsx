@@ -6,6 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@dictai/ui/components/card";
+import { Logo } from "@dictai/ui/components/logo";
 import { CircleStop, ExternalLink, Loader2, Mic, MicOff, RotateCcw, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DEFAULT_WEB_URL } from "@/lib/config";
@@ -51,9 +52,7 @@ export function Popup() {
   return (
     <div className="w-80 bg-background p-3 text-foreground">
       <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2 font-semibold">
-          <img src="/icon/48.png" alt="" className="size-5" /> Debrief
-        </div>
+        <Logo className="text-base" />
         <Button variant="ghost" size="sm" onClick={() => openTab(`${webUrl}/meetings`)}>
           Dashboard <ExternalLink />
         </Button>
@@ -90,7 +89,7 @@ export function Popup() {
         <Card className="gap-3 py-4">
           <CardHeader className="px-4">
             <CardTitle className="flex items-center gap-2 text-base">
-              <span className="size-2.5 animate-pulse rounded-full bg-red-600" /> Recording{" "}
+              <span className="size-2.5 animate-pulse rounded-full bg-destructive" /> Recording{" "}
               {elapsed}
             </CardTitle>
             <CardDescription className="flex items-center gap-1">
@@ -140,7 +139,7 @@ export function Popup() {
               {busy ? (
                 <Loader2 className="animate-spin" />
               ) : (
-                <span className="size-2.5 rounded-full bg-red-500" />
+                <span className="size-2.5 rounded-full bg-voice" />
               )}
               Record with Debrief
             </Button>

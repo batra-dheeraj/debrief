@@ -98,7 +98,7 @@ function Microphone() {
         {state === "granted" ? (
           <>
             <p className="flex items-center gap-2 font-medium">
-              <CheckCircle2 className="size-4 text-green-600" /> Microphone enabled. You can close
+              <CheckCircle2 className="size-4 text-success" /> Microphone enabled. You can close
               this tab.
             </p>
             {connect}

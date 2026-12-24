@@ -1,4 +1,5 @@
 import type { User } from "@dictai/api-client";
+import { Logo } from "@dictai/ui/components/logo";
 import {
   Sidebar,
   SidebarContent,
@@ -21,8 +22,7 @@ export function AppSidebar({ user, ...props }: ComponentProps<typeof Sidebar> & 
           <SidebarMenuItem>
             <SidebarMenuButton asChild className="data-[slot=sidebar-menu-button]:p-1.5!">
               <Link to="/meetings">
-                <img src="/favicon.svg" alt="" className="size-5" />
-                <span className="text-base font-semibold">Debrief</span>
+                <Logo />
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

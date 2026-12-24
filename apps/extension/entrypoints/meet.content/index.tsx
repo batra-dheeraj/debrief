@@ -1,3 +1,4 @@
+import "@dictai/ui/tokens.css";
 import { useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
@@ -37,10 +38,10 @@ const pill: React.CSSProperties = {
   gap: 8,
   padding: "8px 12px",
   borderRadius: 999,
-  background: "rgba(32,33,36,.92)",
-  color: "#fff",
+  background: "var(--night)",
+  color: "var(--on-brand)",
   font: "500 13px/1.2 system-ui, sans-serif",
-  boxShadow: "0 4px 16px rgba(0,0,0,.3)",
+  boxShadow: "var(--shadow-float)",
 };
 
 function Overlay() {
@@ -55,7 +56,7 @@ function Overlay() {
   if (mine && rec.phase === "recording") {
     return (
       <div style={pill} role="status">
-        <span style={{ width: 10, height: 10, borderRadius: 99, background: "#ef4444" }} />
+        <span style={{ width: 10, height: 10, borderRadius: 99, background: "var(--danger)" }} />
         Debrief recording · {elapsed}
         <button
           type="button"
@@ -65,8 +66,8 @@ function Overlay() {
             padding: "4px 10px",
             borderRadius: 999,
             border: 0,
-            background: "#ef4444",
-            color: "#fff",
+            background: "var(--danger)",
+            color: "var(--on-brand)",
             cursor: "pointer",
             font: "inherit",
           }}
@@ -82,7 +83,7 @@ function Overlay() {
   if (rec || dismissed) return null;
   return (
     <div style={pill}>
-      <span style={{ width: 10, height: 10, borderRadius: 99, background: "#9ca3af" }} />
+      <span style={{ width: 10, height: 10, borderRadius: 99, background: "var(--voice)" }} />
       Click the Debrief icon (or Alt+Shift+R) to record
       <button
         type="button"
@@ -91,7 +92,7 @@ function Overlay() {
         style={{
           border: 0,
           background: "transparent",
-          color: "#9ca3af",
+          color: "var(--voice)",
           cursor: "pointer",
           font: "inherit",
         }}

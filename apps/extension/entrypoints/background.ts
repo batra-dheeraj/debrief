@@ -1,6 +1,7 @@
 import { createMeeting } from "@dictai/api-client";
 import { defineBackground } from "wxt/utils/define-background";
 import { apiClientFor, apiErrorMessage } from "@/lib/api";
+import { designToken } from "@/lib/design";
 import { type MeetingInfo, meetCodeFromUrl } from "@/lib/meet";
 import type { BackgroundMessage, ContentMessage, OffscreenMessage, Result } from "@/lib/messages";
 import {
@@ -40,7 +41,7 @@ function sendToOffscreen(msg: OffscreenMessage): Promise<Result> {
 
 async function setBadge(recording: boolean) {
   await chrome.action.setBadgeText({ text: recording ? "REC" : "" });
-  if (recording) await chrome.action.setBadgeBackgroundColor({ color: "#dc2626" });
+  if (recording) await chrome.action.setBadgeBackgroundColor({ color: designToken("danger") });
 }
 
 async function meetingInfo(tabId: number, url: string | undefined): Promise<MeetingInfo> {

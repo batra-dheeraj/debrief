@@ -1,0 +1,111 @@
+/*
+ * Debrief design tokens: the one place design values live.
+ * Change a value in "Brand" and the website, dashboard and extension follow, because every other
+ * colour is mixed from these. After changing brand colours, run `pnpm design:assets` for the icons.
+ */
+:root {
+  /* Brand */
+  --brand: #4f46e5; /* the field, main actions */
+  --voice: #fde68a; /* sound, and the words that matter */
+  --night: #17153b; /* text, dark scenes */
+  --on-brand: #ffffff;
+  --danger: #d92d3a;
+  --good: #12805c;
+  --font-brand: "Onest Variable", system-ui, sans-serif;
+
+  /* Shape */
+  --radius: 0.875rem;
+  --radius-panel: 1.75rem;
+  --shadow-float: 0 40px 120px -20px color-mix(in oklab, var(--night) 50%, transparent);
+
+  /* Statements */
+  --display-size: clamp(3.25rem, 10.5vw, 9rem);
+  --title-size: clamp(2.25rem, 5.4vw, 4.5rem);
+  --statement-weight: 600;
+
+  /* Widths */
+  --page: 76rem;
+  --stage: 68rem;
+
+  /* People in example meetings */
+  --speaker-1: #f59e8b;
+  --speaker-2: #7dd3c0;
+  --speaker-3: #fcd34d;
+
+  /* Speaker names in transcripts, after the brand colour */
+  --name-1: #b4452f;
+  --name-2: #0f766e;
+  --name-3: #96640a;
+  --name-4: #1d64c4;
+  --name-5: #a83279;
+  --name-6: #4b6b12;
+}
+
+/* Roles, mixed from the brand. Components use these, never the raw values above. */
+:root,
+.light {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: var(--night);
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --primary: var(--brand);
+  --primary-foreground: var(--on-brand);
+  --secondary: color-mix(in oklab, var(--brand) 10%, white);
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in oklab, var(--brand) 5%, white);
+  --muted-foreground: color-mix(in oklab, var(--night) 68%, white);
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--danger);
+  --success: var(--good);
+  --name-lift: 0%;
+  --border: color-mix(in oklab, var(--night) 12%, white);
+  --input: color-mix(in oklab, var(--night) 16%, white);
+  --ring: var(--brand);
+  --sidebar: var(--muted);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: color-mix(in oklab, var(--night) 75%, black);
+  --foreground: color-mix(in oklab, var(--brand) 5%, white);
+  --card: var(--night);
+  --card-foreground: var(--foreground);
+  --popover: var(--night);
+  --popover-foreground: var(--foreground);
+  --primary: color-mix(in oklab, var(--brand) 88%, white);
+  --primary-foreground: var(--on-brand);
+  --secondary: color-mix(in oklab, var(--night) 88%, white);
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in oklab, var(--night) 94%, white);
+  --muted-foreground: color-mix(in oklab, var(--night) 32%, white);
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+  --destructive: color-mix(in oklab, var(--danger) 80%, white);
+  --success: color-mix(in oklab, var(--good) 60%, white);
+  --name-lift: 50%;
+  --border: color-mix(in oklab, white 12%, transparent);
+  --input: color-mix(in oklab, white 18%, transparent);
+  --ring: color-mix(in oklab, var(--brand) 65%, white);
+  --sidebar: var(--night);
+}
+
+:root,
+.light,
+.dark {
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --chart-1: var(--primary);
+  --chart-2: var(--voice);
+  --chart-3: var(--speaker-2);
+  --chart-4: var(--speaker-1);
+  --chart-5: var(--foreground);
+}

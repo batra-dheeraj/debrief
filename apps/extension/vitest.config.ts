@@ -3,5 +3,5 @@ import { WxtVitest } from "wxt/testing/vitest-plugin";
 
 export default defineConfig({
   plugins: [WxtVitest()],
-  test: { include: ["lib/**/*.test.ts"], setupFiles: ["fake-indexeddb/auto"] },
+  test: { css: true, include: ["lib/**/*.test.ts"], setupFiles: ["fake-indexeddb/auto"] },
 });

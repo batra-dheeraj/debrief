@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Logo } from "@dictai/ui/components/logo";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/privacy")({ component: Privacy });
 
@@ -62,7 +63,9 @@ function Privacy() {
   return (
     <main className="mx-auto max-w-2xl space-y-8 px-6 py-12">
       <header className="space-y-3">
-        <img src="/favicon.svg" alt="" className="size-10" />
+        <Link to="/" className="inline-block">
+          <Logo />
+        </Link>
         <h1 className="text-3xl font-semibold tracking-tight">Debrief privacy policy</h1>
         <p className="text-sm text-muted-foreground">
           Applies to the Debrief website and Chrome extension. Last updated 23 December 2026.

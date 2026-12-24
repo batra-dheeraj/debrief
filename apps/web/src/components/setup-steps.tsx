@@ -7,12 +7,13 @@ import {
 import { Button } from "@dictai/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { Check, Download, ExternalLink } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { API_URL } from "@/lib/config";
 import { detectDevice, shareSite } from "@/lib/device";
 import { detectExtension, sendTokenToExtension } from "@/lib/extension-bridge";
 import { errorMessage } from "@/lib/format";
+import { InstallGuide } from "./install-guide";
 
 const app = getRouteApi("/_app");
 
@@ -50,7 +51,7 @@ export function SetupSteps({ title }: { title: string }) {
   return (
     <div className="w-full max-w-2xl space-y-8 px-4 py-8 lg:px-6">
       <div className="space-y-2">
-        <h2 className="text-2xl font-semibold tracking-tight text-balance">{title}</h2>
+        <h2 className="text-3xl font-semibold tracking-tight text-balance">{title}</h2>
         <p className="text-muted-foreground">
           Three steps to your first meeting notes.
           {minutes ? ` You have ${minutes} minutes of recording, free.` : ""}
@@ -132,62 +133,10 @@ function Install({ config }: { config: PublicConfig | undefined }) {
       I’ve installed it
     </Button>
   );
-  if (config?.chromeStoreUrl) {
-    return (
-      <>
-        <p className="text-muted-foreground">
-          Choose <strong>Add to Chrome</strong> on the store page. Debrief then asks for your
-          agreement and your microphone.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild>
-            <a href={config.chromeStoreUrl} target="_blank" rel="noreferrer">
-              Add to Chrome <ExternalLink />
-            </a>
-          </Button>
-          {reload}
-        </div>
-      </>
-    );
-  }
-  if (!config?.extensionDownload) {
-    return (
-      <>
-        <p className="text-muted-foreground">
-          Install the Debrief extension in Chrome, then come back here.
-        </p>
-        {reload}
-      </>
-    );
-  }
   return (
     <>
-      <p className="text-muted-foreground">
-        Debrief isn’t in the Chrome Web Store yet, so you add it by hand. It takes about a minute.
-      </p>
-      <ol className="list-decimal space-y-1.5 pl-5">
-        <li>Download the file and unzip it.</li>
-        <li>
-          Open a new tab and go to{" "}
-          <code className="rounded bg-muted px-1 py-0.5 select-all">chrome://extensions</code>
-        </li>
-        <li>
-          Turn on <strong>Developer mode</strong> at the top right.
-        </li>
-        <li>
-          Click <strong>Load unpacked</strong> and choose the unzipped folder. Keep that folder,
-          because Chrome runs Debrief from it.
-        </li>
-        <li>Agree to the notice and allow your microphone in the tab that opens.</li>
-      </ol>
-      <div className="flex flex-wrap gap-2">
-        <Button asChild>
-          <a href="/downloads/debrief-extension.zip" download>
-            <Download /> Download extension
-          </a>
-        </Button>
-        {reload}
-      </div>
+      <InstallGuide config={config} part="install" />
+      {reload}
     </>
   );
 }
@@ -195,7 +144,7 @@ function Install({ config }: { config: PublicConfig | undefined }) {
 function WrongDevice({ phone }: { phone: boolean }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="space-y-3 rounded-lg border bg-muted/50 p-4 text-sm">
+    <div className="space-y-3 rounded-2xl bg-muted p-4 text-sm">
       <p>
         <strong>{phone ? "Continue on your computer." : "Open this page in Chrome."}</strong>{" "}
         Debrief records from Chrome on a computer. Your account is ready, so just sign in there.
@@ -223,14 +172,14 @@ function Step({
   children: ReactNode;
 }) {
   return (
-    <li className={`rounded-lg border p-4 ${open ? "bg-card shadow-xs" : ""}`}>
+    <li className={`rounded-2xl p-4 ${open ? "border bg-card" : "bg-muted/60"}`}>
       <div className="flex min-h-8 items-center gap-3">
         <span
           className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-medium ${
             done
-              ? "bg-green-600 text-white"
+              ? "bg-voice text-night"
               : open
-                ? "bg-indigo-600 text-white"
+                ? "bg-primary text-primary-foreground"
                 : "bg-muted text-muted-foreground"
           }`}
         >
@@ -239,7 +188,7 @@ function Step({
         <h3 className={`font-medium ${done || open ? "" : "text-muted-foreground"}`}>{title}</h3>
         {action ? <div className="ml-auto">{action}</div> : null}
       </div>
-      {open ? <div className="mt-3 space-y-4 text-sm sm:pl-10">{children}</div> : null}
+      {open ? <div className="mt-4 space-y-4 text-sm">{children}</div> : null}
     </li>
   );
 }

@@ -15,6 +15,8 @@ import {
   FieldSeparator,
 } from "@dictai/ui/components/field";
 import { Input } from "@dictai/ui/components/input";
+import { Logo } from "@dictai/ui/components/logo";
+import { Wave } from "@dictai/ui/components/wave";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
@@ -62,9 +64,9 @@ export function AuthForm({
 
   return (
     <div className="flex flex-col gap-6">
-      <Card>
+      <Card className="border-0">
         <CardHeader className="text-center">
-          <CardTitle className="text-xl">
+          <CardTitle className="text-2xl tracking-tight">
             {mode === "login" ? "Welcome back" : "Create your Debrief account"}
           </CardTitle>
           <CardDescription>
@@ -152,16 +154,28 @@ export function AuthForm({
 
 export function AuthPage({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
-      <div className="flex w-full max-w-sm flex-col gap-6">
-        <Link to="/" className="flex items-center gap-2 self-center font-medium">
-          <img src="/favicon.svg" alt="" className="size-6" />
-          Debrief
+    <div className="grid min-h-svh lg:grid-cols-2">
+      <div className="relative hidden overflow-hidden bg-brand p-12 text-white lg:block">
+        <Link to="/">
+          <Logo />
         </Link>
-        {children}
-        <Link to="/privacy" className="text-center text-xs text-muted-foreground hover:underline">
-          Privacy policy
-        </Link>
+        <p className="text-title mt-[16vh]">
+          Meetings in.
+          <br />
+          Notes out.
+        </p>
+        <Wave className="absolute inset-x-0 bottom-0 h-2/5" />
+      </div>
+      <div className="flex flex-col items-center justify-center gap-6 p-6 md:p-10">
+        <div className="flex w-full max-w-sm flex-col gap-6">
+          <Link to="/" className="self-center lg:hidden">
+            <Logo />
+          </Link>
+          {children}
+          <Link to="/privacy" className="text-center text-xs text-muted-foreground hover:underline">
+            Privacy policy
+          </Link>
+        </div>
       </div>
     </div>
   );
