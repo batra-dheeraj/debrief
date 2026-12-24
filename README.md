@@ -72,17 +72,17 @@ pnpm --filter @dictai/api script:transcribe ./sample.mp3
 
 ## Scripts
 
-| Command                                | What it does                                          |
-| -------------------------------------- | ----------------------------------------------------- |
-| `pnpm dev`                             | API + web in watch mode                               |
-| `pnpm dev:extension`                   | WXT dev mode (opens Chrome with the extension loaded) |
-| `pnpm gen`                             | Export the OpenAPI spec and regenerate the client     |
-| `pnpm check` / `pnpm format`           | Biome lint and format                                 |
-| `pnpm typecheck` / `pnpm test`         | All packages                                          |
-| `pnpm e2e`                             | Browser tests for the site, dashboard and extension   |
-| `pnpm unused`                          | Finds code and libraries nothing uses                 |
+| Command                                | What it does                                            |
+| -------------------------------------- | ------------------------------------------------------- |
+| `pnpm dev`                             | API + web in watch mode                                 |
+| `pnpm dev:extension`                   | WXT dev mode (opens Chrome with the extension loaded)   |
+| `pnpm gen`                             | Export the OpenAPI spec and regenerate the client       |
+| `pnpm check` / `pnpm format`           | Biome lint and format                                   |
+| `pnpm typecheck` / `pnpm test`         | All packages                                            |
+| `pnpm e2e`                             | Browser tests for the site, dashboard and extension     |
+| `pnpm unused`                          | Finds code and libraries nothing uses                   |
 | `pnpm eval:notes`                      | Checks the notes writer on the real model (uses credit) |
-| `pnpm db:generate` / `pnpm db:migrate` | Drizzle migrations                                    |
+| `pnpm db:generate` / `pnpm db:migrate` | Drizzle migrations                                      |
 
 ## Production notes
 
