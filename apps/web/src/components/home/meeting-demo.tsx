@@ -77,7 +77,7 @@ export function MeetingDemo() {
         setPlaying(true);
         seen.disconnect();
       },
-      { threshold: 0.35 },
+      { threshold: 0.6 },
     );
     seen.observe(el);
     return () => seen.disconnect();
@@ -117,7 +117,7 @@ export function MeetingDemo() {
   return (
     <div ref={root} className="relative">
       <div className="grid md:grid-cols-[1.2fr_1fr] md:items-center">
-        <div className="rounded-panel bg-night p-5 pb-14 text-on-brand md:p-9 md:pr-24 md:pb-9">
+        <div className="rounded-panel bg-night p-4 pb-12 text-on-brand md:p-9 md:pr-24 md:pb-9">
           <div className="flex items-center gap-2.5 text-sm">
             <span
               className={`size-2.5 rounded-full ${done ? "bg-on-brand/40" : "animate-pulse bg-destructive"}`}
@@ -127,13 +127,13 @@ export function MeetingDemo() {
               0:{String(seconds).padStart(2, "0")}
             </span>
           </div>
-          <div className="mt-5 grid grid-cols-3 gap-2.5 md:gap-4">
+          <div className="mt-3 grid grid-cols-3 md:mt-5 gap-2.5 md:gap-4">
             {(["Maya", "Priya", "Leo"] as const).map((who) => {
               const on = who === talking;
               return (
                 <div
                   key={who}
-                  className={`flex flex-col items-center gap-2 rounded-2xl bg-night-raised pt-4 pb-3 outline-3 transition-[outline-color] duration-200 md:pt-7 ${
+                  className={`flex flex-col items-center gap-1 rounded-2xl bg-night-raised pt-3 pb-1.5 md:gap-2 md:pb-3 outline-3 transition-[outline-color] duration-200 md:pt-7 ${
                     on ? "outline-voice" : "outline-transparent"
                   }`}
                 >
@@ -156,7 +156,7 @@ export function MeetingDemo() {
               );
             })}
           </div>
-          <ol className="mt-5 flex h-48 flex-col justify-end overflow-hidden md:mt-5 md:h-66 md:justify-start">
+          <ol className="mt-2 flex h-32 flex-col justify-end overflow-hidden md:mt-5 md:h-66 md:justify-start">
             {SCRIPT.map((l, i) => {
               const words = Math.floor((time - l.start) / WORD) + 1;
               const lit = time >= l.spoken + 100 && l.note;
@@ -193,9 +193,9 @@ export function MeetingDemo() {
           </ol>
         </div>
 
-        <div className="relative z-10 mx-3 -mt-9 rounded-panel bg-card p-5 shadow-float md:mx-0 md:-ml-14 md:mt-0 md:p-9">
+        <div className="relative z-10 mx-3 -mt-9 rounded-panel bg-card p-4 shadow-float md:mx-0 md:-ml-14 md:mt-0 md:p-9">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-xl font-semibold tracking-tight md:text-2xl">
+            <p className="text-lg font-semibold tracking-tight md:text-2xl">
               Website launch planning
             </p>
             <span
@@ -208,20 +208,20 @@ export function MeetingDemo() {
             </span>
           </div>
           <p
-            className={`mt-2 min-h-12 text-pretty text-muted-foreground transition-opacity duration-700 ${
+            className={`mt-1 min-h-10 text-sm text-pretty md:mt-2 md:min-h-12 md:text-base text-muted-foreground transition-opacity duration-700 ${
               done ? "" : "opacity-0"
             }`}
           >
             You’re launching on Monday, once two things are finished.
           </p>
-          <div className="mt-3 space-y-4">
+          <div className="mt-2 space-y-2.5 md:mt-3 md:space-y-4">
             {SECTIONS.map((s) => (
               <div key={s.kind}>
                 <p className="text-sm font-medium text-primary">{s.title}</p>
-                <ul className="mt-2 space-y-2">
+                <ul className="mt-1 space-y-1.5 md:mt-2 md:space-y-2">
                   {SCRIPT.map((l, i) =>
                     l.note?.kind === s.kind ? (
-                      <li key={l.start} data-slot-for={i} className="relative h-14">
+                      <li key={l.start} data-slot-for={i} className="relative h-12 md:h-14">
                         <span
                           aria-hidden="true"
                           className={`absolute inset-0 rounded-2xl border-2 border-dashed border-input transition-opacity duration-300 ${
@@ -265,7 +265,7 @@ export function MeetingDemo() {
           {done ? "Play again" : playing ? "Pause" : "Play"}
         </Button>
         <p className="text-sm text-muted-foreground">
-          An example, sped up. Your real notes arrive after you press Stop.
+          An example, sped up. Your real notes arrive a few minutes after you press Stop.
         </p>
       </div>
     </div>

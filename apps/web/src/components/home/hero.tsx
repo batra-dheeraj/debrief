@@ -84,7 +84,7 @@ export function Hero({ actions }: { actions: ReactNode }) {
   }, []);
 
   return (
-    <section ref={section} id="top" className="relative bg-brand text-white motion-safe:h-[280vh]">
+    <section ref={section} id="top" className="relative bg-brand text-white motion-safe:h-[210vh]">
       <div className="motion-safe:sticky motion-safe:top-0 motion-safe:h-svh motion-safe:overflow-hidden">
         <div
           ref={copy}

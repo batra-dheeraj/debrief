@@ -1,12 +1,13 @@
 import { getMeOptions, getPublicConfigOptions } from "@dictai/api-client";
 import { Button } from "@dictai/ui/components/button";
-import { Logo, LogoMark } from "@dictai/ui/components/logo";
+import { Logo } from "@dictai/ui/components/logo";
 import { Wave } from "@dictai/ui/components/wave";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Play, Plus } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Plus } from "lucide-react";
+import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
 import { Features } from "@/components/home/features";
+import { Film } from "@/components/home/film";
 import { Hero } from "@/components/home/hero";
 import { InstallGuide } from "@/components/install-guide";
 import { REPO_URL } from "@/lib/config";
@@ -26,38 +27,29 @@ function Home() {
     <div className="light bg-background text-foreground">
       <Nav />
       <main>
-        <Hero actions={<Actions film />} />
+        <Hero actions={<Actions />} />
         <Features />
-        <Film />
-        <section id="install" className="scroll-mt-12 bg-muted py-24 md:py-36">
-          <h2 className="text-title mx-auto mb-5 max-w-4xl px-5 text-center text-balance">
-            Set up once. It takes a few minutes.
+        <Trust minutes={config?.minutesPerUser} />
+        <section
+          id="install"
+          className="scroll-mt-12 overflow-hidden bg-brand pt-20 text-on-brand md:pt-28"
+        >
+          <h2 className="text-title mx-auto max-w-3xl px-5 text-center text-balance">
+            Your next meeting could write itself up.
           </h2>
-          <p className="mx-auto mb-12 max-w-xl px-5 text-center text-lg text-pretty text-muted-foreground md:mb-16">
+          <p className="mx-auto mt-5 mb-10 max-w-xl px-5 text-center text-lg text-balance text-on-brand/85 md:mb-14">
             {config?.chromeStoreUrl
-              ? "You need Chrome on a computer."
+              ? "Four steps, a few minutes, only once. You need Chrome on a computer."
               : "You need Chrome on a computer. Debrief isn’t in the Chrome Web Store yet, so follow the pictures."}
           </p>
           <InstallGuide config={config} />
-        </section>
-        <Trust />
-        <section className="relative overflow-hidden bg-brand px-5 pt-24 text-center text-white md:pt-36">
-          <LogoMark className="mx-auto size-28 md:size-36" />
-          <h2 className="text-title mx-auto mt-6 max-w-3xl text-balance">
-            Your next meeting could write itself up.
-          </h2>
-          <div className="mt-9">
-            <Actions />
-          </div>
-          <Wave className="-mx-5 mt-10 h-56 w-[calc(100%+2.5rem)] max-w-none md:h-72" />
+          <Wave className="mt-10 h-40 w-full max-w-none md:h-56" />
         </section>
       </main>
+      <Film />
       <footer className="bg-night text-white/70">
         <div className="mx-auto flex max-w-page flex-wrap gap-x-7 gap-y-3 px-5 py-8 text-sm">
           <span className="mr-auto">Debrief by Dheeraj Batra. Not affiliated with Google.</span>
-          <Link to="/design" className="hover:text-white">
-            Design
-          </Link>
           <Link to="/privacy" className="hover:text-white">
             Privacy
           </Link>
@@ -70,8 +62,21 @@ function Home() {
   );
 }
 
+/** Opens the store beside this page, so the steps stay within reach. */
+function AddLink({ url, ...props }: { url?: string | null } & ComponentProps<"a">) {
+  return (
+    <a
+      {...props}
+      {...(url ? { href: url, target: "_blank", rel: "noreferrer" } : { href: "#install" })}
+    >
+      Add to Chrome
+    </a>
+  );
+}
+
 function Nav() {
-  const { signedIn } = useVisitor();
+  const { signedIn, config } = useVisitor();
+  const phone = detectDevice() === "phone";
   const [onIndigo, setOnIndigo] = useState(true);
   useEffect(() => {
     const onScroll = () => {
@@ -92,25 +97,38 @@ function Nav() {
         <a href="#top" aria-label="Debrief home" className="mr-auto">
           <Logo />
         </a>
-        <a href="#notes" className="hidden hover:underline sm:inline">
-          Notes
+        <a href="#notes" className="hidden hover:underline md:inline">
+          How it works
         </a>
-        <a href="#film" className="hidden hover:underline sm:inline">
+        <a href="#film" className="hidden hover:underline md:inline">
           Film
         </a>
-        <a href="#install" className="hidden hover:underline sm:inline">
-          Install
+        <a href="#questions" className="hidden hover:underline md:inline">
+          Questions
         </a>
-        <Button asChild size="sm" variant={onIndigo ? "brand" : "default"}>
-          {signedIn ? <Link to="/meetings">Dashboard</Link> : <Link to="/login">Sign in</Link>}
-        </Button>
+        {signedIn ? (
+          <Button asChild size="sm" variant={onIndigo ? "brand" : "default"}>
+            <Link to="/meetings">Dashboard</Link>
+          </Button>
+        ) : (
+          <>
+            <Link to="/login" className="hover:underline">
+              Sign in
+            </Link>
+            {phone ? null : (
+              <Button asChild size="sm" variant={onIndigo ? "brand" : "default"}>
+                <AddLink url={config?.chromeStoreUrl} />
+              </Button>
+            )}
+          </>
+        )}
       </nav>
     </header>
   );
 }
 
-/** Always sits on indigo. Phones can't run the extension, so they get a way to continue later. */
-function Actions({ film }: { film?: boolean }) {
+/** Phones can't run the extension, so they get a way to continue later. */
+function Actions() {
   const { signedIn, config } = useVisitor();
   const [copied, setCopied] = useState(false);
   const phone = detectDevice() === "phone";
@@ -130,7 +148,7 @@ function Actions({ film }: { film?: boolean }) {
   } else {
     main = (
       <Button asChild size="xl" variant="brand">
-        <a href={config?.chromeStoreUrl ?? "#install"}>Add to Chrome</a>
+        <AddLink url={config?.chromeStoreUrl} />
       </Button>
     );
   }
@@ -138,96 +156,21 @@ function Actions({ film }: { film?: boolean }) {
     <>
       <div className="flex flex-wrap justify-center gap-3">
         {main}
-        {film ? (
-          <Button asChild size="xl" variant="brand-outline">
-            <a href="#film">Watch the film</a>
-          </Button>
-        ) : null}
+        <Button asChild size="xl" variant="brand-outline">
+          <a href="#film">Watch the film</a>
+        </Button>
       </div>
       <p className="mt-4 text-sm text-white/85">
+        {phone ? "Works in Chrome on a computer. " : "No bot joins your call. "}
         {config?.minutesPerUser
-          ? `${config.minutesPerUser} minutes of recording free. No card needed.`
-          : "For Chrome on a computer."}
+          ? `${config.minutesPerUser} minutes of recording free, no card needed.`
+          : null}
       </p>
     </>
   );
 }
 
-const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
-
-function Film() {
-  const video = useRef<HTMLVideoElement>(null);
-  const [started, setStarted] = useState(false);
-  const [speed, setSpeed] = useState(1);
-
-  function changeSpeed(next: number) {
-    setSpeed(next);
-    const v = video.current;
-    if (!v) return;
-    // The default rate also survives the video loading or being replayed.
-    v.defaultPlaybackRate = next;
-    v.playbackRate = next;
-  }
-  return (
-    <section id="film" className="scroll-mt-12 bg-night px-4 py-24 text-white md:py-36">
-      <h2 className="text-title mx-auto max-w-4xl text-center text-balance">
-        See how it works in 19 seconds.
-      </h2>
-      <div className="relative mx-auto mt-12 max-w-stage overflow-hidden rounded-panel md:mt-16">
-        <video
-          ref={video}
-          className="aspect-video w-full bg-night"
-          src="/debrief-explainer.mp4"
-          poster="/explainer-poster.jpg"
-          aria-label="Debrief film with on-screen text"
-          controls={started}
-          onPlay={() => setStarted(true)}
-          onRateChange={(e) => setSpeed(e.currentTarget.playbackRate)}
-          playsInline
-          preload="none"
-        >
-          <track kind="captions" src="/debrief-explainer.vtt" srcLang="en" label="English" />
-        </video>
-        {started ? null : (
-          <button
-            type="button"
-            aria-label="Play the film"
-            onClick={() => video.current?.play()}
-            className="group absolute inset-0 grid place-items-center"
-          >
-            <span className="grid size-20 place-items-center rounded-full bg-voice text-night transition-transform duration-300 group-hover:scale-110 md:size-28">
-              <Play className="size-8 translate-x-0.5 fill-current md:size-11" />
-            </span>
-          </button>
-        )}
-      </div>
-      <fieldset className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-        <legend className="sr-only">Playback speed</legend>
-        <span aria-hidden="true" className="text-sm text-on-brand/75">
-          Speed
-        </span>
-        <div className="flex rounded-full bg-on-brand/10 p-1">
-          {SPEEDS.map((x) => (
-            <button
-              key={x}
-              type="button"
-              aria-pressed={x === speed}
-              aria-label={`${x} times speed`}
-              onClick={() => changeSpeed(x)}
-              className={`h-10 min-w-12 rounded-full px-3 text-sm font-medium tabular-nums transition-colors ${
-                x === speed ? "bg-voice text-night" : "hover:bg-on-brand/10"
-              }`}
-            >
-              {x}×
-            </button>
-          ))}
-        </div>
-      </fieldset>
-    </section>
-  );
-}
-
-const QUESTIONS: { q: string; a: ReactNode }[] = [
+const questions = (minutes?: number | null): { q: string; a: ReactNode }[] => [
   {
     q: "Will people see a bot in the call?",
     a: "No. Debrief records from your own browser. That also means others can’t tell you’re recording, so always ask them first.",
@@ -243,6 +186,16 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
         </Link>
       </>
     ),
+  },
+  {
+    q: "What does it cost?",
+    a: minutes
+      ? `Nothing. Every account gets ${minutes} minutes of recording in total, and we never ask for a card. When they run out you can’t record more, but your notes stay yours to read and export.`
+      : "Nothing. We never ask for a card.",
+  },
+  {
+    q: "How soon do I get my notes?",
+    a: "Usually a few minutes after you press Stop. They appear in your dashboard, where you can search them or export them as a Markdown file.",
   },
   {
     q: "How does it know people’s names?",
@@ -265,9 +218,12 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
 ];
 
-function Trust() {
+function Trust({ minutes }: { minutes?: number | null }) {
   return (
-    <section className="mx-auto grid max-w-page gap-14 px-5 py-24 md:py-36 lg:grid-cols-2 lg:gap-20">
+    <section
+      id="questions"
+      className="mx-auto grid max-w-page scroll-mt-8 gap-10 px-5 pb-20 md:pb-32 lg:grid-cols-2 lg:gap-20"
+    >
       <div>
         <h2 className="text-title text-balance">It only records when you say so.</h2>
         <p className="mt-6 max-w-md text-lg text-pretty text-muted-foreground">
@@ -276,8 +232,8 @@ function Trust() {
         </p>
       </div>
       <div className="divide-y">
-        {QUESTIONS.map((x) => (
-          <details key={x.q} className="group py-5 first:pt-0">
+        {questions(minutes).map((x, i) => (
+          <details key={x.q} open={i === 0} className="group py-5 first:pt-0">
             <summary className="flex cursor-pointer list-none items-center gap-4 text-lg font-medium [&::-webkit-details-marker]:hidden">
               <span className="flex-1">{x.q}</span>
               <Plus className="size-5 shrink-0 text-primary transition-transform duration-300 group-open:rotate-45" />

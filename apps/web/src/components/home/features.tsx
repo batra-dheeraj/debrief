@@ -55,15 +55,15 @@ function useSeen(ref: RefObject<HTMLElement | null>) {
 /** One meeting followed through time: during, just after, and weeks later. */
 export function Features() {
   return (
-    <section id="notes" className="mx-auto max-w-page scroll-mt-16 px-4 py-24 md:py-36">
+    <section id="notes" className="mx-auto max-w-page scroll-mt-16 px-4 py-20 md:py-32">
       <h2 className="text-title mx-auto max-w-4xl text-center text-balance">
         One meeting. Nothing to remember.
       </h2>
-      <div className="mt-20 md:mt-28">
+      <div className="mt-12 md:mt-20">
         <Chapter time="10:00" title="You’re in the conversation.">
           Eyes up. Nobody is typing, and nobody is asking “sorry, can you say that again?”
         </Chapter>
-        <div className="mt-10 md:mt-14">
+        <div className="mt-8 md:mt-10">
           <MeetingDemo />
         </div>
       </div>
@@ -96,7 +96,7 @@ function After() {
   return (
     <Panel
       tone="voice"
-      className="mt-24 grid gap-10 p-6 md:mt-36 md:grid-cols-2 md:items-center md:gap-16 md:p-14"
+      className="mt-14 grid gap-8 p-6 md:mt-24 md:grid-cols-2 md:items-center md:gap-16 md:p-14"
     >
       <Chapter time="10:26" title="The call is over. So is the follow-up.">
         Before you’ve made a coffee, everyone’s promises have a name and a date.
@@ -202,7 +202,7 @@ function Later() {
             className="min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-on-brand/60"
           />
         </label>
-        <ul className="mt-4 h-72 space-y-2 overflow-hidden" aria-live="polite">
+        <ul className="mt-4 h-64 space-y-2 overflow-hidden" aria-live="polite">
           {found.map((m) => (
             <li
               key={m.title}

@@ -11,6 +11,7 @@ import {
   Folder,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { detectDevice, shareSite } from "@/lib/device";
 
 type Slide = { tab: string; title: string; body: ReactNode; picture: ReactNode };
 
@@ -70,6 +71,16 @@ function CopyAddress() {
   );
 }
 
+/** For phones, which can't install the extension. */
+function SendLink() {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button size="lg" onClick={async () => setCopied(await shareSite())}>
+      {copied ? "Link copied" : "Send to my computer"}
+    </Button>
+  );
+}
+
 const SITE = "debrief-notes.up.railway.app";
 
 function slidesFor(config: PublicConfig | undefined, part: "all" | "install"): Slide[] {
@@ -81,15 +92,19 @@ function slidesFor(config: PublicConfig | undefined, part: "all" | "install"): S
           body: (
             <>
               <p>Choose Add to Chrome on the store page, then confirm.</p>
-              <Button asChild size="lg">
-                <a href={config.chromeStoreUrl} target="_blank" rel="noreferrer">
-                  Add to Chrome
-                </a>
-              </Button>
+              {detectDevice() === "phone" ? (
+                <SendLink />
+              ) : (
+                <Button asChild size="lg">
+                  <a href={config.chromeStoreUrl} target="_blank" rel="noreferrer">
+                    Add to Chrome
+                  </a>
+                </Button>
+              )}
             </>
           ),
           picture: (
-            <div className="grid h-full place-items-center bg-brand">
+            <div className="grid h-full place-items-center bg-voice">
               <LogoMark className="size-2/5" />
             </div>
           ),
@@ -295,7 +310,7 @@ export function InstallGuide({
             inert={i !== active}
             className={`shrink-0 snap-center overflow-hidden rounded-panel transition-opacity duration-500 ${
               wide
-                ? "w-full max-w-stage bg-white md:grid md:grid-cols-[1.75fr_1fr]"
+                ? "w-full max-w-stage bg-white text-foreground md:grid md:grid-cols-[1.75fr_1fr]"
                 : "w-full bg-muted"
             } ${i === active ? "" : "opacity-40"}`}
           >
@@ -322,6 +337,7 @@ export function InstallGuide({
       <div className="mt-5 flex items-center justify-center gap-2 px-4">
         <Button
           variant="outline"
+          className="text-foreground"
           size="icon"
           aria-label="Previous step"
           disabled={active === 0}
@@ -329,7 +345,7 @@ export function InstallGuide({
         >
           <ChevronLeft />
         </Button>
-        <ol className="flex rounded-full bg-secondary p-1">
+        <ol className="flex rounded-full bg-secondary p-1 text-foreground">
           {slides.map((s, i) => (
             <li key={s.tab}>
               <button
@@ -355,6 +371,7 @@ export function InstallGuide({
         </ol>
         <Button
           variant="outline"
+          className="text-foreground"
           size="icon"
           aria-label="Next step"
           disabled={active === slides.length - 1}
