@@ -4,9 +4,11 @@ import {
   getMeetingOptions,
   getMeetingQueryKey,
   getNotesOptions,
+  getNotesQueryKey,
   getRecordingUrlOptions,
   getTranscriptOptions,
   listMeetingsInfiniteQueryKey,
+  type Meeting,
   regenerateNotesMutation,
   retryMeetingMutation,
   updateMeetingMutation,
@@ -67,6 +69,24 @@ export const Route = createFileRoute("/_app/meetings/$meetingId")({
   ),
 });
 
+function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
+  return (
+    <Card role="alert">
+      <CardContent className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="font-medium">The {what} didn’t load</p>
+          <p className="text-sm text-muted-foreground">
+            Nothing is lost. Check your connection and try again.
+          </p>
+        </div>
+        <Button onClick={onRetry}>
+          <RotateCcw /> Try again
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
 function MeetingPage() {
   const { meetingId } = Route.useParams();
   const path = { path: { id: meetingId } };
@@ -107,6 +127,11 @@ function MeetingPage() {
     ...regenerateNotesMutation(),
     onSuccess: () => {
       toast.success("Regenerating notes…");
+      // Drop the old notes, or they would be shown again as if nothing had changed.
+      queryClient.setQueryData<Meeting>(getMeetingQueryKey(path), (old) =>
+        old ? { ...old, status: "structuring" } : old,
+      );
+      queryClient.removeQueries({ queryKey: getNotesQueryKey(path) });
       invalidate();
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -312,7 +337,15 @@ function MeetingPage() {
                   <Loader2 className="size-4 animate-spin" /> Writing structured notes…
                 </div>
               ) : notes.data ? (
-                <NotesView meetingId={meetingId} data={notes.data} onSeek={seek} />
+                <NotesView
+                  meetingId={meetingId}
+                  data={notes.data}
+                  onSeek={seek}
+                  onRegenerate={() => regenerate.mutate(path)}
+                  regenerating={regenerate.isPending}
+                />
+              ) : notes.isError ? (
+                <LoadError what="notes" onRetry={() => notes.refetch()} />
               ) : (
                 <Skeleton className="h-64 w-full" />
               )}
@@ -325,6 +358,8 @@ function MeetingPage() {
                   currentMs={currentMs}
                   onSeek={seek}
                 />
+              ) : transcript.isError ? (
+                <LoadError what="transcript" onRetry={() => transcript.refetch()} />
               ) : (
                 <Skeleton className="h-64 w-full" />
               )}
