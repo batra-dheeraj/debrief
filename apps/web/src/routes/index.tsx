@@ -153,13 +153,25 @@ function Actions({ film }: { film?: boolean }) {
   );
 }
 
+const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+
 function Film() {
   const video = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
+  const [speed, setSpeed] = useState(1);
+
+  function changeSpeed(next: number) {
+    setSpeed(next);
+    const v = video.current;
+    if (!v) return;
+    // The default rate also survives the video loading or being replayed.
+    v.defaultPlaybackRate = next;
+    v.playbackRate = next;
+  }
   return (
     <section id="film" className="scroll-mt-12 bg-night px-4 py-24 text-white md:py-36">
       <h2 className="text-title mx-auto max-w-4xl text-center text-balance">
-        A whole meeting in 39 seconds.
+        See how it works in 19 seconds.
       </h2>
       <div className="relative mx-auto mt-12 max-w-stage overflow-hidden rounded-panel md:mt-16">
         <video
@@ -170,6 +182,7 @@ function Film() {
           aria-label="Debrief film with on-screen text"
           controls={started}
           onPlay={() => setStarted(true)}
+          onRateChange={(e) => setSpeed(e.currentTarget.playbackRate)}
           playsInline
           preload="none"
         >
@@ -188,6 +201,28 @@ function Film() {
           </button>
         )}
       </div>
+      <fieldset className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+        <legend className="sr-only">Playback speed</legend>
+        <span aria-hidden="true" className="text-sm text-on-brand/75">
+          Speed
+        </span>
+        <div className="flex rounded-full bg-on-brand/10 p-1">
+          {SPEEDS.map((x) => (
+            <button
+              key={x}
+              type="button"
+              aria-pressed={x === speed}
+              aria-label={`${x} times speed`}
+              onClick={() => changeSpeed(x)}
+              className={`h-10 min-w-12 rounded-full px-3 text-sm font-medium tabular-nums transition-colors ${
+                x === speed ? "bg-voice text-night" : "hover:bg-on-brand/10"
+              }`}
+            >
+              {x}×
+            </button>
+          ))}
+        </div>
+      </fieldset>
     </section>
   );
 }
