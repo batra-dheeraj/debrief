@@ -178,7 +178,7 @@ export function MeetingDemo() {
                         </span>{" "}
                         <span
                           data-phrase={i}
-                          className={`box-decoration-clone rounded-md py-0.5 transition-colors duration-300 ${
+                          className={`box-decoration-clone rounded-md px-1.5 py-0.5 transition-colors duration-300 ${
                             lit ? "bg-voice text-night" : ""
                           }`}
                         >
