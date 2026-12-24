@@ -175,10 +175,14 @@ export const meetingRoutes = new OpenAPIHono<AppEnv>()
     const { q, status, cursor, limit } = c.req.valid("query");
     const conds = [eq(meetings.userId, userId)];
     if (status) conds.push(eq(meetings.status, status));
-    if (q?.trim()) {
-      const term = q.trim();
+    // Postgres can't store or compare the NUL character.
+    const term = q?.replaceAll("\0", "").trim();
+    if (term) {
+      const contains = `%${term.replace(/[%_\\]/g, "\\$&")}%`;
       const match = or(
-        ilike(meetings.title, `%${term.replace(/[%_\\]/g, "\\$&")}%`),
+        ilike(meetings.title, contains),
+        // Finds words that are still being typed. The text search below only knows whole words.
+        ilike(transcripts.text, contains),
         sql`${transcripts.searchVector} @@ websearch_to_tsquery('english', ${term})`,
       );
       if (match) conds.push(match);
