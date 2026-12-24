@@ -136,6 +136,11 @@ pnpm --filter @debrief/api script:transcribe ./sample.mp3
 - Set `CHROME_STORE_URL` once your extension is listed. Until then, set `WXT_UPLOAD_ORIGIN` when
   building the Docker image and the site offers the extension as a download.
 
+## Fix a bug
+
+Follow the [QA guide](docs/qa-guide.md), written for people working with Claude Code. Every change comes in
+as a pull request.
+
 ## License
 
 [MIT](LICENSE).
