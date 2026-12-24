@@ -1,4 +1,4 @@
-import tokens from "@dictai/ui/tokens.css?raw";
+import tokens from "@debrief/ui/tokens.css?raw";
 
 /** Reads a brand value for places CSS can't reach, such as the toolbar badge. */
 export function designToken(name: string): string {

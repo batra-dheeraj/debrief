@@ -4,7 +4,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@dictai/ui/components/dialog";
+} from "@debrief/ui/components/dialog";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { useRef, useState } from "react";

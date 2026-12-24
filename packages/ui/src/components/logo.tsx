@@ -1,5 +1,5 @@
-import { MARK } from "@dictai/ui/lib/mark";
-import { cn } from "@dictai/ui/lib/utils";
+import { MARK } from "@debrief/ui/lib/mark";
+import { cn } from "@debrief/ui/lib/utils";
 
 /** The D with a voice inside it. On the brand colour its tile disappears, by design. */
 export function LogoMark({ className }: { className?: string }) {

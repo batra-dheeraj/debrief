@@ -1,4 +1,4 @@
-import { completeRecording, createRecordingUploadUrl } from "@dictai/api-client";
+import { completeRecording, createRecordingUploadUrl } from "@debrief/api-client";
 import { apiClientFor } from "./api";
 import { assembleRecording, deleteChunks, putChunk } from "./chunk-store";
 

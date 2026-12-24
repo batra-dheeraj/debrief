@@ -1,4 +1,4 @@
-import { getStatsOptions } from "@dictai/api-client";
+import { getStatsOptions } from "@debrief/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { MeetingsTable } from "@/components/meetings-table";

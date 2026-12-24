@@ -1,6 +1,6 @@
-import "@dictai/ui/globals.css";
-import { configureApiClient, errorMessage, getPublicConfigOptions } from "@dictai/api-client";
-import { TooltipProvider } from "@dictai/ui/components/tooltip";
+import "@debrief/ui/globals.css";
+import { configureApiClient, errorMessage, getPublicConfigOptions } from "@debrief/api-client";
+import { TooltipProvider } from "@debrief/ui/components/tooltip";
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { ThemeProvider } from "next-themes";

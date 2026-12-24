@@ -14,7 +14,7 @@ function safeEqual(a: string, b: string) {
 
 /** AssemblyAI calls this when a transcript finishes. Must answer 2xx within 10s, so we only enqueue. */
 export const webhookRoutes = new Hono().post("/assemblyai", async (c) => {
-  const secret = c.req.header("X-DictAI-Webhook-Secret") ?? "";
+  const secret = c.req.header("X-Debrief-Webhook-Secret") ?? "";
   if (!safeEqual(secret, env().WEBHOOK_SECRET)) return c.json({ error: "Forbidden" }, 403);
   const parsed = Payload.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "Bad payload" }, 400);

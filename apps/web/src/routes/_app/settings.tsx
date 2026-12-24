@@ -1,11 +1,11 @@
-import { Button } from "@dictai/ui/components/button";
+import { Button } from "@debrief/ui/components/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@dictai/ui/components/card";
+} from "@debrief/ui/components/card";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTheme } from "next-themes";
 import { SiteHeader } from "@/components/site-header";

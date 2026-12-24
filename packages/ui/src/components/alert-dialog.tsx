@@ -1,8 +1,8 @@
 import * as React from "react"
-import { cn } from "@dictai/ui/lib/utils"
+import { cn } from "@debrief/ui/lib/utils"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 
-import { Button } from "@dictai/ui/components/button"
+import { Button } from "@debrief/ui/components/button"
 
 function AlertDialog({
   ...props

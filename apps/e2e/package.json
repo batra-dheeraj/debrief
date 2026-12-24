@@ -1,5 +1,5 @@
 {
-  "name": "@dictai/e2e",
+  "name": "@debrief/e2e",
   "private": true,
   "type": "module",
   "scripts": {
@@ -7,7 +7,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@dictai/api-client": "workspace:*",
+    "@debrief/api-client": "workspace:*",
     "@playwright/test": "^1.66.1",
     "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.12"

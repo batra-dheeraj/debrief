@@ -1,7 +1,7 @@
-import { Button } from "@dictai/ui/components/button";
-import { Logo, LogoMark } from "@dictai/ui/components/logo";
-import { Panel } from "@dictai/ui/components/panel";
-import { Wave } from "@dictai/ui/components/wave";
+import { Button } from "@debrief/ui/components/button";
+import { Logo, LogoMark } from "@debrief/ui/components/logo";
+import { Panel } from "@debrief/ui/components/panel";
+import { Wave } from "@debrief/ui/components/wave";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/design")({ component: Design });

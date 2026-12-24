@@ -1,12 +1,12 @@
 import "@/assets/tailwind.css";
-import { Button } from "@dictai/ui/components/button";
+import { Button } from "@debrief/ui/components/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@dictai/ui/components/card";
+} from "@debrief/ui/components/card";
 import { CheckCircle2, Mic, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";

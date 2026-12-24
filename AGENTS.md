@@ -1,7 +1,8 @@
 # Debrief: guide for AI agents and new contributors
 
 Chrome extension records a Google Meet call → API stores it → AssemblyAI transcribes → an LLM writes
-notes → dashboard shows them. The code says `dictai` (the old name); users only ever see **Debrief**.
+notes → dashboard shows them. The old name, `dictai`, survives only
+where renaming would break installed extensions or local databases. Leave those.
 
 ## Where things are
 

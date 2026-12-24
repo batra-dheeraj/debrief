@@ -6,7 +6,7 @@
     "noEmit": true,
     "noUncheckedIndexedAccess": false,
     "baseUrl": ".",
-    "paths": { "@dictai/ui/*": ["./src/*"] }
+    "paths": { "@debrief/ui/*": ["./src/*"] }
   },
   "include": ["src"]
 }

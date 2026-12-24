@@ -1,5 +1,5 @@
 {
-  "name": "dictai",
+  "name": "debrief",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -8,22 +8,22 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @dictai/api --filter @dictai/web dev",
-    "dev:extension": "pnpm --filter @dictai/extension dev",
+    "dev": "pnpm --parallel --filter @debrief/api --filter @debrief/web dev",
+    "dev:extension": "pnpm --filter @debrief/extension dev",
     "build": "pnpm gen && pnpm -r --filter=./apps/* build",
-    "gen": "pnpm --filter @dictai/api openapi:export && pnpm --filter @dictai/api-client gen",
+    "gen": "pnpm --filter @debrief/api openapi:export && pnpm --filter @debrief/api-client gen",
     "gen:check": "pnpm gen && git diff --exit-code -- packages/openapi packages/api-client/src/gen",
-    "db:generate": "pnpm --filter @dictai/api db:generate",
-    "db:migrate": "pnpm --filter @dictai/api db:migrate",
-    "storybook": "pnpm --filter @dictai/ui storybook",
+    "db:generate": "pnpm --filter @debrief/api db:generate",
+    "db:migrate": "pnpm --filter @debrief/api db:migrate",
+    "storybook": "pnpm --filter @debrief/ui storybook",
     "design:assets": "node packages/ui/scripts/brand-assets.ts",
     "check": "biome check .",
     "format": "biome check --write .",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "e2e": "pnpm --filter @dictai/web exec vite build && pnpm --filter @dictai/extension exec wxt build && pnpm --filter @dictai/e2e e2e",
+    "e2e": "pnpm --filter @debrief/web exec vite build && pnpm --filter @debrief/extension exec wxt build && pnpm --filter @debrief/e2e e2e",
     "unused": "knip",
-    "eval:notes": "pnpm --filter @dictai/api eval:notes"
+    "eval:notes": "pnpm --filter @debrief/api eval:notes"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

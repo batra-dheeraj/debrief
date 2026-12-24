@@ -1,6 +1,6 @@
 # Chrome Web Store submission
 
-Build the upload file with `pnpm --filter @dictai/extension zip:store`. Raise `version` in
+Build the upload file with `pnpm --filter @debrief/extension zip:store`. Raise `version` in
 `apps/extension/package.json` for every new upload.
 
 ## Before submitting

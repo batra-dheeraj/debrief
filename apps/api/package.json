@@ -1,5 +1,5 @@
 {
-  "name": "@dictai/api",
+  "name": "@debrief/api",
   "private": true,
   "type": "module",
   "scripts": {

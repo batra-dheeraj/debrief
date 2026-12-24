@@ -68,7 +68,7 @@ export async function submitTranscript(opts: SubmitOptions): Promise<{ id: strin
       ...(opts.webhookUrl
         ? {
             webhook_url: opts.webhookUrl,
-            webhook_auth_header_name: "X-DictAI-Webhook-Secret",
+            webhook_auth_header_name: "X-Debrief-Webhook-Secret",
             webhook_auth_header_value: opts.webhookSecret,
           }
         : {}),

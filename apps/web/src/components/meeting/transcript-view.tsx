@@ -1,5 +1,5 @@
-import type { Transcript } from "@dictai/api-client";
-import { cn } from "@dictai/ui/lib/utils";
+import type { Transcript } from "@debrief/api-client";
+import { cn } from "@debrief/ui/lib/utils";
 import { useMemo } from "react";
 import { formatTimestamp } from "@/lib/format";
 

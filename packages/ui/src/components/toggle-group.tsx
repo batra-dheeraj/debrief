@@ -1,9 +1,9 @@
 import * as React from "react"
 import { type VariantProps } from "class-variance-authority"
-import { cn } from "@dictai/ui/lib/utils"
+import { cn } from "@debrief/ui/lib/utils"
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui"
 
-import { toggleVariants } from "@dictai/ui/components/toggle"
+import { toggleVariants } from "@debrief/ui/components/toggle"
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants> & {

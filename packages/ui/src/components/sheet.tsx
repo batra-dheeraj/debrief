@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cn } from "@dictai/ui/lib/utils"
+import { cn } from "@debrief/ui/lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 

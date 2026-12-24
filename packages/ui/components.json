@@ -11,10 +11,10 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@dictai/ui/components",
-    "utils": "@dictai/ui/lib/utils",
-    "hooks": "@dictai/ui/hooks",
-    "lib": "@dictai/ui/lib",
-    "ui": "@dictai/ui/components"
+    "components": "@debrief/ui/components",
+    "utils": "@debrief/ui/lib/utils",
+    "hooks": "@debrief/ui/hooks",
+    "lib": "@debrief/ui/lib",
+    "ui": "@debrief/ui/components"
   }
 }

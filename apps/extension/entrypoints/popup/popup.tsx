@@ -1,12 +1,12 @@
-import { Button } from "@dictai/ui/components/button";
+import { Button } from "@debrief/ui/components/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@dictai/ui/components/card";
-import { Logo } from "@dictai/ui/components/logo";
+} from "@debrief/ui/components/card";
+import { Logo } from "@debrief/ui/components/logo";
 import { CircleStop, ExternalLink, Loader2, Mic, MicOff, RotateCcw, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DEFAULT_WEB_URL } from "@/lib/config";

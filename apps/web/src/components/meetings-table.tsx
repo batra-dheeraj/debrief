@@ -2,17 +2,17 @@ import {
   listMeetingsInfiniteOptions,
   type MeetingList,
   type MeetingStatus,
-} from "@dictai/api-client";
-import { Button } from "@dictai/ui/components/button";
-import { Input } from "@dictai/ui/components/input";
+} from "@debrief/api-client";
+import { Button } from "@debrief/ui/components/button";
+import { Input } from "@debrief/ui/components/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@dictai/ui/components/select";
-import { Skeleton } from "@dictai/ui/components/skeleton";
+} from "@debrief/ui/components/select";
+import { Skeleton } from "@debrief/ui/components/skeleton";
 import {
   Table,
   TableBody,
@@ -20,7 +20,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@dictai/ui/components/table";
+} from "@debrief/ui/components/table";
 import { type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { AudioLines, Search } from "lucide-react";

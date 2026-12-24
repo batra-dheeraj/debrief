@@ -1,5 +1,5 @@
-import type { MeetingStatus } from "@dictai/api-client";
-import { Badge } from "@dictai/ui/components/badge";
+import type { MeetingStatus } from "@debrief/api-client";
+import { Badge } from "@debrief/ui/components/badge";
 import { CircleAlert, CircleCheck, Loader2 } from "lucide-react";
 import { isProcessing, STATUS_LABEL } from "@/lib/format";
 

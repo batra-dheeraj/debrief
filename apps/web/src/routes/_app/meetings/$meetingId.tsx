@@ -1,4 +1,4 @@
-import { errorMessage, exportMeeting, getMeetingOptions } from "@dictai/api-client";
+import { errorMessage, exportMeeting, getMeetingOptions } from "@debrief/api-client";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -8,19 +8,19 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@dictai/ui/components/alert-dialog";
-import { Button } from "@dictai/ui/components/button";
-import { Card, CardContent } from "@dictai/ui/components/card";
+} from "@debrief/ui/components/alert-dialog";
+import { Button } from "@debrief/ui/components/button";
+import { Card, CardContent } from "@debrief/ui/components/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@dictai/ui/components/dropdown-menu";
-import { Input } from "@dictai/ui/components/input";
-import { Skeleton } from "@dictai/ui/components/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@dictai/ui/components/tabs";
+} from "@debrief/ui/components/dropdown-menu";
+import { Input } from "@debrief/ui/components/input";
+import { Skeleton } from "@debrief/ui/components/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@debrief/ui/components/tabs";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,

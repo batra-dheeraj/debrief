@@ -37,7 +37,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Build
-        run: pnpm -r --filter=./apps/* build && pnpm --filter @dictai/ui storybook:build
-      - run: pnpm --filter @dictai/e2e exec playwright install --with-deps --no-shell chromium
+        run: pnpm -r --filter=./apps/* build && pnpm --filter @debrief/ui storybook:build
+      - run: pnpm --filter @debrief/e2e exec playwright install --with-deps --no-shell chromium
       - name: Website, dashboard and extension in a real browser
-        run: pnpm --filter @dictai/e2e e2e
+        run: pnpm --filter @debrief/e2e e2e

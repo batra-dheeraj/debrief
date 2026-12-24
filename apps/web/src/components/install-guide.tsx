@@ -1,6 +1,6 @@
-import type { PublicConfig } from "@dictai/api-client";
-import { Button } from "@dictai/ui/components/button";
-import { LogoMark } from "@dictai/ui/components/logo";
+import type { PublicConfig } from "@debrief/api-client";
+import { Button } from "@debrief/ui/components/button";
+import { LogoMark } from "@debrief/ui/components/logo";
 import {
   Check,
   ChevronLeft,

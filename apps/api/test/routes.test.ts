@@ -37,7 +37,7 @@ describe("AssemblyAI webhook", () => {
   const post = (secret: string, body: unknown) =>
     app.request("/webhooks/assemblyai", {
       method: "POST",
-      headers: { "content-type": "application/json", "X-DictAI-Webhook-Secret": secret },
+      headers: { "content-type": "application/json", "X-Debrief-Webhook-Secret": secret },
       body: JSON.stringify(body),
     });
 

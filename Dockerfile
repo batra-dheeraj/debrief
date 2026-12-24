@@ -5,14 +5,14 @@ WORKDIR /repo
 RUN corepack enable pnpm
 COPY . .
 RUN pnpm install --frozen-lockfile
-RUN pnpm --filter @dictai/api build && pnpm --filter @dictai/web exec vite build
+RUN pnpm --filter @debrief/api build && pnpm --filter @debrief/web exec vite build
 # Offer the extension as a download, built for this site. Skipped unless WXT_UPLOAD_ORIGIN is set.
 ARG PUBLIC_API_URL WEB_URL WXT_UPLOAD_ORIGIN
 RUN if [ -n "$WXT_UPLOAD_ORIGIN" ]; then \
-    WXT_API_URL="$PUBLIC_API_URL" WXT_WEB_URL="$WEB_URL" pnpm --filter @dictai/extension exec wxt zip \
+    WXT_API_URL="$PUBLIC_API_URL" WXT_WEB_URL="$WEB_URL" pnpm --filter @debrief/extension exec wxt zip \
     && mkdir -p apps/web/dist/downloads \
     && cp apps/extension/.output/*-chrome.zip apps/web/dist/downloads/debrief-extension.zip; fi
-RUN pnpm --filter @dictai/api deploy --prod --legacy /out \
+RUN pnpm --filter @debrief/api deploy --prod --legacy /out \
   && rm -rf /out/dist && cp -r apps/api/dist /out/dist && cp -r apps/web/dist /out/public
 
 FROM node:24-slim

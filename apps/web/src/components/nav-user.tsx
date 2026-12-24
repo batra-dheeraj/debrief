@@ -1,5 +1,5 @@
-import type { User } from "@dictai/api-client";
-import { Avatar, AvatarFallback, AvatarImage } from "@dictai/ui/components/avatar";
+import type { User } from "@debrief/api-client";
+import { Avatar, AvatarFallback, AvatarImage } from "@debrief/ui/components/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,13 +7,13 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@dictai/ui/components/dropdown-menu";
+} from "@debrief/ui/components/dropdown-menu";
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@dictai/ui/components/sidebar";
+} from "@debrief/ui/components/sidebar";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { EllipsisVertical, LogOut, Moon, Settings, Sun } from "lucide-react";

@@ -258,7 +258,7 @@ importers:
 
   apps/e2e:
     devDependencies:
-      '@dictai/api-client':
+      '@debrief/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
       '@playwright/test':
@@ -273,10 +273,10 @@ importers:
 
   apps/extension:
     dependencies:
-      '@dictai/api-client':
+      '@debrief/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@dictai/ui':
+      '@debrief/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       lucide-react:
@@ -319,10 +319,10 @@ importers:
 
   apps/web:
     dependencies:
-      '@dictai/api-client':
+      '@debrief/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@dictai/ui':
+      '@debrief/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@sentry/browser':

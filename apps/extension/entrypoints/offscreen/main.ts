@@ -1,4 +1,4 @@
-import { errorMessage } from "@dictai/api-client";
+import { errorMessage } from "@debrief/api-client";
 import type { BackgroundMessage, OffscreenMessage, Result } from "@/lib/messages";
 import { startRecording, stopRecording, uploadRecording } from "@/lib/recorder";
 

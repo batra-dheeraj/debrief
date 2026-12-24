@@ -1,4 +1,4 @@
-import { BRIDGE, type BridgeToken } from "@dictai/api-client";
+import { BRIDGE, type BridgeToken } from "@debrief/api-client";
 
 /**
  * The Debrief extension injects a content script into /extension/connect.

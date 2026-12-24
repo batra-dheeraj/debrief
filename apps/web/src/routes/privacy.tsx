@@ -1,4 +1,4 @@
-import { Logo } from "@dictai/ui/components/logo";
+import { Logo } from "@debrief/ui/components/logo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/privacy")({ component: Privacy });

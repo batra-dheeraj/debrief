@@ -1,12 +1,12 @@
-import { getStatsOptions, type Stats } from "@dictai/api-client";
+import { getStatsOptions, type Stats } from "@debrief/api-client";
 import {
   Card,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@dictai/ui/components/card";
-import { Skeleton } from "@dictai/ui/components/skeleton";
+} from "@debrief/ui/components/card";
+import { Skeleton } from "@debrief/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { formatDuration } from "@/lib/format";
 

@@ -1,4 +1,4 @@
-import { createMeeting, errorMessage } from "@dictai/api-client";
+import { createMeeting, errorMessage } from "@debrief/api-client";
 import { defineBackground } from "wxt/utils/define-background";
 import { apiClientFor } from "@/lib/api";
 import { designToken } from "@/lib/design";

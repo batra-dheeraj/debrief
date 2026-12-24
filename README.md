@@ -36,8 +36,6 @@ The screenshots show example meetings.
 
 ## What’s inside
 
-The code still uses `dictai`, Debrief’s old name.
-
 ```
 apps/api           Hono + TypeScript API (OpenAPI 3.1 via @hono/zod-openapi), Drizzle/Postgres, Better Auth, pg-boss
 apps/web           React dashboard: Vite, TanStack Router + Query, shadcn/ui (sidebar-07, dashboard-01, login-03 blocks)
@@ -81,7 +79,7 @@ cp apps/api/.env.example apps/api/.env
 #   fill in ASSEMBLYAI_API_KEY, BETTER_AUTH_SECRET (openssl rand -base64 32), WEBHOOK_SECRET (openssl rand -hex 24)
 pnpm db:migrate
 pnpm dev                             # API on http://localhost:8787 (docs at /docs), web on http://localhost:5173
-pnpm --filter @dictai/extension build
+pnpm --filter @debrief/extension build
 ```
 
 Load the extension: go to `chrome://extensions`, turn on Developer mode, click **Load unpacked**,
@@ -91,7 +89,7 @@ the dashboard and open **Chrome extension → Connect extension**.
 Smoke-test AssemblyAI without the database or storage:
 
 ```bash
-pnpm --filter @dictai/api script:transcribe ./sample.mp3
+pnpm --filter @debrief/api script:transcribe ./sample.mp3
 ```
 
 ## API & codegen
@@ -140,4 +138,4 @@ pnpm --filter @dictai/api script:transcribe ./sample.mp3
 
 ## License
 
-[MIT](LICENSE). The packages keep the project's original name, `dictai`.
+[MIT](LICENSE).

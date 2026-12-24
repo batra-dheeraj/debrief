@@ -4,7 +4,7 @@ import type {
   NotesResponse,
   PublicConfig,
   Transcript,
-} from "@dictai/api-client";
+} from "@debrief/api-client";
 import { type BrowserContext, expect, type Page, type Route } from "@playwright/test";
 
 export const STORE = "https://chromewebstore.google.com/detail/debrief";

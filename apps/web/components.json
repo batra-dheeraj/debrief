@@ -14,7 +14,7 @@
     "components": "@/components",
     "hooks": "@/hooks",
     "lib": "@/lib",
-    "utils": "@dictai/ui/lib/utils",
-    "ui": "@dictai/ui/components"
+    "utils": "@debrief/ui/lib/utils",
+    "ui": "@debrief/ui/components"
   }
 }

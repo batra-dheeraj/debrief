@@ -1,6 +1,6 @@
-import { Checkbox } from "@dictai/ui/components/checkbox";
-import { Panel } from "@dictai/ui/components/panel";
-import { reducedMotion } from "@dictai/ui/lib/wave";
+import { Checkbox } from "@debrief/ui/components/checkbox";
+import { Panel } from "@debrief/ui/components/panel";
+import { reducedMotion } from "@debrief/ui/lib/wave";
 import { Search } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useSeen } from "@/lib/use-seen";

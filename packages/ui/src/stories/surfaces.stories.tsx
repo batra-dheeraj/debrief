@@ -1,15 +1,15 @@
-import { Button } from "@dictai/ui/components/button";
+import { Button } from "@debrief/ui/components/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@dictai/ui/components/card";
-import { Checkbox } from "@dictai/ui/components/checkbox";
-import { Input } from "@dictai/ui/components/input";
-import { Label } from "@dictai/ui/components/label";
-import { Panel } from "@dictai/ui/components/panel";
+} from "@debrief/ui/components/card";
+import { Checkbox } from "@debrief/ui/components/checkbox";
+import { Input } from "@debrief/ui/components/input";
+import { Label } from "@debrief/ui/components/label";
+import { Panel } from "@debrief/ui/components/panel";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 export default { title: "Components/Surfaces and forms" } satisfies Meta;

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cn } from "@dictai/ui/lib/utils"
+import { cn } from "@debrief/ui/lib/utils"
 import { Label as LabelPrimitive } from "radix-ui"
 
 function Label({

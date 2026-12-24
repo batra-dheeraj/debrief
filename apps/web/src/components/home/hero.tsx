@@ -1,4 +1,4 @@
-import { animate, prepare, ramp, reducedMotion, voice } from "@dictai/ui/lib/wave";
+import { animate, prepare, ramp, reducedMotion, voice } from "@debrief/ui/lib/wave";
 import { Fragment, type ReactNode, useEffect, useRef } from "react";
 
 /** Wraps every word so a bar of the wave can land on it. */

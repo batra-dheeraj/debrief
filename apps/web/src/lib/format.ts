@@ -1,4 +1,4 @@
-import type { MeetingStatus } from "@dictai/api-client";
+import type { MeetingStatus } from "@debrief/api-client";
 
 export function formatDuration(ms: number | null | undefined): string {
   if (!ms) return "—";

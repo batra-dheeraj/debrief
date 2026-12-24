@@ -1,5 +1,5 @@
-import { getMeOptions } from "@dictai/api-client";
-import { SidebarInset, SidebarProvider } from "@dictai/ui/components/sidebar";
+import { getMeOptions } from "@debrief/api-client";
+import { SidebarInset, SidebarProvider } from "@debrief/ui/components/sidebar";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { AppSidebar } from "@/components/app-sidebar";

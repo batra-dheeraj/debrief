@@ -2,28 +2,28 @@
 
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "@dictai/ui/lib/utils"
+import { cn } from "@debrief/ui/lib/utils"
 import { PanelLeftIcon } from "lucide-react"
 import { Slot } from "radix-ui"
 
-import { useIsMobile } from "@dictai/ui/hooks/use-mobile"
-import { Button } from "@dictai/ui/components/button"
-import { Input } from "@dictai/ui/components/input"
-import { Separator } from "@dictai/ui/components/separator"
+import { useIsMobile } from "@debrief/ui/hooks/use-mobile"
+import { Button } from "@debrief/ui/components/button"
+import { Input } from "@debrief/ui/components/input"
+import { Separator } from "@debrief/ui/components/separator"
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@dictai/ui/components/sheet"
-import { Skeleton } from "@dictai/ui/components/skeleton"
+} from "@debrief/ui/components/sheet"
+import { Skeleton } from "@debrief/ui/components/skeleton"
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@dictai/ui/components/tooltip"
+} from "@debrief/ui/components/tooltip"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7

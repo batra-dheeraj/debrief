@@ -4,7 +4,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@dictai/ui/components/sidebar";
+} from "@debrief/ui/components/sidebar";
 import { Link } from "@tanstack/react-router";
 import { LayoutDashboard, Puzzle, Settings } from "lucide-react";
 

@@ -1,5 +1,5 @@
-import { cn } from "@dictai/ui/lib/utils";
-import { animate, prepare, voice } from "@dictai/ui/lib/wave";
+import { cn } from "@debrief/ui/lib/utils";
+import { animate, prepare, voice } from "@debrief/ui/lib/wave";
 import { useEffect, useRef } from "react";
 
 /** The logo's sound wave across the width of its box. Takes its colour from the text colour. */

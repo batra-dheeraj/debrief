@@ -1,6 +1,6 @@
-import { Logo, LogoMark } from "@dictai/ui/components/logo";
-import { Panel } from "@dictai/ui/components/panel";
-import { Wave } from "@dictai/ui/components/wave";
+import { Logo, LogoMark } from "@debrief/ui/components/logo";
+import { Panel } from "@debrief/ui/components/panel";
+import { Wave } from "@debrief/ui/components/wave";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 export default { title: "Foundations" } satisfies Meta;

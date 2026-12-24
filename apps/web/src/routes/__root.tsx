@@ -1,4 +1,4 @@
-import { Toaster } from "@dictai/ui/components/sonner";
+import { Toaster } from "@debrief/ui/components/sonner";
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 

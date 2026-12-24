@@ -1,5 +1,5 @@
-import type { User } from "@dictai/api-client";
-import { Logo } from "@dictai/ui/components/logo";
+import type { User } from "@debrief/api-client";
+import { Logo } from "@debrief/ui/components/logo";
 import {
   Sidebar,
   SidebarContent,
@@ -8,7 +8,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@dictai/ui/components/sidebar";
+} from "@debrief/ui/components/sidebar";
 import { Link } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import { NavMain } from "./nav-main";

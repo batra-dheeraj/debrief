@@ -4,11 +4,11 @@ import {
   getStatsQueryKey,
   type NotesResponse,
   updateActionItemMutation,
-} from "@dictai/api-client";
-import { Badge } from "@dictai/ui/components/badge";
-import { Button } from "@dictai/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@dictai/ui/components/card";
-import { Checkbox } from "@dictai/ui/components/checkbox";
+} from "@debrief/api-client";
+import { Badge } from "@debrief/ui/components/badge";
+import { Button } from "@debrief/ui/components/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@debrief/ui/components/card";
+import { Checkbox } from "@debrief/ui/components/checkbox";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleHelp, Gavel, Lightbulb, ListChecks, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";

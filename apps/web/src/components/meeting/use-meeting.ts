@@ -11,7 +11,7 @@ import {
   regenerateNotesMutation,
   retryMeetingMutation,
   updateMeetingMutation,
-} from "@dictai/api-client";
+} from "@debrief/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";

@@ -1,4 +1,4 @@
-import { cn } from "@dictai/ui/lib/utils";
+import { cn } from "@debrief/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 

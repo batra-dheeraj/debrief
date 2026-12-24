@@ -1,5 +1,5 @@
-import { Separator } from "@dictai/ui/components/separator";
-import { SidebarTrigger } from "@dictai/ui/components/sidebar";
+import { Separator } from "@debrief/ui/components/separator";
+import { SidebarTrigger } from "@debrief/ui/components/sidebar";
 import type { ReactNode } from "react";
 
 export function SiteHeader({ title, actions }: { title: ReactNode; actions?: ReactNode }) {

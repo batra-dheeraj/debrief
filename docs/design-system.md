@@ -24,7 +24,7 @@ component is in `packages/ui/src/components`. The website, dashboard and extensi
   app uses 14 to 24px.
 - **Shape:** Buttons are fully round, like the wave's bars. Panels have large corners, a flat fill
   and no shadow. Only things that float above the page get a shadow.
-- **Logo:** Use `Logo` or `LogoMark` from `@dictai/ui/components/logo`. On indigo the tile
+- **Logo:** Use `Logo` or `LogoMark` from `@debrief/ui/components/logo`. On indigo the tile
   disappears into the background, which is intended.
 - **Motion:** The wave is the only ambient motion. Everything respects reduced motion.
 - **Words:** Short and plain. Say what a button does. Always remind people to ask for consent.

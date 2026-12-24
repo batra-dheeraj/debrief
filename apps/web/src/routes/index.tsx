@@ -1,7 +1,7 @@
-import { getMeOptions, getPublicConfigOptions } from "@dictai/api-client";
-import { Button } from "@dictai/ui/components/button";
-import { Logo } from "@dictai/ui/components/logo";
-import { Wave } from "@dictai/ui/components/wave";
+import { getMeOptions, getPublicConfigOptions } from "@debrief/api-client";
+import { Button } from "@debrief/ui/components/button";
+import { Logo } from "@debrief/ui/components/logo";
+import { Wave } from "@debrief/ui/components/wave";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";

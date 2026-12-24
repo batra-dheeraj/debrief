@@ -1,4 +1,4 @@
-import "@dictai/ui/tokens.css";
+import "@debrief/ui/tokens.css";
 import { useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
@@ -113,7 +113,7 @@ export default defineContentScript({
     });
 
     const ui = await createShadowRootUi<Root>(ctx, {
-      name: "dictai-overlay",
+      name: "debrief-overlay",
       position: "inline",
       anchor: "body",
       onMount(container) {

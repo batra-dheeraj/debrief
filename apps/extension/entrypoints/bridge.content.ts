@@ -1,4 +1,4 @@
-import { BRIDGE, type BridgeToken } from "@dictai/api-client/bridge";
+import { BRIDGE, type BridgeToken } from "@debrief/api-client/bridge";
 import { defineContentScript } from "wxt/utils/define-content-script";
 import type { BackgroundMessage } from "@/lib/messages";
 

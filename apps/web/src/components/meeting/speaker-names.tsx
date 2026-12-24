@@ -4,8 +4,8 @@ import {
   getTranscriptQueryKey,
   renameSpeakerMutation,
   type Transcript,
-} from "@dictai/api-client";
-import { Button } from "@dictai/ui/components/button";
+} from "@debrief/api-client";
+import { Button } from "@debrief/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,8 +13,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@dictai/ui/components/dropdown-menu";
-import { Input } from "@dictai/ui/components/input";
+} from "@debrief/ui/components/dropdown-menu";
+import { Input } from "@debrief/ui/components/input";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, Pencil } from "lucide-react";
 import { useState } from "react";

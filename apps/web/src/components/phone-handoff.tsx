@@ -1,4 +1,4 @@
-import { Button } from "@dictai/ui/components/button";
+import { Button } from "@debrief/ui/components/button";
 import { Check, Copy, Mail, Share2 } from "lucide-react";
 import { useState } from "react";
 import { copyLink, shareLink } from "@/lib/device";

@@ -1,5 +1,5 @@
-import { Button } from "@dictai/ui/components/button";
-import { reducedMotion } from "@dictai/ui/lib/wave";
+import { Button } from "@debrief/ui/components/button";
+import { reducedMotion } from "@debrief/ui/lib/wave";
 import { Check, Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSeen } from "@/lib/use-seen";

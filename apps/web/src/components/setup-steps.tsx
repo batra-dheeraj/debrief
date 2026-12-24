@@ -4,8 +4,8 @@ import {
   getPublicConfigOptions,
   getStatsOptions,
   type PublicConfig,
-} from "@dictai/api-client";
-import { Button } from "@dictai/ui/components/button";
+} from "@debrief/api-client";
+import { Button } from "@debrief/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { Check, ExternalLink } from "lucide-react";

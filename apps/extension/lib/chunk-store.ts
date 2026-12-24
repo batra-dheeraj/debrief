@@ -2,6 +2,7 @@
  * Persists MediaRecorder chunks in IndexedDB so a crash or closed tab doesn't lose a meeting.
  * Keyed by [meetingId, seq].
  */
+// The old product name. Renaming it would lose recordings that installed extensions still have to upload.
 const DB_NAME = "dictai";
 const STORE = "chunks";
 

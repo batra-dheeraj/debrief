@@ -1,4 +1,4 @@
-import { client, configureApiClient } from "@dictai/api-client";
+import { client, configureApiClient } from "@debrief/api-client";
 
 let configuredFor: string | null = null;
 

@@ -1,6 +1,6 @@
 /**
  * Smoke test against the real AssemblyAI API, no DB or S3 needed:
- *   pnpm --filter @dictai/api script:transcribe ./sample.mp3
+ *   pnpm --filter @debrief/api script:transcribe ./sample.mp3
  */
 import { readFileSync } from "node:fs";
 import * as aai from "../src/lib/assemblyai.js";

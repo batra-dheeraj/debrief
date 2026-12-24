@@ -1,5 +1,5 @@
-import { Button } from "@dictai/ui/components/button";
-import { Panel } from "@dictai/ui/components/panel";
+import { Button } from "@debrief/ui/components/button";
+import { Panel } from "@debrief/ui/components/panel";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 const meta = {
