@@ -23,6 +23,10 @@ const configRoute = createRoute({
                 description: "Whether /downloads/debrief-extension.zip exists on this site",
               }),
               minutesPerUser: z.number().nullable().openapi({ description: "null means no limit" }),
+              sentryDsn: z
+                .string()
+                .nullable()
+                .openapi({ description: "Where the website reports errors. null means off" }),
             })
             .openapi("PublicConfig"),
         },
@@ -41,6 +45,7 @@ export const publicRoutes = new OpenAPIHono().openapi(configRoute, (c) => {
         e.WEB_DIST && existsSync(join(e.WEB_DIST, "downloads/debrief-extension.zip")),
       ),
       minutesPerUser: e.MAX_MINUTES_PER_USER ?? null,
+      sentryDsn: e.SENTRY_DSN ?? null,
     },
     200,
   );

@@ -1,5 +1,6 @@
 import { PgBoss } from "pg-boss";
 import { env } from "../env.js";
+import { reportError } from "../lib/error-reports.js";
 import {
   ingestTranscript,
   pollPendingTranscripts,
@@ -26,7 +27,7 @@ export async function enqueue<N extends JobName>(name: N, data: Jobs[N]) {
 
 export async function startQueue() {
   boss = new PgBoss(env().DATABASE_URL);
-  boss.on("error", (err) => console.error("[pg-boss]", err));
+  boss.on("error", (err) => reportError("pg-boss", err));
   await boss.start();
   for (const name of [
     "transcribe",

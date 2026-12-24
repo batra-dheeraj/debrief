@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { fakeApi, ID, meeting, notes, task, transcript } from "./fake-api";
+import { config, fakeApi, ID, meeting, notes, task, transcript } from "./fake-api";
 
 const PAGE = `/v1/meetings/${ID}`;
 
@@ -116,4 +116,28 @@ test("a failed change says so", async ({ page, context }) => {
   await page.getByRole("button", { name: "Speaker A" }).click();
   await page.getByRole("menuitem", { name: "Maya Chen" }).click();
   await expect(page.getByText("Not saved")).toBeVisible();
+});
+
+test("a broken page alerts us without quoting it", async ({ page, context }) => {
+  await fakeApi(context, {
+    replies: { "/v1/public/config": config({ sentryDsn: "https://key@sentry.test/1" }) },
+  });
+  const reports: string[] = [];
+  await context.route("https://sentry.test/**", (route) => {
+    reports.push(route.request().postData() ?? "");
+    return route.fulfill({ json: {} });
+  });
+  await context.route("**/broken.js", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: "throw new TypeError('Cannot read \"Priya resigns\"')",
+    }),
+  );
+  const loaded = page.waitForResponse(/error-reports/);
+  await page.goto("/login");
+  await loaded;
+  await page.waitForLoadState("networkidle");
+  await page.addScriptTag({ url: "/broken.js" }).catch(() => {});
+  await expect.poll(() => reports.join()).toContain("Cannot read");
+  expect(reports.join()).not.toMatch(/Priya|breadcrumbs|ip_address/);
 });

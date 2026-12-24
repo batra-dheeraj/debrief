@@ -13,6 +13,8 @@ const EnvSchema = z.object({
   CHROME_STORE_URL: z.url().optional(),
   /** Chrome extension ID, allowed as a trusted origin. Optional in dev. */
   EXTENSION_ID: z.string().optional(),
+  /** Sentry project address, for error alerts from the server and the website. Unset means off. */
+  SENTRY_DSN: z.url().optional(),
   DATABASE_URL: z.string().min(1),
   BETTER_AUTH_SECRET: z.string().min(32),
   GOOGLE_CLIENT_ID: z.string().optional(),

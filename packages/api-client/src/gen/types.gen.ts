@@ -18,6 +18,10 @@ export type PublicConfig = {
      * null means no limit
      */
     minutesPerUser: number | null;
+    /**
+     * Where the website reports errors. null means off
+     */
+    sentryDsn: string | null;
 };
 
 export type MeetingList = {

@@ -28,6 +28,7 @@ notes → dashboard shows them. The code says `dictai` (the old name); users onl
   can't help; anything else is retried.
 - **Extension and API ship separately.** Published extensions stay in use for weeks, so never break
   `bridge.ts` messages or the API routes they call.
+- **Errors:** report with `reportError`, using ids only. Meeting content and names never go to Sentry.
 - **Consent:** nothing records before the user agrees, and Stop must always work.
 - Before adding a library, check that the platform or an installed one can't do it.
 - Write for users in short, plain words.

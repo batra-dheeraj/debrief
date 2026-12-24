@@ -76,13 +76,21 @@
               "null"
             ],
             "description": "null means no limit"
+          },
+          "sentryDsn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the website reports errors. null means off"
           }
         },
         "required": [
           "authProviders",
           "chromeStoreUrl",
           "extensionDownload",
-          "minutesPerUser"
+          "minutesPerUser",
+          "sentryDsn"
         ]
       },
       "MeetingList": {

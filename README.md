@@ -96,6 +96,8 @@ pnpm --filter @dictai/api script:transcribe ./sample.mp3
   Without headphones, echo cancellation reduces the doubled audio but may not remove it.
 - Set `MAX_MINUTES_PER_USER` to cap how much recording time each user can spend on your
   AssemblyAI account.
+- Set `SENTRY_DSN` to get error alerts from the server and website. Reports leave out meeting
+  content and personal details.
 - Recording laws vary by place. Tell participants before you record.
 - The extension's `zip:store` script points at the maintainer's hosted site. Change its three URLs
   to your own before you build a release, and the preview links in `apps/web/index.html`.

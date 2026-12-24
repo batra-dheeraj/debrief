@@ -7,6 +7,7 @@ import { logger } from "hono/logger";
 import { auth } from "./auth.js";
 import type { AppEnv } from "./context.js";
 import { env } from "./env.js";
+import { reportError } from "./lib/error-reports.js";
 import { requireAuth } from "./middleware.js";
 import { accountRoutes } from "./routes/account.js";
 import { contentRoutes } from "./routes/content.js";
@@ -113,7 +114,7 @@ export function createApp() {
 
   app.onError((err, c) => {
     if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
-    console.error(err);
+    reportError("api", err);
     return c.json({ error: "Internal server error" }, 500);
   });
   app.notFound((c) => c.json({ error: "Not found" }, 404));

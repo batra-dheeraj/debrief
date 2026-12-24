@@ -27,6 +27,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     body: [
       "Railway hosts the Debrief app, its database and the stored recordings.",
       "AssemblyAI receives the recording to create the transcript, and the transcript to write the notes.",
+      "Sentry receives technical error reports when something breaks, such as the type of error and where in our code it happened. Debrief leaves out recordings, transcripts, notes, names and email addresses.",
       "Google handles sign-in if you choose Continue with Google.",
     ],
   },
@@ -68,7 +69,7 @@ function Privacy() {
         </Link>
         <h1 className="text-3xl font-semibold tracking-tight">Debrief privacy policy</h1>
         <p className="text-sm text-muted-foreground">
-          Applies to the Debrief website and Chrome extension. Last updated 23 December 2026.
+          Applies to the Debrief website and Chrome extension. Last updated 25 December 2026.
         </p>
       </header>
       {SECTIONS.map((s) => (

@@ -10,7 +10,8 @@ import {
 } from "../db/schema.js";
 import { env } from "../env.js";
 import * as aai from "../lib/assemblyai.js";
-import { PermanentError } from "../lib/errors.js";
+import { reportError } from "../lib/error-reports.js";
+import { ExpectedError, PermanentError } from "../lib/errors.js";
 import { generateNotes } from "../lib/llm.js";
 import { toMeetingNotes } from "../lib/notes-schema.js";
 import { getObjectStream } from "../lib/storage.js";
@@ -37,7 +38,8 @@ async function failOrRetry(meetingId: string, err: unknown, lastTry: boolean) {
 
 async function fail(meetingId: string, err: unknown) {
   const message = err instanceof Error ? err.message : String(err);
-  console.error(`[pipeline] meeting ${meetingId} failed:`, message);
+  if (err instanceof ExpectedError) console.log(`[pipeline] ${meetingId}: ${message}`);
+  else reportError("pipeline", err, { meetingId });
   await db()
     .update(meetings)
     .set({ status: "failed", error: message.slice(0, 1000) })
@@ -168,7 +170,7 @@ export async function pollPendingTranscripts(enqueue: Enqueue) {
     try {
       await ingestTranscript(p.assemblyaiId, enqueue);
     } catch (err) {
-      console.error(`[poller] ${p.assemblyaiId}:`, err);
+      reportError("poller", err);
     }
   }
 }
@@ -210,7 +212,7 @@ export async function structureMeeting(meetingId: string, lastTry = true) {
       .from(utterances)
       .where(eq(utterances.meetingId, meetingId))
       .orderBy(asc(utterances.seq));
-    if (lines.length === 0) throw new PermanentError("Transcript is empty: no speech was detected");
+    if (lines.length === 0) throw new ExpectedError("Transcript is empty: no speech was detected");
 
     const transcript = renderTranscriptForPrompt(
       lines.map((u) => ({
