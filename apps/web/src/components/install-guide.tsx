@@ -11,7 +11,6 @@ import {
   Folder,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { detectDevice, shareSite } from "@/lib/device";
 
 type Slide = { tab: string; title: string; body: ReactNode; picture: ReactNode };
 
@@ -71,16 +70,6 @@ function CopyAddress() {
   );
 }
 
-/** For phones, which can't install the extension. */
-function SendLink() {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button size="lg" onClick={async () => setCopied(await shareSite())}>
-      {copied ? "Link copied" : "Send to my computer"}
-    </Button>
-  );
-}
-
 const SITE = "debrief-notes.up.railway.app";
 
 function slidesFor(config: PublicConfig | undefined, part: "all" | "install"): Slide[] {
@@ -92,15 +81,11 @@ function slidesFor(config: PublicConfig | undefined, part: "all" | "install"): S
           body: (
             <>
               <p>Choose Add to Chrome on the store page, then confirm.</p>
-              {detectDevice() === "phone" ? (
-                <SendLink />
-              ) : (
-                <Button asChild size="lg">
-                  <a href={config.chromeStoreUrl} target="_blank" rel="noreferrer">
-                    Add to Chrome
-                  </a>
-                </Button>
-              )}
+              <Button asChild size="lg">
+                <a href={config.chromeStoreUrl} target="_blank" rel="noreferrer">
+                  Add to Chrome
+                </a>
+              </Button>
             </>
           ),
           picture: (

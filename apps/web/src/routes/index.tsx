@@ -10,8 +10,9 @@ import { Features } from "@/components/home/features";
 import { Film } from "@/components/home/film";
 import { Hero } from "@/components/home/hero";
 import { InstallGuide } from "@/components/install-guide";
+import { PhoneHandoff } from "@/components/phone-handoff";
 import { REPO_URL } from "@/lib/config";
-import { detectDevice, shareSite } from "@/lib/device";
+import { detectDevice } from "@/lib/device";
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -23,6 +24,7 @@ function useVisitor() {
 
 function Home() {
   const { config } = useVisitor();
+  const phone = detectDevice() === "phone";
   return (
     <div className="light bg-background text-foreground">
       <Nav />
@@ -38,11 +40,19 @@ function Home() {
             Your next meeting could write itself up.
           </h2>
           <p className="mx-auto mt-5 mb-10 max-w-xl px-5 text-center text-lg text-balance text-on-brand/85 md:mb-14">
-            {config?.chromeStoreUrl
-              ? "Four steps, a few minutes, only once. You need Chrome on a computer."
-              : "You need Chrome on a computer. Debrief isn’t in the Chrome Web Store yet, so follow the pictures."}
+            {phone
+              ? "Setup happens on a computer, and only once."
+              : config?.chromeStoreUrl
+                ? "Four steps, a few minutes, only once. You need Chrome on a computer."
+                : "You need Chrome on a computer. Debrief isn’t in the Chrome Web Store yet, so follow the pictures."}
           </p>
-          <InstallGuide config={config} />
+          {phone ? (
+            <div className="px-4">
+              <PhoneHandoff />
+            </div>
+          ) : (
+            <InstallGuide config={config} />
+          )}
           <Wave className="mt-10 h-40 w-full max-w-none md:h-56" />
         </section>
       </main>
@@ -130,7 +140,6 @@ function Nav() {
 /** Phones can't run the extension, so they get a way to continue later. */
 function Actions() {
   const { signedIn, config } = useVisitor();
-  const [copied, setCopied] = useState(false);
   const phone = detectDevice() === "phone";
   let main: ReactNode;
   if (signedIn) {
@@ -141,8 +150,8 @@ function Actions() {
     );
   } else if (phone) {
     main = (
-      <Button size="xl" variant="brand" onClick={async () => setCopied(await shareSite())}>
-        {copied ? "Link copied" : "Send to my computer"}
+      <Button asChild size="xl" variant="brand">
+        <a href="#install">Set up on my computer</a>
       </Button>
     );
   } else {

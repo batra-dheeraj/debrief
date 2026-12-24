@@ -10,10 +10,11 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { Check, ExternalLink } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { API_URL } from "@/lib/config";
-import { detectDevice, shareSite } from "@/lib/device";
+import { copyLink, detectDevice } from "@/lib/device";
 import { detectExtension, sendTokenToExtension } from "@/lib/extension-bridge";
 import { errorMessage } from "@/lib/format";
 import { InstallGuide } from "./install-guide";
+import { PhoneHandoff } from "./phone-handoff";
 
 const app = getRouteApi("/_app");
 
@@ -48,6 +49,28 @@ export function SetupSteps({ title }: { title: string }) {
   const minutes = config.data?.minutesPerUser;
   const device = detectDevice();
 
+  if (device === "phone") {
+    return (
+      <div className="w-full max-w-2xl space-y-6 px-4 py-8">
+        <div className="space-y-2">
+          <h2 className="text-3xl font-semibold tracking-tight text-balance">{title}</h2>
+          <p className="text-muted-foreground">
+            Your account is ready.
+            {minutes ? ` It comes with ${minutes} minutes of recording, free.` : ""}
+          </p>
+        </div>
+        {recorded ? (
+          <Button asChild size="lg">
+            <Link to="/meetings">See your meetings</Link>
+          </Button>
+        ) : null}
+        <div className="rounded-panel border">
+          <PhoneHandoff path="/extension/connect" signedIn />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full max-w-2xl space-y-8 px-4 py-8 lg:px-6">
       <div className="space-y-2">
@@ -57,7 +80,7 @@ export function SetupSteps({ title }: { title: string }) {
           {minutes ? ` You have ${minutes} minutes of recording, free.` : ""}
         </p>
       </div>
-      {device === "chrome" ? null : <WrongDevice phone={device === "phone"} />}
+      {device === "chrome" ? null : <WrongBrowser />}
       <ol className="space-y-3">
         <Step n={1} title="Add Debrief to Chrome" done={installed} open={!installed}>
           {detected.isPending ? (
@@ -141,16 +164,20 @@ function Install({ config }: { config: PublicConfig | undefined }) {
   );
 }
 
-function WrongDevice({ phone }: { phone: boolean }) {
+function WrongBrowser() {
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-3 rounded-2xl bg-muted p-4 text-sm">
       <p>
-        <strong>{phone ? "Continue on your computer." : "Open this page in Chrome."}</strong>{" "}
-        Debrief records from Chrome on a computer. Your account is ready, so just sign in there.
+        <strong>Open this page in Chrome.</strong> Debrief records from Chrome on a computer. Your
+        account is ready, so just sign in there.
       </p>
-      <Button size="sm" variant="outline" onClick={async () => setCopied(await shareSite())}>
-        {copied ? "Link copied" : phone ? "Send me the link" : "Copy link"}
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={async () => setCopied(await copyLink(window.location.href))}
+      >
+        {copied ? "Link copied" : "Copy link"}
       </Button>
     </div>
   );
