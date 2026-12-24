@@ -97,6 +97,36 @@ test("stops when the call is left or the account disconnected, but not on reload
   expect(await get(worker, "auth")).toBeFalsy();
 });
 
+test("stops on the screen Meet shows after leaving", async ({ chrome: { context, worker } }) => {
+  const call = await context.newPage();
+  await call.goto(CALL);
+  const tabId = await worker.evaluate(
+    async () => (await chrome.tabs.query({ url: "https://meet.google.com/*" }))[0]?.id,
+  );
+  const phase = async () => ((await get(worker, "recording")) as { phase?: string } | null)?.phase;
+  const show = (html: string) =>
+    call.evaluate((h) => {
+      document.body.innerHTML = h;
+    }, html);
+  await set(worker, {
+    auth: AUTH,
+    recording: {
+      meetingId: ID,
+      tabId,
+      meetCode: "abc-defg-hij",
+      startedAt: Date.now(),
+      phase: "recording",
+      micEnabled: true,
+    },
+  });
+  // The same words inside a call, such as on a shared screen or in the chat, change nothing.
+  await show("<div data-participant-id=1></div><h1>You left the meeting</h1>");
+  await call.waitForTimeout(3000);
+  expect(await phase()).toBe("recording");
+  await show("<h1>You left the meeting</h1>");
+  await expect.poll(phase).not.toBe("recording");
+});
+
 test("connects to the dashboard and follows setup to the first meeting", async ({ chrome: c }) => {
   const api = await fakeApi(c.context, { signedIn: true });
   const page = await c.context.newPage();
