@@ -11,7 +11,9 @@ export const Route = createFileRoute("/_app")({
       const me = await context.queryClient.ensureQueryData(getMeOptions());
       return { me };
     } catch {
-      throw redirect({ to: "/login", search: { redirect: location.href } });
+      // People arriving from a fresh install usually have no account yet.
+      const to = location.pathname === "/extension/connect" ? "/signup" : "/login";
+      throw redirect({ to, search: { redirect: location.href } });
     }
   },
   component: AppLayout,

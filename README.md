@@ -95,7 +95,9 @@ pnpm --filter @dictai/api script:transcribe ./sample.mp3
   AssemblyAI account.
 - Recording laws vary by place. Tell participants before you record.
 - The extension's `zip:store` script points at the maintainer's hosted site. Change its three URLs
-  to your own before you build a release.
+  to your own before you build a release, and the preview links in `apps/web/index.html`.
+- Set `CHROME_STORE_URL` once your extension is listed. Until then, set `WXT_UPLOAD_ORIGIN` when
+  building the Docker image and the site offers the extension as a download.
 
 ## License
 

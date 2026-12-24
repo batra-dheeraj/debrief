@@ -54,7 +54,7 @@ export function Popup() {
         <div className="flex items-center gap-2 font-semibold">
           <img src="/icon/48.png" alt="" className="size-5" /> Debrief
         </div>
-        <Button variant="ghost" size="sm" onClick={() => openTab(webUrl)}>
+        <Button variant="ghost" size="sm" onClick={() => openTab(`${webUrl}/meetings`)}>
           Dashboard <ExternalLink />
         </Button>
       </div>

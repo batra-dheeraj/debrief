@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { env } from "../env.js";
 
@@ -16,6 +18,11 @@ const configRoute = createRoute({
           schema: z
             .object({
               authProviders: z.object({ email: z.boolean(), google: z.boolean() }),
+              chromeStoreUrl: z.string().nullable(),
+              extensionDownload: z.boolean().openapi({
+                description: "Whether /downloads/debrief-extension.zip exists on this site",
+              }),
+              minutesPerUser: z.number().nullable().openapi({ description: "null means no limit" }),
             })
             .openapi("PublicConfig"),
         },
@@ -29,6 +36,11 @@ export const publicRoutes = new OpenAPIHono().openapi(configRoute, (c) => {
   return c.json(
     {
       authProviders: { email: true, google: Boolean(e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET) },
+      chromeStoreUrl: e.CHROME_STORE_URL ?? null,
+      extensionDownload: Boolean(
+        e.WEB_DIST && existsSync(join(e.WEB_DIST, "downloads/debrief-extension.zip")),
+      ),
+      minutesPerUser: e.MAX_MINUTES_PER_USER ?? null,
     },
     200,
   );

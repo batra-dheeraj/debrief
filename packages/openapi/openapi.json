@@ -59,10 +59,30 @@
               "email",
               "google"
             ]
+          },
+          "chromeStoreUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "extensionDownload": {
+            "type": "boolean",
+            "description": "Whether /downloads/debrief-extension.zip exists on this site"
+          },
+          "minutesPerUser": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "null means no limit"
           }
         },
         "required": [
-          "authProviders"
+          "authProviders",
+          "chromeStoreUrl",
+          "extensionDownload",
+          "minutesPerUser"
         ]
       },
       "MeetingList": {

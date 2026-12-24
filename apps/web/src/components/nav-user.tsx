@@ -92,7 +92,7 @@ export function NavUser({ user }: { user: User }) {
               onSelect={async () => {
                 await authClient.signOut();
                 queryClient.clear();
-                navigate({ to: "/login" });
+                navigate({ to: "/" });
               }}
             >
               <LogOut />

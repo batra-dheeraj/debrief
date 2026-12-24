@@ -60,7 +60,7 @@ export const Route = createFileRoute("/_app/meetings/$meetingId")({
   errorComponent: ({ error }) => (
     <div className="p-6">
       <p className="text-destructive">{errorMessage(error)}</p>
-      <Link to="/" className="text-sm underline">
+      <Link to="/meetings" className="text-sm underline">
         Back to meetings
       </Link>
     </div>
@@ -124,7 +124,7 @@ function MeetingPage() {
     onSuccess: () => {
       queryClient.invalidateQueries();
       toast.success("Meeting deleted");
-      navigate({ to: "/" });
+      navigate({ to: "/meetings" });
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
@@ -160,7 +160,7 @@ function MeetingPage() {
       <SiteHeader
         title={
           <Link
-            to="/"
+            to="/meetings"
             className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="size-4" /> Meetings

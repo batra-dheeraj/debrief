@@ -23,10 +23,13 @@ import { authClient } from "@/lib/auth-client";
 /** Adapted from the shadcn login-03 / signup-03 blocks. */
 export function AuthForm({
   mode,
+  redirect,
   onSuccess,
   callbackURL,
 }: {
   mode: "login" | "signup";
+  /** Kept when switching between signing in and signing up. */
+  redirect?: string;
   onSuccess: () => void;
   callbackURL: string;
 }) {
@@ -124,11 +127,17 @@ export function AuthForm({
                 <FieldDescription className="text-center">
                   {mode === "login" ? (
                     <>
-                      Don&apos;t have an account? <Link to="/signup">Sign up</Link>
+                      Don&apos;t have an account?{" "}
+                      <Link to="/signup" search={{ redirect }}>
+                        Sign up
+                      </Link>
                     </>
                   ) : (
                     <>
-                      Already have an account? <Link to="/login">Sign in</Link>
+                      Already have an account?{" "}
+                      <Link to="/login" search={{ redirect }}>
+                        Sign in
+                      </Link>
                     </>
                   )}
                 </FieldDescription>
@@ -145,10 +154,10 @@ export function AuthPage({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
       <div className="flex w-full max-w-sm flex-col gap-6">
-        <div className="flex items-center gap-2 self-center font-medium">
+        <Link to="/" className="flex items-center gap-2 self-center font-medium">
           <img src="/favicon.svg" alt="" className="size-6" />
           Debrief
-        </div>
+        </Link>
         {children}
         <Link to="/privacy" className="text-center text-xs text-muted-foreground hover:underline">
           Privacy policy

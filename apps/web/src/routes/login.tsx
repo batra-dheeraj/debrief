@@ -12,11 +12,12 @@ function Page() {
   const { redirect } = Route.useSearch();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const target = redirect?.startsWith("/") ? redirect : "/";
+  const target = redirect?.startsWith("/") ? redirect : "/meetings";
   return (
     <AuthPage>
       <AuthForm
         mode="login"
+        redirect={redirect}
         callbackURL={window.location.origin + target}
         onSuccess={async () => {
           await queryClient.invalidateQueries();

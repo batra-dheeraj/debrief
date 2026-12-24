@@ -107,7 +107,7 @@ export function createApp() {
     // Client-side routes such as /login get the app shell; unknown API paths and assets stay 404.
     const shell = serveStatic({ root, path: "index.html" });
     app.get("*", (c, next) =>
-      /^\/(v1|api|webhooks|assets)(\/|$)/.test(c.req.path) ? next() : shell(c, next),
+      /^\/(v1|api|webhooks|assets|downloads)(\/|$)/.test(c.req.path) ? next() : shell(c, next),
     );
   }
 

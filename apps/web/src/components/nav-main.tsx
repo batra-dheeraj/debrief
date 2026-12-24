@@ -9,7 +9,7 @@ import { Link } from "@tanstack/react-router";
 import { LayoutDashboard, Puzzle, Settings } from "lucide-react";
 
 const items = [
-  { title: "Meetings", to: "/", icon: LayoutDashboard },
+  { title: "Meetings", to: "/meetings", icon: LayoutDashboard },
   { title: "Chrome extension", to: "/extension/connect", icon: Puzzle },
   { title: "Settings", to: "/settings", icon: Settings },
 ] as const;
@@ -24,7 +24,7 @@ export function NavMain() {
               <SidebarMenuButton asChild tooltip={item.title}>
                 <Link
                   to={item.to}
-                  activeOptions={{ exact: item.to === "/" }}
+                  activeOptions={{ exact: false }}
                   activeProps={{ "data-active": true }}
                 >
                   <item.icon />

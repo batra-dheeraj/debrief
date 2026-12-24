@@ -6,7 +6,10 @@ export const zPublicConfig = z.object({
     authProviders: z.object({
         email: z.boolean(),
         google: z.boolean()
-    })
+    }),
+    chromeStoreUrl: z.string().nullable(),
+    extensionDownload: z.boolean(),
+    minutesPerUser: z.number().nullable()
 });
 
 export const zMeetingStatus = z.enum([

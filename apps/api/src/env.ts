@@ -9,6 +9,8 @@ const EnvSchema = z.object({
   WEB_URL: z.url().default("http://localhost:5173"),
   /** Folder with the built dashboard. When set, the API serves it too. */
   WEB_DIST: z.string().optional(),
+  /** Chrome Web Store listing. Until it is set, the site offers the extension as a download. */
+  CHROME_STORE_URL: z.url().optional(),
   /** Chrome extension ID, allowed as a trusted origin. Optional in dev. */
   EXTENSION_ID: z.string().optional(),
   DATABASE_URL: z.string().min(1),

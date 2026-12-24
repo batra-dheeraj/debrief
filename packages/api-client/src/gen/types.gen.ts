@@ -9,6 +9,15 @@ export type PublicConfig = {
         email: boolean;
         google: boolean;
     };
+    chromeStoreUrl: string | null;
+    /**
+     * Whether /downloads/debrief-extension.zip exists on this site
+     */
+    extensionDownload: boolean;
+    /**
+     * null means no limit
+     */
+    minutesPerUser: number | null;
 };
 
 export type MeetingList = {
