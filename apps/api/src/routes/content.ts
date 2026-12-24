@@ -1,11 +1,12 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { and, asc, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import type { AppEnv } from "../context.js";
 import { db } from "../db/client.js";
 import { meetingNotes, meetings, speakers, transcripts, utterances } from "../db/schema.js";
 import { enqueue } from "../jobs/queue.js";
 import { meetingToMarkdown } from "../lib/markdown.js";
 import { ActionItemSchema, MeetingNotesSchema } from "../lib/notes-schema.js";
+import { renameSpeaker } from "../services/speakers.js";
 import { getOwnedMeeting } from "./helpers.js";
 import {
   conflictResponse,
@@ -55,7 +56,9 @@ const renameSpeakerRoute = createRoute({
     body: {
       required: true,
       content: {
-        "application/json": { schema: z.object({ displayName: z.string().min(1).max(100) }) },
+        "application/json": {
+          schema: z.object({ displayName: z.string().trim().min(1).max(100) }),
+        },
       },
     },
   },
@@ -175,12 +178,9 @@ export const contentRoutes = new OpenAPIHono<AppEnv>()
     const { id, label } = c.req.valid("param");
     const { displayName } = c.req.valid("json");
     await getOwnedMeeting(c.get("userId"), id);
-    const [s] = await db()
-      .update(speakers)
-      .set({ displayName })
-      .where(and(eq(speakers.meetingId, id), eq(speakers.label, label)))
-      .returning();
+    const s = await renameSpeaker(id, label, displayName);
     if (!s) return c.json({ error: "Speaker not found" }, 404);
+    if (s.rewrite) await enqueue("structure", { meetingId: id });
     return c.json({ label: s.label, displayName: s.displayName }, 200);
   })
   .openapi(notesRoute, async (c) => {

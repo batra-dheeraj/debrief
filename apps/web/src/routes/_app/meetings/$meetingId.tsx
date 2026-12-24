@@ -47,13 +47,15 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { NotesView } from "@/components/meeting/notes-view";
+import { SpeakerNames } from "@/components/meeting/speaker-names";
 import { TranscriptView } from "@/components/meeting/transcript-view";
 import { SiteHeader } from "@/components/site-header";
 import { StatusBadge } from "@/components/status-badge";
 import { errorMessage, formatDate, formatDuration, isProcessing, STATUS_LABEL } from "@/lib/format";
+import { suggestedNames } from "@/lib/names";
 
 export const Route = createFileRoute("/_app/meetings/$meetingId")({
   loader: ({ context, params }) =>
@@ -89,6 +91,7 @@ function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
 
 function MeetingPage() {
   const { meetingId } = Route.useParams();
+  const { me } = Route.useRouteContext();
   const path = { path: { id: meetingId } };
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -105,6 +108,13 @@ function MeetingPage() {
   const hasTranscript = !!m && ["structuring", "ready"].includes(m.status);
   const transcript = useQuery({ ...getTranscriptOptions(path), enabled: hasTranscript });
   const notes = useQuery({ ...getNotesOptions(path), enabled: m?.status === "ready" });
+  // Drop notes that are being rewritten, or the old ones would be shown again afterwards.
+  const rewriting = m?.status === "structuring";
+  useEffect(() => {
+    if (rewriting) {
+      queryClient.removeQueries({ queryKey: getNotesQueryKey({ path: { id: meetingId } }) });
+    }
+  }, [rewriting, queryClient, meetingId]);
   const audio = useQuery({
     ...getRecordingUrlOptions(path),
     enabled: !!m && !["recording", "uploading"].includes(m.status),
@@ -127,11 +137,9 @@ function MeetingPage() {
     ...regenerateNotesMutation(),
     onSuccess: () => {
       toast.success("Regenerating notes…");
-      // Drop the old notes, or they would be shown again as if nothing had changed.
       queryClient.setQueryData<Meeting>(getMeetingQueryKey(path), (old) =>
         old ? { ...old, status: "structuring" } : old,
       );
-      queryClient.removeQueries({ queryKey: getNotesQueryKey(path) });
       invalidate();
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -325,6 +333,15 @@ function MeetingPage() {
           </Card>
         ) : null}
 
+        {/* Not while the notes are being written, because they'd be saved with the old name. */}
+        {m.status === "ready" && transcript.data ? (
+          <SpeakerNames
+            meetingId={meetingId}
+            transcript={transcript.data}
+            names={suggestedNames(m.participants, me.name)}
+          />
+        ) : null}
+
         {hasTranscript ? (
           <Tabs defaultValue="notes">
             <TabsList>
@@ -352,12 +369,7 @@ function MeetingPage() {
             </TabsContent>
             <TabsContent value="transcript" className="mt-4">
               {transcript.data ? (
-                <TranscriptView
-                  meetingId={meetingId}
-                  transcript={transcript.data}
-                  currentMs={currentMs}
-                  onSeek={seek}
-                />
+                <TranscriptView transcript={transcript.data} currentMs={currentMs} onSeek={seek} />
               ) : transcript.isError ? (
                 <LoadError what="transcript" onRetry={() => transcript.refetch()} />
               ) : (

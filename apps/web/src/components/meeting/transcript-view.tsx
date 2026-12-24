@@ -1,12 +1,7 @@
-import { getTranscriptQueryKey, renameSpeakerMutation, type Transcript } from "@dictai/api-client";
-import { Button } from "@dictai/ui/components/button";
-import { Input } from "@dictai/ui/components/input";
+import type { Transcript } from "@dictai/api-client";
 import { cn } from "@dictai/ui/lib/utils";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
-import { useMemo, useState } from "react";
-import { toast } from "sonner";
-import { errorMessage, formatTimestamp } from "@/lib/format";
+import { useMemo } from "react";
+import { formatTimestamp } from "@/lib/format";
 
 const COLORS = [
   "text-name-1",
@@ -17,72 +12,11 @@ const COLORS = [
   "text-name-6",
 ];
 
-function SpeakerChip({
-  meetingId,
-  label,
-  name,
-  color,
-}: {
-  meetingId: string;
-  label: string;
-  name: string;
-  color: string;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(name);
-  const queryClient = useQueryClient();
-  const rename = useMutation({
-    ...renameSpeakerMutation(),
-    onSuccess: () => {
-      setEditing(false);
-      queryClient.invalidateQueries({
-        queryKey: getTranscriptQueryKey({ path: { id: meetingId } }),
-      });
-      toast.success("Speaker renamed. Regenerate notes to use the new name.");
-    },
-    onError: (err) => toast.error(errorMessage(err)),
-  });
-
-  if (editing) {
-    return (
-      <form
-        className="flex items-center gap-1"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (value.trim())
-            rename.mutate({ path: { id: meetingId, label }, body: { displayName: value.trim() } });
-        }}
-      >
-        <Input
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          className="h-7 w-36"
-          autoFocus
-        />
-        <Button size="sm" type="submit" disabled={rename.isPending}>
-          Save
-        </Button>
-        <Button size="sm" variant="ghost" type="button" onClick={() => setEditing(false)}>
-          Cancel
-        </Button>
-      </form>
-    );
-  }
-  return (
-    <Button variant="outline" size="sm" onClick={() => setEditing(true)} className="gap-1.5">
-      <span className={cn("font-medium", color)}>{name}</span>
-      <Pencil className="size-3 text-muted-foreground" />
-    </Button>
-  );
-}
-
 export function TranscriptView({
-  meetingId,
   transcript,
   currentMs,
   onSeek,
 }: {
-  meetingId: string;
   transcript: Transcript;
   currentMs: number;
   onSeek: (ms: number) => void;
@@ -97,18 +31,6 @@ export function TranscriptView({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">Speakers:</span>
-        {transcript.speakers.map((s) => (
-          <SpeakerChip
-            key={s.label}
-            meetingId={meetingId}
-            label={s.label}
-            name={s.displayName}
-            color={speakerInfo.get(s.label)?.color ?? ""}
-          />
-        ))}
-      </div>
       <div className="divide-y rounded-lg border">
         {transcript.utterances.map((u) => {
           const info = speakerInfo.get(u.speakerLabel);
