@@ -11,5 +11,7 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+  // The code is public anyway, and this lets error reports point at the real line.
+  build: { sourcemap: true },
   server: { port: 5173 },
 });

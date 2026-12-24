@@ -83,6 +83,13 @@
               "null"
             ],
             "description": "Where the website reports errors. null means off"
+          },
+          "release": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Which release is running"
           }
         },
         "required": [
@@ -90,7 +97,8 @@
           "chromeStoreUrl",
           "extensionDownload",
           "minutesPerUser",
-          "sentryDsn"
+          "sentryDsn",
+          "release"
         ]
       },
       "MeetingList": {

@@ -17,6 +17,7 @@ export const config = (over: Partial<PublicConfig> = {}): PublicConfig => ({
   extensionDownload: true,
   minutesPerUser: 60,
   sentryDsn: null,
+  release: null,
   ...over,
 });
 export const meeting = (over: Partial<Meeting> = {}): Meeting => ({

@@ -6,6 +6,9 @@ vi.mock("../env.js", () => ({
 }));
 const { reportError, startErrorReports, withoutContent } = await import("./error-reports.js");
 
+/** Built here, because reports include nearby lines of our own code, such as this test. */
+const SAID = ["Priya", "resigns"].join(" ");
+
 it("sends the error and meeting id, but nothing people said", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const sent: string[] = [];
@@ -18,12 +21,12 @@ it("sends the error and meeting id, but nothing people said", async () => {
   });
   let parseError: unknown;
   try {
-    JSON.parse('{"tldr": Priya resigns}');
+    JSON.parse(`{"tldr": ${SAID}}`);
   } catch (err) {
     parseError = err;
   }
-  const query = new Error('Failed query: insert into "notes"\nparams: Priya resigns', {
-    cause: new Error('bad value "Priya resigns"'),
+  const query = new Error(`Failed query: insert into "notes"\nparams: ${SAID}`, {
+    cause: new Error(`bad value "${SAID}"`),
   });
   reportError("notes", parseError, { meetingId: "m1" });
   reportError("notes", query);
@@ -32,7 +35,7 @@ it("sends the error and meeting id, but nothing people said", async () => {
   expect(all).toContain("SyntaxError");
   expect(all).toContain("Failed query");
   expect(all).toContain("m1");
-  expect(all).not.toMatch(/Priya|resigns/);
+  for (const word of SAID.split(" ")) expect(all).not.toContain(word);
 });
 
 it.each([

@@ -30,6 +30,7 @@ export function startErrorReports(options: Partial<Sentry.NodeOptions> = {}) {
   Sentry.initWithoutDefaultIntegrations({
     dsn,
     environment: env().NODE_ENV,
+    release: env().RAILWAY_DEPLOYMENT_ID,
     dataCollection: COLLECT_NOTHING,
     maxBreadcrumbs: 0,
     integrations: [
@@ -37,6 +38,8 @@ export function startErrorReports(options: Partial<Sentry.NodeOptions> = {}) {
       Sentry.onUnhandledRejectionIntegration(),
       Sentry.linkedErrorsIntegration(),
       Sentry.dedupeIntegration(),
+      // Shows the failing line of our own (public) code.
+      Sentry.contextLinesIntegration(),
     ],
     beforeSend(event) {
       for (const e of event.exception?.values ?? []) e.value = withoutContent(e.value ?? "");

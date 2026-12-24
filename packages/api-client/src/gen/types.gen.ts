@@ -22,6 +22,10 @@ export type PublicConfig = {
      * Where the website reports errors. null means off
      */
     sentryDsn: string | null;
+    /**
+     * Which release is running
+     */
+    release: string | null;
 };
 
 export type MeetingList = {

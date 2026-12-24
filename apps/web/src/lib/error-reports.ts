@@ -7,9 +7,10 @@ import {
 } from "@sentry/browser";
 
 /** Alerts us when a page breaks. Sends no clicks, page contents or details about the person. */
-export function startErrorReports(dsn: string) {
+export function startErrorReports(dsn: string, release: string | null) {
   init({
     dsn,
+    release: release ?? undefined,
     defaultIntegrations: false,
     environment: import.meta.env.MODE,
     // Leaves out errors from the visitor's other extensions.

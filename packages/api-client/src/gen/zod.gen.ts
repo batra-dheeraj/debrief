@@ -10,7 +10,8 @@ export const zPublicConfig = z.object({
     chromeStoreUrl: z.string().nullable(),
     extensionDownload: z.boolean(),
     minutesPerUser: z.number().nullable(),
-    sentryDsn: z.string().nullable()
+    sentryDsn: z.string().nullable(),
+    release: z.string().nullable()
 });
 
 export const zMeetingStatus = z.enum([

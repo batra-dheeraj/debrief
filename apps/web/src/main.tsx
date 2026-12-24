@@ -25,10 +25,10 @@ const queryClient = new QueryClient({
 /** Loaded after the page, and only when alerts are on, so it never slows anyone down. */
 const reports = queryClient
   .fetchQuery(getPublicConfigOptions())
-  .then(async ({ sentryDsn }) => {
+  .then(async ({ sentryDsn, release }) => {
     if (!sentryDsn) return null;
     const { startErrorReports, reportError } = await import("./lib/error-reports");
-    startErrorReports(sentryDsn);
+    startErrorReports(sentryDsn, release);
     return reportError;
   })
   .catch(() => null);

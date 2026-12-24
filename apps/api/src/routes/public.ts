@@ -27,6 +27,7 @@ const configRoute = createRoute({
                 .string()
                 .nullable()
                 .openapi({ description: "Where the website reports errors. null means off" }),
+              release: z.string().nullable().openapi({ description: "Which release is running" }),
             })
             .openapi("PublicConfig"),
         },
@@ -45,7 +46,8 @@ export const publicRoutes = new OpenAPIHono().openapi(configRoute, (c) => {
         e.WEB_DIST && existsSync(join(e.WEB_DIST, "downloads/debrief-extension.zip")),
       ),
       minutesPerUser: e.MAX_MINUTES_PER_USER ?? null,
-      sentryDsn: e.SENTRY_DSN ?? null,
+      sentryDsn: e.SENTRY_WEB_DSN ?? null,
+      release: e.RAILWAY_DEPLOYMENT_ID ?? null,
     },
     200,
   );
