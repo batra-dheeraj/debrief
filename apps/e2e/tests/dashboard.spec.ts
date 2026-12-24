@@ -22,6 +22,13 @@ test("the dashboard needs a sign-in", async ({ page, context }) => {
   await expect(page).toHaveURL(/\/login\?/);
 });
 
+test("a wrong address leads back home", async ({ page, context }) => {
+  await fakeApi(context);
+  await page.goto("/nope");
+  await page.getByRole("link", { name: "Go to the home page" }).click();
+  await expect(page).toHaveURL("/");
+});
+
 test("notes that fail to load can be tried again", async ({ page, context }) => {
   let down = true;
   await fakeApi(context, {
