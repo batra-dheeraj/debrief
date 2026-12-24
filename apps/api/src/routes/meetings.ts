@@ -145,7 +145,7 @@ const updateRoute = createRoute({
       content: {
         "application/json": {
           schema: z.object({
-            title: z.string().min(1).max(300).optional(),
+            title: z.string().trim().min(1).max(300).optional(),
             participants: z.array(ParticipantSchema).max(500).optional(),
           }),
         },
@@ -220,7 +220,7 @@ export const meetingRoutes = new OpenAPIHono<AppEnv>()
       .insert(meetings)
       .values({
         userId,
-        title: body.title ?? `Meeting on ${startedAt.toUTCString().slice(0, 22)}`,
+        title: body.title?.trim() || `Meeting on ${startedAt.toUTCString().slice(0, 22)}`,
         meetCode: body.meetCode ?? null,
         participants: body.participants ?? [],
         startedAt,
