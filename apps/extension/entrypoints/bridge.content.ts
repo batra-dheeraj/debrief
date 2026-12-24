@@ -1,3 +1,4 @@
+import { BRIDGE, type BridgeToken } from "@dictai/api-client/bridge";
 import { defineContentScript } from "wxt/utils/define-content-script";
 import type { BackgroundMessage } from "@/lib/messages";
 
@@ -10,14 +11,14 @@ export default defineContentScript({
   main() {
     window.addEventListener("message", async (e: MessageEvent) => {
       if (e.source !== window || e.origin !== location.origin) return;
-      const data = e.data as { type?: string; token?: string; apiUrl?: string; webUrl?: string };
-      if (data?.type === "DICTAI_PING") {
+      const data = e.data as { type?: string } & Partial<BridgeToken>;
+      if (data?.type === BRIDGE.ping) {
         window.postMessage(
-          { type: "DICTAI_EXTENSION_READY", version: chrome.runtime.getManifest().version },
+          { type: BRIDGE.ready, version: chrome.runtime.getManifest().version },
           location.origin,
         );
       }
-      if (data?.type === "DICTAI_EXTENSION_TOKEN" && data.token && data.apiUrl && data.webUrl) {
+      if (data?.type === BRIDGE.token && data.token && data.apiUrl && data.webUrl) {
         const msg: BackgroundMessage = {
           type: "connect",
           token: data.token,
@@ -25,7 +26,7 @@ export default defineContentScript({
           webUrl: data.webUrl,
         };
         const res = await chrome.runtime.sendMessage(msg);
-        if (res?.ok) window.postMessage({ type: "DICTAI_EXTENSION_CONNECTED" }, location.origin);
+        if (res?.ok) window.postMessage({ type: BRIDGE.ack }, location.origin);
       }
     });
   },

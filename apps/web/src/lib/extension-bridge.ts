@@ -1,15 +1,10 @@
+import { BRIDGE, type BridgeToken } from "@dictai/api-client";
+
 /**
  * The Debrief extension injects a content script into /extension/connect.
  * We talk to it with window.postMessage, so the dashboard needs no extension ID.
  */
-export const BRIDGE = {
-  ping: "DICTAI_PING",
-  ready: "DICTAI_EXTENSION_READY",
-  token: "DICTAI_EXTENSION_TOKEN",
-  ack: "DICTAI_EXTENSION_CONNECTED",
-} as const;
-
-export function waitForMessage(type: string, timeoutMs: number): Promise<MessageEvent | null> {
+function waitForMessage(type: string, timeoutMs: number): Promise<MessageEvent | null> {
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       window.removeEventListener("message", onMessage);
@@ -34,9 +29,7 @@ export async function detectExtension(): Promise<{ version?: string } | null> {
 
 export async function sendTokenToExtension(token: string, apiUrl: string): Promise<boolean> {
   const wait = waitForMessage(BRIDGE.ack, 3000);
-  window.postMessage(
-    { type: BRIDGE.token, token, apiUrl, webUrl: window.location.origin },
-    window.location.origin,
-  );
+  const session: BridgeToken = { token, apiUrl, webUrl: window.location.origin };
+  window.postMessage({ type: BRIDGE.token, ...session }, window.location.origin);
   return !!(await wait);
 }

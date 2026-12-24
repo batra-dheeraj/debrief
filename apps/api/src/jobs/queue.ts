@@ -3,6 +3,7 @@ import { env } from "../env.js";
 import {
   ingestTranscript,
   pollPendingTranscripts,
+  restartStuckNotes,
   startTranscription,
   structureMeeting,
 } from "../services/pipeline.js";
@@ -15,11 +16,12 @@ type Jobs = {
 };
 export type JobName = keyof Jobs;
 
+const RETRY_LIMIT = 2;
 let boss: PgBoss | undefined;
 
 export async function enqueue<N extends JobName>(name: N, data: Jobs[N]) {
   if (!boss) throw new Error("Job queue not started");
-  await boss.send(name, data, { retryLimit: 2, retryDelay: 30, retryBackoff: true });
+  await boss.send(name, data, { retryLimit: RETRY_LIMIT, retryDelay: 30, retryBackoff: true });
 }
 
 export async function startQueue() {
@@ -36,16 +38,17 @@ export async function startQueue() {
   }
 
   await boss.work<Jobs["transcribe"]>("transcribe", async ([job]) => {
-    if (job) await startTranscription(job.data.meetingId);
+    if (job) await startTranscription(job.data.meetingId, job.retryCount >= RETRY_LIMIT);
   });
   await boss.work<Jobs["structure"]>("structure", async ([job]) => {
-    if (job) await structureMeeting(job.data.meetingId);
+    if (job) await structureMeeting(job.data.meetingId, job.retryCount >= RETRY_LIMIT);
   });
   await boss.work<Jobs["ingest-transcript"]>("ingest-transcript", async ([job]) => {
     if (job) await ingestTranscript(job.data.assemblyaiId, enqueue);
   });
   await boss.work("poll-transcripts", async () => {
     await pollPendingTranscripts(enqueue);
+    await restartStuckNotes(enqueue);
   });
   await boss.schedule("poll-transcripts", "* * * * *");
   console.log("[pg-boss] workers started");

@@ -1,9 +1,19 @@
 import { client } from "./gen/client.gen";
 
+export * from "./bridge";
 export * from "./gen";
 export * from "./gen/@tanstack/react-query.gen";
 export * as schemas from "./gen/zod.gen";
 export { client };
+
+/** Errors thrown by the generated client are the API's `{ error }` body. */
+export function errorMessage(err: unknown): string {
+  if (err && typeof err === "object" && "error" in err && typeof err.error === "string") {
+    return err.error;
+  }
+  if (err instanceof Error) return err.message;
+  return "Something went wrong";
+}
 
 /**
  * Configure the shared client.

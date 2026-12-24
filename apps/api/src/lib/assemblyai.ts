@@ -1,20 +1,20 @@
 import { z } from "zod";
 import { env } from "../env.js";
+import { PermanentError } from "./errors.js";
 
 /** Thin fetch client for the AssemblyAI REST APIs we use (async STT + LLM Gateway). */
 
-export class AssemblyAIError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-}
+/** Rejected by AssemblyAI. Rate limits and outages are plain errors instead, so jobs retry them. */
+export class AssemblyAIError extends PermanentError {}
+
+const REQUEST_TIMEOUT_MS = 180_000;
+const UPLOAD_TIMEOUT_MS = 600_000;
 
 async function aai<T>(url: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, headers, ...rest } = init;
   const res = await fetch(url, {
+    // Without a limit, one silent connection would hold a job until the queue gives up on it.
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     ...rest,
     headers: {
       authorization: env().ASSEMBLYAI_API_KEY,
@@ -25,7 +25,9 @@ async function aai<T>(url: string, init: RequestInit & { json?: unknown } = {}):
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new AssemblyAIError(`AssemblyAI ${res.status}: ${body.slice(0, 500)}`, res.status);
+    const message = `AssemblyAI ${res.status}: ${body.slice(0, 500)}`;
+    const temporary = res.status === 408 || res.status === 429 || res.status >= 500;
+    throw temporary ? new Error(message) : new AssemblyAIError(message);
   }
   return (await res.json()) as T;
 }
@@ -34,6 +36,7 @@ async function aai<T>(url: string, init: RequestInit & { json?: unknown } = {}):
 export async function uploadAudio(body: ReadableStream<Uint8Array> | Uint8Array): Promise<string> {
   const res = await aai<{ upload_url: string }>(`${env().ASSEMBLYAI_BASE_URL}/v2/upload`, {
     method: "POST",
+    signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
     headers: { "content-type": "application/octet-stream" },
     body: body as RequestInit["body"],
     // Required by Node's fetch when streaming a request body.
@@ -119,15 +122,14 @@ export async function chatJson(opts: {
   messages: ChatMessage[];
   schemaName: string;
   jsonSchema: Record<string, unknown>;
-  maxTokens?: number;
-}): Promise<{ content: string; finishReason: string | null | undefined; model: string }> {
+}): Promise<{ content: string; model: string }> {
   const e = env();
   const raw = await aai<unknown>(`${e.ASSEMBLYAI_LLM_BASE_URL}/chat/completions`, {
     method: "POST",
     json: {
       model: e.ASSEMBLYAI_LLM_MODEL,
       messages: opts.messages,
-      max_tokens: opts.maxTokens ?? 8000,
+      max_tokens: 16_000,
       response_format: {
         type: "json_schema",
         json_schema: { name: opts.schemaName, schema: opts.jsonSchema, strict: true },
@@ -137,9 +139,12 @@ export async function chatJson(opts: {
   });
   const parsed = ChatResponse.parse(raw);
   const choice = parsed.choices[0];
+  // The JSON is repaired after a cut-off, so without this check the lists at the end go missing.
+  if (choice?.finish_reason === "length") {
+    throw new PermanentError("This meeting is too long to write notes for in one go");
+  }
   return {
     content: choice?.message.content ?? "",
-    finishReason: choice?.finish_reason,
     model: e.ASSEMBLYAI_LLM_MODEL,
   };
 }

@@ -23,5 +23,21 @@ jobs:
         run: pnpm typecheck
       - name: Test
         run: pnpm test
+      - name: No unused code or libraries
+        run: pnpm unused
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: Build
-        run: pnpm -r --filter=./apps/* build
+        run: pnpm -r --filter=./apps/* build && pnpm --filter @dictai/ui storybook:build
+      - run: pnpm --filter @dictai/e2e exec playwright install --with-deps --no-shell chromium
+      - name: Website, dashboard and extension in a real browser
+        run: pnpm --filter @dictai/e2e e2e

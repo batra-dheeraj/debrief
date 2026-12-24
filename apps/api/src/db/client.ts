@@ -16,8 +16,6 @@ export function db() {
   return instance;
 }
 
-export type Db = ReturnType<typeof db>;
-
 export async function closeDb() {
   await pool?.end();
   pool = undefined;

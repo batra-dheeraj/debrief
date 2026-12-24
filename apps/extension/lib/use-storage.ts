@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { WxtStorageItem } from "wxt/utils/storage";
+import type { BackgroundMessage } from "./messages";
 
 /** Subscribes a component to a WXT storage item. */
 export function useStorageItem<T>(item: WxtStorageItem<T, Record<string, unknown>>): T | undefined {
@@ -31,6 +32,6 @@ export function useElapsed(since: number | undefined) {
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-export function send<T = { ok: boolean; error?: string }>(msg: unknown): Promise<T> {
+export function send<T = { ok: boolean; error?: string }>(msg: BackgroundMessage): Promise<T> {
   return chrome.runtime.sendMessage(msg);
 }

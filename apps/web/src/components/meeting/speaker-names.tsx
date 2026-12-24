@@ -18,8 +18,6 @@ import { Input } from "@dictai/ui/components/input";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, Pencil } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
-import { errorMessage } from "@/lib/format";
 
 /** One button per voice. Pick a name from the call, or type one. */
 export function SpeakerNames({
@@ -90,7 +88,6 @@ function SpeakerName({
       );
       setTyping(false);
     },
-    onError: (err) => toast.error(errorMessage(err)),
   });
   const save = (displayName: string) => {
     if (displayName === name) setTyping(false);

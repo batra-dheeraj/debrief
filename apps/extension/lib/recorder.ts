@@ -74,8 +74,6 @@ export async function startRecording(opts: {
   active = state;
 }
 
-export const isRecording = () => active !== null;
-
 /** Stops the recorder and resolves once every chunk is safely in IndexedDB. */
 export async function stopRecording(): Promise<string | null> {
   const a = active;

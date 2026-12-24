@@ -2,7 +2,8 @@ import { Checkbox } from "@dictai/ui/components/checkbox";
 import { Panel } from "@dictai/ui/components/panel";
 import { reducedMotion } from "@dictai/ui/lib/wave";
 import { Search } from "lucide-react";
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useSeen } from "@/lib/use-seen";
 import { Face } from "./face";
 import { MeetingDemo } from "./meeting-demo";
 
@@ -31,26 +32,6 @@ const MEETINGS = [
     said: "Great, Monday it is.",
   },
 ] as const;
-
-/** Runs once, when the element is comfortably in view. */
-function useSeen(ref: RefObject<HTMLElement | null>) {
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const watch = new IntersectionObserver(
-      ([e]) => {
-        if (!e?.isIntersecting) return;
-        setSeen(true);
-        watch.disconnect();
-      },
-      { threshold: 0.6 },
-    );
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [ref]);
-  return seen;
-}
 
 /** One meeting followed through time: during, just after, and weeks later. */
 export function Features() {

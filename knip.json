@@ -1,0 +1,31 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {},
+    "apps/api": {
+      "entry": ["scripts/*.ts", "evals/*.ts"]
+    },
+    "apps/web": {
+      "entry": ["src/routes/**/*.tsx"],
+      "ignoreDependencies": ["tailwindcss"]
+    },
+    "apps/extension": {
+      "entry": ["entrypoints/**/*.{ts,tsx,html}", "wxt.config.ts"],
+      "ignoreDependencies": ["tailwindcss", "@wxt-dev/module-react"]
+    },
+    "apps/e2e": {},
+    "packages/api-client": {
+      "ignore": ["src/gen/**"]
+    },
+    "packages/ui": {
+      "entry": [
+        "src/components/*.tsx",
+        "src/lib/*.ts",
+        "src/hooks/*.ts",
+        "src/stories/*.tsx",
+        "scripts/*.ts"
+      ]
+    }
+  }
+}

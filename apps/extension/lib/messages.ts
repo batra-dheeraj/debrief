@@ -1,5 +1,3 @@
-import type { MeetingInfo } from "./meet";
-
 /** Messages handled by the background service worker. */
 export type BackgroundMessage =
   | { type: "start-recording"; tabId: number }
@@ -32,6 +30,5 @@ export type OffscreenMessage =
 
 /** Messages handled by the Meet content script. */
 export type ContentMessage = { type: "get-meeting-info" };
-export type ContentResponse = MeetingInfo;
 
 export type Result = { ok: true } | { ok: false; error: string };

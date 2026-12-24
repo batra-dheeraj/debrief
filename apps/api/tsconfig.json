@@ -6,5 +6,5 @@
     "outDir": "dist",
     "types": ["node"]
   },
-  "include": ["src", "scripts", "test", "drizzle.config.ts"]
+  "include": ["src", "scripts", "evals", "test", "drizzle.config.ts"]
 }

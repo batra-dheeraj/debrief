@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { transcriptionUsage, transcripts } from "../db/schema.js";
 import { env } from "../env.js";
+import { PermanentError } from "../lib/errors.js";
 
 /**
  * Per-user transcription allowance. Minutes are reserved before audio goes to AssemblyAI and kept
@@ -11,7 +12,7 @@ import { env } from "../env.js";
 /** Every transcription costs at least this much, so under-reported lengths gain nothing. */
 const MIN_CHARGE_MS = 10_000;
 
-export class UsageLimitError extends Error {}
+export class UsageLimitError extends PermanentError {}
 
 /** The allowance in ms, or null when unlimited. */
 export function usageLimitMs(): number | null {

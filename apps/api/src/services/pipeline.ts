@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, lt } from "drizzle-orm";
 import { db } from "../db/client.js";
 import {
   meetingNotes,
@@ -10,7 +10,8 @@ import {
 } from "../db/schema.js";
 import { env } from "../env.js";
 import * as aai from "../lib/assemblyai.js";
-import { generateNotes, LlmProviderError } from "../lib/llm.js";
+import { PermanentError } from "../lib/errors.js";
+import { generateNotes } from "../lib/llm.js";
 import { toMeetingNotes } from "../lib/notes-schema.js";
 import { getObjectStream } from "../lib/storage.js";
 import { NOTES_SYSTEM_PROMPT, renderTranscriptForPrompt } from "./prompt.js";
@@ -28,6 +29,12 @@ const normalize = (text: string) =>
 
 type Enqueue = (job: "structure", data: { meetingId: string }) => Promise<void>;
 
+/** Leaves temporary errors to the queue's next attempt, and shows the user every other one. */
+async function failOrRetry(meetingId: string, err: unknown, lastTry: boolean) {
+  if (!lastTry && !(err instanceof PermanentError)) throw err;
+  await fail(meetingId, err);
+}
+
 async function fail(meetingId: string, err: unknown) {
   const message = err instanceof Error ? err.message : String(err);
   console.error(`[pipeline] meeting ${meetingId} failed:`, message);
@@ -38,12 +45,12 @@ async function fail(meetingId: string, err: unknown) {
 }
 
 /** Step 1: hand the recording to AssemblyAI. */
-export async function startTranscription(meetingId: string) {
+export async function startTranscription(meetingId: string, lastTry = true) {
   const e = env();
   let reserved: { userId: string; ms: number } | undefined;
   try {
     const [rec] = await db().select().from(recordings).where(eq(recordings.meetingId, meetingId));
-    if (!rec) throw new Error("No recording uploaded for this meeting");
+    if (!rec) throw new PermanentError("No recording uploaded for this meeting");
 
     const [meeting] = await db()
       .update(meetings)
@@ -74,7 +81,7 @@ export async function startTranscription(meetingId: string) {
       });
   } catch (err) {
     if (reserved) await refundTime(reserved.userId, reserved.ms);
-    await fail(meetingId, err);
+    await failOrRetry(meetingId, err, lastTry);
   }
 }
 
@@ -166,8 +173,26 @@ export async function pollPendingTranscripts(enqueue: Enqueue) {
   }
 }
 
+/** Longer than any healthy attempt, which marks the meeting again when it starts. */
+const STUCK_AFTER_MS = 20 * 60_000;
+
+/** Restarts notes whose job was lost, for example when the server stopped before queueing it. */
+export async function restartStuckNotes(enqueue: Enqueue) {
+  const stuck = await db()
+    .update(meetings)
+    .set({ status: "structuring", updatedAt: new Date() })
+    .where(
+      and(
+        eq(meetings.status, "structuring"),
+        lt(meetings.updatedAt, new Date(Date.now() - STUCK_AFTER_MS)),
+      ),
+    )
+    .returning({ id: meetings.id });
+  for (const m of stuck) await enqueue("structure", { meetingId: m.id });
+}
+
 /** Step 3: ask the LLM Gateway for the structured layout. */
-export async function structureMeeting(meetingId: string) {
+export async function structureMeeting(meetingId: string, lastTry = true) {
   try {
     await db()
       .update(meetings)
@@ -185,7 +210,7 @@ export async function structureMeeting(meetingId: string) {
       .from(utterances)
       .where(eq(utterances.meetingId, meetingId))
       .orderBy(asc(utterances.seq));
-    if (lines.length === 0) throw new Error("Transcript is empty: no speech was detected");
+    if (lines.length === 0) throw new PermanentError("Transcript is empty: no speech was detected");
 
     const transcript = renderTranscriptForPrompt(
       lines.map((u) => ({
@@ -221,12 +246,12 @@ export async function structureMeeting(meetingId: string) {
         return;
       } catch (err) {
         lastError = err;
-        // Only retry malformed output; surface provider errors (auth, quota, refusal) immediately.
-        if (err instanceof LlmProviderError) break;
+        // Malformed output is usually fine the next time.
+        if (err instanceof PermanentError) break;
       }
     }
     throw lastError;
   } catch (err) {
-    await fail(meetingId, err);
+    await failOrRetry(meetingId, err, lastTry);
   }
 }

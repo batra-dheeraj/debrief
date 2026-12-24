@@ -17,7 +17,6 @@ export default defineConfig({
   vite: () => ({
     plugins: [tailwindcss()],
     define: {
-      "import.meta.env.WXT_API_URL": JSON.stringify(API_URL),
       "import.meta.env.WXT_WEB_URL": JSON.stringify(WEB_URL),
       "import.meta.env.WXT_WEB_MATCH": JSON.stringify(origin(WEB_URL)),
     },

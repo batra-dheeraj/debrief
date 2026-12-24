@@ -12,10 +12,3 @@ export function apiClientFor(apiUrl: string, token: string) {
   configuredFor = key;
   return client;
 }
-
-export function apiErrorMessage(err: unknown): string {
-  if (err && typeof err === "object" && "error" in err && typeof err.error === "string")
-    return err.error;
-  if (err instanceof Error) return err.message;
-  return String(err);
-}

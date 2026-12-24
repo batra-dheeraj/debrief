@@ -4,6 +4,7 @@ import { z } from "zod";
 import { env } from "../env.js";
 import * as aai from "./assemblyai.js";
 import { ClaudeCodeError, claudeCodeJson } from "./claude-code.js";
+import { PermanentError } from "./errors.js";
 import { type LlmNotes, LlmNotesSchema } from "./notes-schema.js";
 
 export type NotesResult = {
@@ -13,7 +14,7 @@ export type NotesResult = {
 };
 
 /** Non-retryable failure (auth, quota, refusal): the pipeline surfaces it instead of retrying. */
-export class LlmProviderError extends Error {}
+export class LlmProviderError extends PermanentError {}
 
 let client: Anthropic | undefined;
 function anthropic() {
@@ -75,24 +76,19 @@ async function notesWithClaudeCode(system: string, user: string): Promise<NotesR
 }
 
 async function notesWithAssemblyAI(system: string, user: string): Promise<NotesResult> {
-  try {
-    const res = await aai.chatJson({
-      schemaName: "meeting_notes",
-      jsonSchema: notesJsonSchema(),
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-    });
-    return {
-      notes: LlmNotesSchema.parse(JSON.parse(res.content)),
-      model: res.model,
-      provider: "assemblyai",
-    };
-  } catch (err) {
-    if (err instanceof aai.AssemblyAIError) throw new LlmProviderError(err.message);
-    throw err;
-  }
+  const res = await aai.chatJson({
+    schemaName: "meeting_notes",
+    jsonSchema: notesJsonSchema(),
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: user },
+    ],
+  });
+  return {
+    notes: LlmNotesSchema.parse(JSON.parse(res.content)),
+    model: res.model,
+    provider: "assemblyai",
+  };
 }
 
 /** Turn a rendered transcript into structured notes with the configured provider. */

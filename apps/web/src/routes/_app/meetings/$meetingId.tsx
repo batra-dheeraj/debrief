@@ -1,18 +1,4 @@
-import {
-  deleteMeetingMutation,
-  exportMeeting,
-  getMeetingOptions,
-  getMeetingQueryKey,
-  getNotesOptions,
-  getNotesQueryKey,
-  getRecordingUrlOptions,
-  getTranscriptOptions,
-  listMeetingsInfiniteQueryKey,
-  type Meeting,
-  regenerateNotesMutation,
-  retryMeetingMutation,
-  updateMeetingMutation,
-} from "@dictai/api-client";
+import { errorMessage, exportMeeting, getMeetingOptions } from "@dictai/api-client";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,7 +21,6 @@ import {
 import { Input } from "@dictai/ui/components/input";
 import { Skeleton } from "@dictai/ui/components/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@dictai/ui/components/tabs";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -47,14 +32,15 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { NotesView } from "@/components/meeting/notes-view";
 import { SpeakerNames } from "@/components/meeting/speaker-names";
 import { TranscriptView } from "@/components/meeting/transcript-view";
+import { useMeeting } from "@/components/meeting/use-meeting";
 import { SiteHeader } from "@/components/site-header";
 import { StatusBadge } from "@/components/status-badge";
-import { errorMessage, formatDate, formatDuration, isProcessing, STATUS_LABEL } from "@/lib/format";
+import { formatDate, formatDuration, isProcessing, STATUS_LABEL } from "@/lib/format";
 import { suggestedNames } from "@/lib/names";
 
 export const Route = createFileRoute("/_app/meetings/$meetingId")({
@@ -93,74 +79,15 @@ function MeetingPage() {
   const { meetingId } = Route.useParams();
   const { me } = Route.useRouteContext();
   const path = { path: { id: meetingId } };
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const audioRef = useRef<HTMLAudioElement>(null);
   const [currentMs, setCurrentMs] = useState(0);
   const [editingTitle, setEditingTitle] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const meeting = useQuery({
-    ...getMeetingOptions(path),
-    refetchInterval: (q) => (q.state.data && isProcessing(q.state.data.status) ? 3000 : false),
-  });
+  const { meeting, transcript, notes, audio, hasTranscript, update, regenerate, retry, remove } =
+    useMeeting(meetingId);
   const m = meeting.data;
-  const hasTranscript = !!m && ["structuring", "ready"].includes(m.status);
-  const transcript = useQuery({ ...getTranscriptOptions(path), enabled: hasTranscript });
-  const notes = useQuery({ ...getNotesOptions(path), enabled: m?.status === "ready" });
-  // Drop notes that are being rewritten, or the old ones would be shown again afterwards.
-  const rewriting = m?.status === "structuring";
-  useEffect(() => {
-    if (rewriting) {
-      queryClient.removeQueries({ queryKey: getNotesQueryKey({ path: { id: meetingId } }) });
-    }
-  }, [rewriting, queryClient, meetingId]);
-  const audio = useQuery({
-    ...getRecordingUrlOptions(path),
-    enabled: !!m && !["recording", "uploading"].includes(m.status),
-    staleTime: 30 * 60_000,
-  });
-
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: getMeetingQueryKey(path) });
-    queryClient.invalidateQueries({ queryKey: listMeetingsInfiniteQueryKey() });
-  };
-  const update = useMutation({
-    ...updateMeetingMutation(),
-    onSuccess: () => {
-      setEditingTitle(false);
-      invalidate();
-    },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
-  const regenerate = useMutation({
-    ...regenerateNotesMutation(),
-    onSuccess: () => {
-      toast.success("Regenerating notes…");
-      queryClient.setQueryData<Meeting>(getMeetingQueryKey(path), (old) =>
-        old ? { ...old, status: "structuring" } : old,
-      );
-      invalidate();
-    },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
-  const retry = useMutation({
-    ...retryMeetingMutation(),
-    onSuccess: () => {
-      toast.success("Processing restarted");
-      invalidate();
-    },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
-  const remove = useMutation({
-    ...deleteMeetingMutation(),
-    onSuccess: () => {
-      queryClient.invalidateQueries();
-      toast.success("Meeting deleted");
-      navigate({ to: "/meetings" });
-    },
-    onError: (e) => toast.error(errorMessage(e)),
-  });
 
   const seek = useCallback((ms: number) => {
     const el = audioRef.current;
@@ -252,7 +179,11 @@ function MeetingPage() {
               onSubmit={(e) => {
                 e.preventDefault();
                 const title = String(new FormData(e.currentTarget).get("title")).trim();
-                if (title) update.mutate({ ...path, body: { title } });
+                if (title)
+                  update.mutate(
+                    { ...path, body: { title } },
+                    { onSuccess: () => setEditingTitle(false) },
+                  );
               }}
             >
               <Input name="title" defaultValue={m.title} autoFocus />
@@ -392,7 +323,9 @@ function MeetingPage() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-white hover:bg-destructive/90"
-              onClick={() => remove.mutate(path)}
+              onClick={() =>
+                remove.mutate(path, { onSuccess: () => navigate({ to: "/meetings" }) })
+              }
             >
               Delete
             </AlertDialogAction>

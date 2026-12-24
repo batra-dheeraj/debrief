@@ -1,5 +1,6 @@
 import {
   createExtensionTokenMutation,
+  errorMessage,
   getPublicConfigOptions,
   getStatsOptions,
   type PublicConfig,
@@ -12,7 +13,6 @@ import { type ReactNode, useState } from "react";
 import { API_URL } from "@/lib/config";
 import { copyLink, detectDevice } from "@/lib/device";
 import { detectExtension, sendTokenToExtension } from "@/lib/extension-bridge";
-import { errorMessage } from "@/lib/format";
 import { InstallGuide } from "./install-guide";
 import { PhoneHandoff } from "./phone-handoff";
 
@@ -35,6 +35,7 @@ export function SetupSteps({ title }: { title: string }) {
   });
   const connect = useMutation({
     ...createExtensionTokenMutation(),
+    meta: { inlineError: true },
     onSuccess: async (res) => {
       const ok = await sendTokenToExtension(res.token, API_URL);
       if (!ok) throw new Error("The extension did not respond. Reload this page and try again.");

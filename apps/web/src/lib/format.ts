@@ -25,7 +25,7 @@ export function formatDate(iso: string): string {
   );
 }
 
-export const PROCESSING: MeetingStatus[] = [
+const PROCESSING: MeetingStatus[] = [
   "recording",
   "uploading",
   "queued",
@@ -43,16 +43,3 @@ export const STATUS_LABEL: Record<MeetingStatus, string> = {
   ready: "Ready",
   failed: "Failed",
 };
-
-/** Errors thrown by the generated client are the API's `{ error }` body. */
-export function errorMessage(err: unknown): string {
-  if (err && typeof err === "object" && "error" in err && typeof err.error === "string") {
-    return err.error;
-  }
-  if (err instanceof Error) return err.message;
-  return "Something went wrong";
-}
-
-export function isUnauthorized(err: unknown): boolean {
-  return !!err && typeof err === "object" && "error" in err && err.error === "Unauthorized";
-}

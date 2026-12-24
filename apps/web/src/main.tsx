@@ -1,17 +1,24 @@
 import "@dictai/ui/globals.css";
-import { configureApiClient } from "@dictai/api-client";
+import { configureApiClient, errorMessage } from "@dictai/api-client";
 import { TooltipProvider } from "@dictai/ui/components/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { ThemeProvider } from "next-themes";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { toast } from "sonner";
 import { API_URL } from "./lib/config";
 import { routeTree } from "./routeTree.gen";
 
 configureApiClient({ baseUrl: API_URL });
 
 const queryClient = new QueryClient({
+  // Every failed change says so. Set `meta: { inlineError: true }` where the page shows it itself.
+  mutationCache: new MutationCache({
+    onError: (err, _vars, _result, mutation) => {
+      if (!mutation.meta?.inlineError) toast.error(errorMessage(err));
+    },
+  }),
   defaultOptions: { queries: { staleTime: 10_000, retry: 1 } },
 });
 

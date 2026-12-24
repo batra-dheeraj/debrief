@@ -1,6 +1,6 @@
-import { createMeeting } from "@dictai/api-client";
+import { createMeeting, errorMessage } from "@dictai/api-client";
 import { defineBackground } from "wxt/utils/define-background";
-import { apiClientFor, apiErrorMessage } from "@/lib/api";
+import { apiClientFor } from "@/lib/api";
 import { designToken } from "@/lib/design";
 import { type MeetingInfo, meetCodeFromUrl } from "@/lib/meet";
 import type { BackgroundMessage, ContentMessage, OffscreenMessage, Result } from "@/lib/messages";
@@ -87,7 +87,7 @@ async function startRecording(tabId: number): Promise<Result> {
     });
     meetingId = data.id;
   } catch (err) {
-    return { ok: false, error: `Could not create meeting: ${apiErrorMessage(err)}` };
+    return { ok: false, error: `Could not create meeting: ${errorMessage(err)}` };
   }
 
   const captureMic = await micGrantedItem.getValue();
@@ -184,6 +184,8 @@ async function handle(msg: BackgroundMessage): Promise<Result> {
       await authItem.setValue({ token: msg.token, apiUrl: msg.apiUrl, webUrl: msg.webUrl });
       return { ok: true };
     case "disconnect":
+      // Stopping needs the account, so without this the recording would run on with no way to end it.
+      await stopRecording();
       await authItem.setValue(null);
       return { ok: true };
     case "offscreen-finished":
@@ -207,7 +209,7 @@ export default defineBackground(() => {
       if (msg.target === "offscreen") return false;
       handle(msg)
         .then(sendResponse)
-        .catch((err) => sendResponse({ ok: false, error: apiErrorMessage(err) }));
+        .catch((err) => sendResponse({ ok: false, error: errorMessage(err) }));
       return true;
     },
   );

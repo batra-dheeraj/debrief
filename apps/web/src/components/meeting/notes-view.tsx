@@ -12,8 +12,7 @@ import { Checkbox } from "@dictai/ui/components/checkbox";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleHelp, Gavel, Lightbulb, ListChecks, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
-import { toast } from "sonner";
-import { errorMessage, formatTimestamp } from "@/lib/format";
+import { formatTimestamp } from "@/lib/format";
 
 function Section({
   icon,
@@ -75,9 +74,8 @@ export function NotesView({
       );
       return { prev };
     },
-    onError: (err, _vars, ctx) => {
+    onError: (_err, _vars, ctx) => {
       if (ctx?.prev) queryClient.setQueryData(notesKey, ctx.prev);
-      toast.error(errorMessage(err));
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: getMeetingQueryKey({ path: { id: meetingId } }) });

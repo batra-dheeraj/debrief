@@ -2,6 +2,7 @@ import { Button } from "@dictai/ui/components/button";
 import { reducedMotion } from "@dictai/ui/lib/wave";
 import { Check, Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useSeen } from "@/lib/use-seen";
 import { Face, type Person } from "./face";
 
 type Kind = "decision" | "todo" | "question";
@@ -68,20 +69,10 @@ export function MeetingDemo() {
   const flown = useRef(0);
   const done = time >= END;
 
+  const seen = useSeen(root);
   useEffect(() => {
-    const el = root.current;
-    if (!el || reducedMotion()) return;
-    const seen = new IntersectionObserver(
-      ([e]) => {
-        if (!e?.isIntersecting) return;
-        setPlaying(true);
-        seen.disconnect();
-      },
-      { threshold: 0.6 },
-    );
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, []);
+    if (seen && !reducedMotion()) setPlaying(true);
+  }, [seen]);
 
   useEffect(() => {
     if (!playing) return;

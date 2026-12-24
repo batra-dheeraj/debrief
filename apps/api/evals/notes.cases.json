@@ -1,0 +1,65 @@
+{
+  "clear": {
+    "decisions": [1, 9],
+    "actions": [2, 9],
+    "transcript": [
+      "[00:00] Speaker A: Are we ready to launch the website on Monday?",
+      "[00:04] Speaker B: Yes. I'll finish the final checks by Friday.",
+      "[00:09] Speaker C: Then I'll write the launch email by Thursday.",
+      "[00:13] Speaker A: Great, Monday it is. Who's answering questions that day?"
+    ]
+  },
+  "casual": {
+    "decisions": [1, 9],
+    "actions": [3, 9],
+    "transcript": [
+      "[00:00] Speaker A: Okay so, um, the pricing page thing. I think the two plan version is just cleaner.",
+      "[00:08] Speaker B: Yeah, same. Let's go with that then.",
+      "[00:12] Speaker A: Cool. Can you fix the copy on it?",
+      "[00:16] Speaker B: Sure, I can do that tonight probably.",
+      "[00:21] Speaker A: Nice. And the invoice from the vendor, I'll ping them.",
+      "[00:27] Speaker B: Oh and we need to test it on mobile before the demo.",
+      "[00:33] Speaker A: Right, yeah, somebody should do that. Maybe skip the video for now, we don't have time.",
+      "[00:40] Speaker B: Agreed, skip it."
+    ]
+  },
+  "hinglish": {
+    "decisions": [1, 9],
+    "actions": [2, 9],
+    "transcript": [
+      "[00:00] Speaker A: Toh bhai, website Monday ko launch karte hain na?",
+      "[00:05] Speaker B: Haan haan, final hai, Monday ko hi karenge.",
+      "[00:10] Speaker A: Theek hai. Testing kaun karega?",
+      "[00:13] Speaker B: Main kar deta hoon Friday tak. Tum email likh dena.",
+      "[00:18] Speaker A: Haan main Thursday tak likh dunga. Aur payment wala dekhna padega, abhi clear nahi hai."
+    ]
+  },
+  "hindi": {
+    "decisions": [1, 9],
+    "actions": [2, 9],
+    "transcript": [
+      "[00:00] Speaker A: तो वेबसाइट सोमवार को लॉन्च करते हैं ना?",
+      "[00:05] Speaker B: हाँ, फाइनल है, सोमवार को ही करेंगे।",
+      "[00:10] Speaker A: ठीक है। टेस्टिंग कौन करेगा?",
+      "[00:13] Speaker B: मैं शुक्रवार तक कर देता हूँ। तुम ईमेल लिख देना।",
+      "[00:18] Speaker A: हाँ मैं गुरुवार तक लिख दूँगा।"
+    ]
+  },
+  "solo": {
+    "decisions": [1, 9],
+    "actions": [2, 9],
+    "transcript": [
+      "[00:00] Speaker A: Hello hello, this is a test meeting for Debrief. So we have decided that we will launch the website on Monday. I will finish the testing by Friday. And Rahul has to send the email to the customers by Thursday. We also need to update the pricing page. Okay, that's it, thank you."
+    ]
+  },
+  "smalltalk": {
+    "decisions": [0, 0],
+    "actions": [0, 0],
+    "transcript": [
+      "[00:00] Speaker A: Hey, how was the weekend?",
+      "[00:03] Speaker B: Good, went hiking, it rained the whole time though.",
+      "[00:08] Speaker A: Ha, classic. We watched the cricket.",
+      "[00:12] Speaker B: Oh that last over was mad."
+    ]
+  }
+}
