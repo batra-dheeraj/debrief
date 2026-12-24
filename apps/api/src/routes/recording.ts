@@ -5,7 +5,15 @@ import type { AppEnv } from "../context.js";
 import { db } from "../db/client.js";
 import { meetings, recordings, transcripts } from "../db/schema.js";
 import { enqueue } from "../jobs/queue.js";
-import { headObject, presignDownload, presignUpload, recordingKey } from "../lib/storage.js";
+import { reportError } from "../lib/error-reports.js";
+import {
+  getObjectEnd,
+  headObject,
+  presignDownload,
+  presignUpload,
+  recordingKey,
+} from "../lib/storage.js";
+import { WEBM_END_BYTES, webmDurationMs } from "../lib/webm.js";
 import { getOwnedMeeting } from "./helpers.js";
 import { toMeetingDtos } from "./meetings.js";
 import { conflictResponse, errorResponses, IdParam, MeetingSchema, security } from "./schemas.js";
@@ -125,6 +133,17 @@ const retryRoute = createRoute({
   },
 });
 
+/** The length according to the audio itself, or null when that can't be read. */
+async function measureMs(rec: typeof recordings.$inferSelect, size: number) {
+  if (rec.mimeType !== "audio/webm") return null;
+  try {
+    return webmDurationMs(await getObjectEnd(rec.storageKey, size, WEBM_END_BYTES));
+  } catch (err) {
+    reportError("api", err, { meetingId: rec.meetingId });
+    return null;
+  }
+}
+
 async function meetingDto(id: string) {
   const [m] = await db().select().from(meetings).where(eq(meetings.id, id));
   if (!m) throw new HTTPException(404, { message: "Meeting not found" });
@@ -181,13 +200,19 @@ export const recordingRoutes = new OpenAPIHono<AppEnv>()
       .update(recordings)
       .set({ sizeBytes: head.size, uploadedAt: new Date() })
       .where(eq(recordings.meetingId, id));
-    const endedAt = body.endedAt ? new Date(body.endedAt) : new Date();
+    // A retried upload can't say how long the recording was, and by then the clock is hours off.
+    const durationMs = body.durationMs ?? (await measureMs(rec, head.size));
+    const now = body.endedAt ? new Date(body.endedAt) : new Date();
+    const endedAt =
+      body.durationMs === undefined && durationMs !== null
+        ? new Date(m.startedAt.getTime() + durationMs)
+        : now;
     await db()
       .update(meetings)
       .set({
         status: "queued",
         endedAt,
-        durationMs: body.durationMs ?? endedAt.getTime() - m.startedAt.getTime(),
+        durationMs: durationMs ?? endedAt.getTime() - m.startedAt.getTime(),
       })
       .where(eq(meetings.id, id));
     await enqueue("transcribe", { meetingId: id });
