@@ -1,8 +1,42 @@
-# Debrief
+<p align="center"><img src="apps/extension/public/icon/128.png" width="72" alt="Debrief logo" /></p>
 
-Record Google Meet calls with a Chrome extension. Debrief transcribes them with
-[AssemblyAI](https://www.assemblyai.com/), turns them into structured notes (summary, topics,
-decisions, action items, open questions), and lists every meeting in a dashboard.
+<h1 align="center">Debrief</h1>
+
+<p align="center">
+  <b>Stop taking meeting notes. Debrief does it for you.</b><br />
+  Record a Google Meet call and get the summary, the decisions and who’s doing what.
+</p>
+
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/debrief-meeting-recorder/fidnoddeiijikgjfdehopbakalpbdenh"><b>Add to Chrome</b></a>
+  &nbsp;·&nbsp; <a href="https://debrief-notes.up.railway.app">Website</a>
+  &nbsp;·&nbsp; <a href="https://debrief-notes.up.railway.app/debrief-explainer.mp4">Watch with sound (19 seconds)</a>
+</p>
+
+<p align="center">
+  <a href="https://debrief-notes.up.railway.app/debrief-explainer.mp4"><img src="docs/media/demo.gif" width="800" alt="Add Debrief to Chrome, press Record in a Google Meet call, press Stop, and read the finished notes" /></a>
+</p>
+
+## What you get
+
+**Notes for every call:** a summary, topics, decisions, open questions, and a to-do list with names
+and dates.
+
+<img src="docs/media/notes.png" width="800" alt="A meeting page with a summary, topics, action items, decisions and open questions" />
+
+**All your meetings in one place**, with search across titles and transcripts.
+
+<img src="docs/media/dashboard.png" width="800" alt="The dashboard with meeting totals, search and a list of recorded meetings" />
+
+- **No bot joins your call.** The extension records from your own browser.
+- **Nothing records until you agree and press Record.** Always tell everyone in the call first.
+- **Transcripts show who said what**, and you can name each speaker in one tap.
+
+The screenshots show example meetings.
+
+## What’s inside
+
+The code still uses `dictai`, Debrief’s old name.
 
 ```
 apps/api           Hono + TypeScript API (OpenAPI 3.1 via @hono/zod-openapi), Drizzle/Postgres, Better Auth, pg-boss
