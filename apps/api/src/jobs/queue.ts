@@ -10,7 +10,7 @@ import {
 } from "../services/pipeline.js";
 
 type Jobs = {
-  transcribe: { meetingId: string };
+  transcribe: { meetingId: string; language?: string };
   structure: { meetingId: string };
   "ingest-transcript": { assemblyaiId: string };
   "poll-transcripts": Record<string, never>;
@@ -39,7 +39,9 @@ export async function startQueue() {
   }
 
   await boss.work<Jobs["transcribe"]>("transcribe", async ([job]) => {
-    if (job) await startTranscription(job.data.meetingId, job.retryCount >= RETRY_LIMIT);
+    if (!job) return;
+    const { meetingId, language } = job.data;
+    await startTranscription(meetingId, job.retryCount >= RETRY_LIMIT, language);
   });
   await boss.work<Jobs["structure"]>("structure", async ([job]) => {
     if (job) await structureMeeting(job.data.meetingId, job.retryCount >= RETRY_LIMIT);

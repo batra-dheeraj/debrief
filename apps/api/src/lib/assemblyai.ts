@@ -49,6 +49,8 @@ export type SubmitOptions = {
   audioUrl: string;
   webhookUrl?: string;
   webhookSecret?: string;
+  /** Detected from the audio when unset. */
+  language?: string;
   /** Stop transcribing here, even if the audio is longer. */
   endAtMs?: number;
 };
@@ -61,7 +63,7 @@ export async function submitTranscript(opts: SubmitOptions): Promise<{ id: strin
       audio_url: opts.audioUrl,
       speech_models: [e.ASSEMBLYAI_SPEECH_MODEL, "universal-2"],
       speaker_labels: true,
-      language_detection: true,
+      ...(opts.language ? { language_code: opts.language } : { language_detection: true }),
       punctuate: true,
       format_text: true,
       ...(opts.endAtMs !== undefined ? { audio_end_at: opts.endAtMs } : {}),
