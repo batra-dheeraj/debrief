@@ -43,6 +43,27 @@ test("notes that fail to load can be tried again", async ({ page, context }) => 
   await expect(page.getByText("Finish the checks")).toBeVisible();
 });
 
+test("meetings open from the keyboard", async ({ page, context }) => {
+  await fakeApi(context, {
+    signedIn: true,
+    meetings: 1,
+    replies: { "/v1/meetings": { items: [meeting()], nextCursor: null }, [PAGE]: meeting() },
+  });
+  await page.goto("/meetings");
+  await page.getByPlaceholder("Search titles").focus();
+  const link = page.getByRole("link", { name: "Website launch planning" });
+  await expect(link).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    if (await link.evaluate((el) => el === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(link).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(`/meetings/${ID}`);
+  await page.goBack();
+  await expect(page).toHaveURL("/meetings");
+});
+
 test("rewritten notes replace the old ones", async ({ page, context }) => {
   let rewritten = false;
   let status: "ready" | "structuring" = "ready";
