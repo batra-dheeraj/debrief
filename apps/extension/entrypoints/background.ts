@@ -1,6 +1,7 @@
-import { createMeeting, errorMessage } from "@debrief/api-client";
+import { createMeeting, deleteMeeting, errorMessage, getMeeting } from "@debrief/api-client";
 import { defineBackground } from "wxt/utils/define-background";
 import { apiClientFor } from "@/lib/api";
+import { deleteChunks } from "@/lib/chunk-store";
 import { designToken } from "@/lib/design";
 import { type MeetingInfo, meetCodeFromUrl } from "@/lib/meet";
 import type { BackgroundMessage, ContentMessage, OffscreenMessage, Result } from "@/lib/messages";
@@ -154,6 +155,28 @@ async function retryUpload(meetingId: string): Promise<Result> {
   return { ok: true };
 }
 
+/** Deletes a recording that couldn't be uploaded, here and in the dashboard. */
+async function dismissUpload(meetingId: string): Promise<Result> {
+  await deleteChunks(meetingId);
+  await pendingUploadsItem.setValue(
+    (await pendingUploadsItem.getValue()).filter((p) => p.meetingId !== meetingId),
+  );
+  const auth = await authItem.getValue();
+  if (!auth) return { ok: true };
+  try {
+    apiClientFor(auth.apiUrl, auth.token);
+    const path = { id: meetingId };
+    const { data } = await getMeeting({ path, throwOnError: true });
+    // The upload may have arrived after all, if only the reply was lost. Then the meeting is fine.
+    if (data.status === "recording" || data.status === "uploading") {
+      await deleteMeeting({ path, throwOnError: true });
+    }
+  } catch (err) {
+    console.warn("[Debrief] Could not remove the unfinished meeting", err);
+  }
+  return { ok: true };
+}
+
 async function onOffscreenDone(meetingId: string, failure?: { error: string; stage: string }) {
   await recordingItem.setValue(null);
   await chrome.action.setBadgeText({ text: "" });
@@ -176,10 +199,7 @@ async function handle(msg: BackgroundMessage): Promise<Result> {
     case "retry-upload":
       return retryUpload(msg.meetingId);
     case "dismiss-upload":
-      await pendingUploadsItem.setValue(
-        (await pendingUploadsItem.getValue()).filter((p) => p.meetingId !== msg.meetingId),
-      );
-      return { ok: true };
+      return dismissUpload(msg.meetingId);
     case "connect":
       await authItem.setValue({ token: msg.token, apiUrl: msg.apiUrl, webUrl: msg.webUrl });
       return { ok: true };
