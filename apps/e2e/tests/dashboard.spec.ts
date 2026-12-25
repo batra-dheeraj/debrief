@@ -68,6 +68,64 @@ test("rewritten notes replace the old ones", async ({ page, context }) => {
   await expect(page.getByText("A new to-do")).toBeVisible({ timeout: 10_000 });
 });
 
+test("the player knows how long a recording is", async ({ page, context }) => {
+  await fakeApi(context, {
+    signedIn: true,
+    replies: {
+      [PAGE]: meeting(),
+      [`${PAGE}/transcript`]: transcript({ A: "Speaker A" }),
+      [`${PAGE}/notes`]: notes(),
+      [`${PAGE}/recording/url`]: {
+        url: "http://localhost:4173/recording.webm",
+        mimeType: "audio/webm",
+        expiresAt: "2030-01-01T00:00:00.000Z",
+      },
+    },
+  });
+  // Chrome's recorder leaves the length out of the file, just like in the extension.
+  await page.goto("/login");
+  const audio = await page.evaluate(async () => {
+    const ctx = new AudioContext();
+    const out = ctx.createMediaStreamDestination();
+    const tone = ctx.createOscillator();
+    tone.connect(out);
+    tone.start();
+    const recorder = new MediaRecorder(out.stream, {
+      mimeType: "audio/webm;codecs=opus",
+      audioBitsPerSecond: 256_000,
+    });
+    const parts: Blob[] = [];
+    recorder.ondataavailable = (e) => parts.push(e.data);
+    recorder.start(500);
+    await new Promise((r) => setTimeout(r, 2000));
+    await new Promise((r) => {
+      recorder.onstop = r;
+      recorder.stop();
+    });
+    return [...new Uint8Array(await new Blob(parts).arrayBuffer())];
+  });
+  // Answers in parts like real storage. Given the whole file at once, Chrome finds the end itself.
+  await context.route("**/recording.webm", (route) => {
+    const from = Number(/bytes=(\d+)/.exec(route.request().headers().range ?? "")?.[1] ?? 0);
+    return route.fulfill({
+      status: 206,
+      contentType: "audio/webm",
+      headers: {
+        "accept-ranges": "bytes",
+        "content-range": `bytes ${from}-${audio.length - 1}/${audio.length}`,
+      },
+      body: Buffer.from(audio).subarray(from),
+    });
+  });
+  await page.goto(`/meetings/${ID}`);
+  const player = page.locator("audio");
+  const read = (key: "duration" | "currentTime") =>
+    player.evaluate((a: HTMLAudioElement, k) => a[k], key);
+  await expect.poll(async () => Number.isFinite(await read("duration"))).toBe(true);
+  expect(await read("duration")).toBeGreaterThan(1);
+  await expect.poll(() => read("currentTime")).toBe(0);
+});
+
 test("a voice is named in one tap, and the name can be changed", async ({ page, context }) => {
   const names: Record<string, string> = { A: "Speaker A", B: "Speaker B" };
   const rename = (label: string) => (route: { request(): { postDataJSON(): unknown } }) => {
