@@ -61,6 +61,14 @@ export async function getObjectStream(key: string): Promise<ReadableStream<Uint8
   return res.Body.transformToWebStream() as ReadableStream<Uint8Array>;
 }
 
+/** The last `bytes` bytes of an object. */
+export async function getObjectEnd(key: string, size: number, bytes: number): Promise<Uint8Array> {
+  const Range = `bytes=${Math.max(0, size - bytes)}-`;
+  const res = await s3().send(new GetObjectCommand({ Bucket: env().S3_BUCKET, Key: key, Range }));
+  if (!res.Body) throw new Error(`Empty object body for ${key}`);
+  return res.Body.transformToByteArray();
+}
+
 export async function deleteObject(key: string) {
   await s3().send(new DeleteObjectCommand({ Bucket: env().S3_BUCKET, Key: key }));
 }
