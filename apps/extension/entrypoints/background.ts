@@ -167,11 +167,16 @@ async function onOffscreenDone(meetingId: string, failure?: { error: string; sta
   }
 }
 
-async function handle(msg: BackgroundMessage): Promise<Result> {
+async function handle(msg: BackgroundMessage, fromTab?: number): Promise<Result> {
   switch (msg.type) {
     case "start-recording":
       return startRecording(msg.tabId);
     case "stop-recording":
+      return stopRecording();
+    case "call-left":
+      if ((await recordingItem.getValue())?.tabId !== fromTab) {
+        return { ok: false, error: "Not recording this tab." };
+      }
       return stopRecording();
     case "retry-upload":
       return retryUpload(msg.meetingId);
@@ -205,9 +210,9 @@ async function handle(msg: BackgroundMessage): Promise<Result> {
 
 export default defineBackground(() => {
   chrome.runtime.onMessage.addListener(
-    (msg: BackgroundMessage & { target?: string }, _sender, sendResponse) => {
+    (msg: BackgroundMessage & { target?: string }, sender, sendResponse) => {
       if (msg.target === "offscreen") return false;
-      handle(msg)
+      handle(msg, sender.tab?.id)
         .then(sendResponse)
         .catch((err) => sendResponse({ ok: false, error: errorMessage(err) }));
       return true;
