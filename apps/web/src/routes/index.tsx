@@ -59,7 +59,7 @@ function Home() {
       <Film />
       <footer className="bg-night text-white/70">
         <div className="mx-auto flex max-w-page flex-wrap gap-x-7 gap-y-3 px-5 py-8 text-sm">
-          <span className="mr-auto">Debrief by Dheeraj Batra. Not affiliated with Google.</span>
+          <span className="mr-auto">Debrief is not affiliated with Google.</span>
           <Link to="/privacy" className="hover:text-white">
             Privacy
           </Link>
