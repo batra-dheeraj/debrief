@@ -18,6 +18,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { EllipsisVertical, LogOut, Moon, Settings, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
 function initials(name: string) {
@@ -90,9 +91,16 @@ export function NavUser({ user }: { user: User }) {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={async () => {
-                await authClient.signOut();
+                const signedOut = await authClient.signOut().then(
+                  (res) => !res.error,
+                  () => false,
+                );
+                if (!signedOut) {
+                  toast.error("Couldn’t log you out. You’re still signed in. Please try again.");
+                  return;
+                }
                 queryClient.clear();
-                navigate({ to: "/" });
+                navigate({ to: "/login" });
               }}
             >
               <LogOut />

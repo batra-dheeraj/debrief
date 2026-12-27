@@ -298,3 +298,39 @@ test("an ordinary API error isn't reported as a crash", async ({ page, context }
   await page.waitForTimeout(1500);
   expect(reports).toEqual([]);
 });
+
+test("logging out leads to the sign-in page, but only once it worked", async ({
+  page,
+  context,
+}) => {
+  let answer: "offline" | "error" | "ok" = "offline";
+  const api = await fakeApi(context, {
+    signedIn: true,
+    replies: {
+      "POST /api/auth/sign-out": (route) => {
+        if (answer === "offline") return route.abort().then(() => undefined);
+        if (answer === "error") {
+          return route.fulfill({ status: 500, json: {} }).then(() => undefined);
+        }
+        api.signedIn = false;
+        return { success: true };
+      },
+    },
+  });
+  await page.goto("/settings");
+  const logOut = async () => {
+    await page.getByRole("button", { name: /Maya Chen/ }).click();
+    await page.getByRole("menuitem", { name: "Log out" }).click();
+  };
+  for (const failure of ["offline", "error"] as const) {
+    answer = failure;
+    await logOut();
+    await expect(page.getByText("You’re still signed in").first()).toBeVisible();
+    await expect(page).toHaveURL("/settings");
+    await page.reload();
+  }
+  answer = "ok";
+  await logOut();
+  await expect(page).toHaveURL("/login");
+  await expect(page.locator("#email")).toBeVisible();
+});
