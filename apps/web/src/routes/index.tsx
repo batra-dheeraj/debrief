@@ -166,7 +166,7 @@ function Actions() {
       <div className="flex flex-wrap justify-center gap-3">
         {main}
         <Button asChild size="xl" variant="brand-outline">
-          <a href="#film">Watch the 19-second demo</a>
+          <a href="#film">Watch demo</a>
         </Button>
       </div>
       <p className="mt-4 text-sm text-white/85">

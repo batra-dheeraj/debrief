@@ -44,7 +44,7 @@ test.describe("on a computer", () => {
   test("plays the demo without losing the visitor's place", async ({ page, context }) => {
     await fakeApi(context);
     await page.goto("/");
-    const watch = page.getByRole("link", { name: "Watch the 19-second demo" });
+    const watch = page.getByRole("link", { name: "Watch demo" });
     await watch.waitFor();
     await page.evaluate(() => scrollTo({ top: 120, behavior: "instant" }));
     await watch.click();
