@@ -64,7 +64,7 @@ const saveKeyRoute = createRoute({
   path: "/me/assemblyai-key",
   operationId: "saveAssemblyaiKey",
   tags: ["Account"],
-  summary: "Save the user's own AssemblyAI key, used when Debrief's minutes run out",
+  summary: "Save the user's own AssemblyAI key, used when the included recording time runs out",
   security,
   request: {
     body: {

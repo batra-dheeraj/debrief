@@ -310,7 +310,7 @@ export const removeAssemblyaiKey = <ThrowOnError extends boolean = false>(option
 });
 
 /**
- * Save the user's own AssemblyAI key, used when Debrief's minutes run out
+ * Save the user's own AssemblyAI key, used when the included recording time runs out
  */
 export const saveAssemblyaiKey = <ThrowOnError extends boolean = false>(options: Options<SaveAssemblyaiKeyData, ThrowOnError>): RequestResult<SaveAssemblyaiKeyResponses, SaveAssemblyaiKeyErrors, ThrowOnError> => (options.client ?? client).put<SaveAssemblyaiKeyResponses, SaveAssemblyaiKeyErrors, ThrowOnError>({
     security: [{

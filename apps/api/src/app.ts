@@ -66,10 +66,10 @@ export function createApiRoutes() {
   return v1;
 }
 
-export function getOpenApiDocument() {
+export function getOpenApiDocument(url?: string) {
   const root = new OpenAPIHono();
   root.route("/v1", createApiRoutes());
-  return root.getOpenAPI31Document(OPENAPI_DOC);
+  return root.getOpenAPI31Document(url ? { ...OPENAPI_DOC, servers: [{ url }] } : OPENAPI_DOC);
 }
 
 export function createApp() {
@@ -99,7 +99,7 @@ export function createApp() {
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth().handler(c.req.raw));
   app.route("/webhooks", webhookRoutes);
   app.route("/v1", createApiRoutes());
-  app.get("/openapi.json", (c) => c.json(getOpenApiDocument()));
+  app.get("/openapi.json", (c) => c.json(getOpenApiDocument(e.PUBLIC_API_URL)));
   app.get("/docs", Scalar({ url: "/openapi.json", pageTitle: "Debrief API" }));
 
   if (e.WEB_DIST) {

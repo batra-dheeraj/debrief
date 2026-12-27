@@ -468,7 +468,7 @@ export const removeAssemblyaiKeyMutation = (options?: Partial<Options<RemoveAsse
 };
 
 /**
- * Save the user's own AssemblyAI key, used when Debrief's minutes run out
+ * Save the user's own AssemblyAI key, used when the included recording time runs out
  */
 export const saveAssemblyaiKeyMutation = (options?: Partial<Options<SaveAssemblyaiKeyData>>): UseMutationOptions<SaveAssemblyaiKeyResponse, SaveAssemblyaiKeyError, Options<SaveAssemblyaiKeyData>> => {
     const mutationOptions: UseMutationOptions<SaveAssemblyaiKeyResponse, SaveAssemblyaiKeyError, Options<SaveAssemblyaiKeyData>> = {
