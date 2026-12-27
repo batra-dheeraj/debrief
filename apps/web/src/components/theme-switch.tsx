@@ -1,37 +1,62 @@
-import { ToggleGroup, ToggleGroupItem } from "@debrief/ui/components/toggle-group";
-import { Monitor, Moon, Sun } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@debrief/ui/components/dropdown-menu";
+import {
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from "@debrief/ui/components/sidebar";
+import { ChevronsUpDown, Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
+const SYSTEM = { value: "system", label: "System", icon: Monitor };
 const THEMES = [
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "Same as this device", icon: Monitor },
+  SYSTEM,
 ];
 
+/** One row with the current theme. The choices open from it. */
 export function ThemeSwitch() {
+  const { isMobile } = useSidebar();
   const { theme, setTheme } = useTheme();
+  const { label, icon: Icon } = THEMES.find((t) => t.value === theme) ?? SYSTEM;
   return (
-    <ToggleGroup
-      type="single"
-      size="sm"
-      spacing={1}
-      value={theme}
-      // Pressing the current theme again would otherwise clear it.
-      onValueChange={(v) => v && setTheme(v)}
-      aria-label="Theme"
-      className="mx-2 w-auto"
-    >
-      {THEMES.map(({ value, label, icon: Icon }) => (
-        <ToggleGroupItem
-          key={value}
-          value={value}
-          aria-label={label}
-          title={label}
-          className="flex-1 rounded-full text-muted-foreground"
-        >
-          <Icon />
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton
+              aria-label={`Theme: ${label}`}
+              className="data-[state=open]:bg-sidebar-accent"
+            >
+              <Icon />
+              <span>Theme</span>
+              <span className="ml-auto text-muted-foreground">{label}</span>
+              <ChevronsUpDown className="text-muted-foreground" />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side={isMobile ? "top" : "right"}
+            align="end"
+            sideOffset={4}
+            className="min-w-40"
+          >
+            <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+              {THEMES.map((t) => (
+                <DropdownMenuRadioItem key={t.value} value={t.value}>
+                  <t.icon /> {t.label}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
   );
 }

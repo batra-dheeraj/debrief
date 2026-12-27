@@ -385,10 +385,12 @@ test("a to-do from any meeting can be ticked off on the dashboard", async ({ pag
 test("the theme can be changed from the side panel", async ({ page, context }) => {
   await fakeApi(context, { signedIn: true, meetings: 1 });
   await page.goto("/meetings");
-  await page.getByRole("radio", { name: "Dark" }).click();
+  await page.getByRole("button", { name: /^Theme/ }).click();
+  await page.getByRole("menuitemradio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  await page.getByRole("radio", { name: "Light" }).click();
+  await page.getByRole("button", { name: /^Theme/ }).click();
+  await page.getByRole("menuitemradio", { name: "Light" }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
