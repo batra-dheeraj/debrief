@@ -11,7 +11,7 @@ import { Film } from "@/components/home/film";
 import { Hero } from "@/components/home/hero";
 import { InstallGuide } from "@/components/install-guide";
 import { PhoneHandoff } from "@/components/phone-handoff";
-import { REPO_URL } from "@/lib/config";
+import { LINKEDIN_URL, REPO_URL } from "@/lib/config";
 import { detectDevice } from "@/lib/device";
 
 export const Route = createFileRoute("/")({ component: Home });
@@ -61,6 +61,9 @@ function Home() {
         <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-7 gap-y-3 px-5 py-8 text-sm">
           <span className="mr-auto">© 2026 Debrief. Made by Dheeraj Batra.</span>
           <div className="flex items-center gap-x-7">
+            <Link to="/help" className="hover:text-white">
+              Help
+            </Link>
             <Link to="/privacy" className="hover:text-white">
               Privacy
             </Link>
@@ -77,7 +80,7 @@ function Home() {
               <GitHubMark />
             </a>
             <a
-              href="https://www.linkedin.com/in/batradheeraj20/"
+              href={LINKEDIN_URL}
               target="_blank"
               rel="noreferrer"
               aria-label="Dheeraj Batra on LinkedIn"

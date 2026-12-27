@@ -6,7 +6,7 @@ import {
   SidebarMenuItem,
 } from "@debrief/ui/components/sidebar";
 import { Link } from "@tanstack/react-router";
-import { AudioLines, Puzzle, Settings } from "lucide-react";
+import { AudioLines, CircleHelp, Puzzle, Settings } from "lucide-react";
 
 const items = [
   { title: "Meetings", to: "/meetings", icon: AudioLines },
@@ -33,6 +33,14 @@ export function NavMain() {
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Help">
+              <Link to="/help" target="_blank">
+                <CircleHelp />
+                <span>Help</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>

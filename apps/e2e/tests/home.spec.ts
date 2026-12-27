@@ -110,3 +110,14 @@ test.describe("on a phone", () => {
     await expectNoSidewaysScroll(page);
   });
 });
+
+test("help opens without an account, from the home page", async ({ page, context }) => {
+  await fakeApi(context);
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Help" }).click();
+  await expect(page).toHaveURL("/help");
+  await expect(page.getByRole("heading", { name: "Record your first meeting" })).toBeVisible();
+  await page.getByRole("link", { name: "When something goes wrong" }).click();
+  await expect(page.getByText("The upload failed.")).toBeInViewport();
+  await expectNoSidewaysScroll(page);
+});

@@ -3,7 +3,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { OwnKeyCard } from "@/components/own-key-card";
 import { Page, PageTitle } from "@/components/page";
 import { SettingsSection } from "@/components/settings-section";
-import { API_URL } from "@/lib/config";
 
 export const Route = createFileRoute("/_app/settings")({
   component: Settings,
@@ -25,13 +24,6 @@ function Settings() {
         >
           <Button asChild variant="outline">
             <Link to="/extension/connect">Connect extension</Link>
-          </Button>
-        </SettingsSection>
-        <SettingsSection title="For developers" description="Build on Debrief with its API.">
-          <Button asChild variant="outline">
-            <a href={`${API_URL}/docs`} target="_blank" rel="noreferrer">
-              Open API reference
-            </a>
           </Button>
         </SettingsSection>
       </div>
