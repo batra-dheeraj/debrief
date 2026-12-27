@@ -31,7 +31,7 @@ export function TranscriptView({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="divide-y rounded-lg border">
+      <div className="-mx-3">
         {transcript.utterances.map((u) => {
           const info = speakerInfo.get(u.speakerLabel);
           const active = currentMs >= u.startMs && currentMs < u.endMs;
@@ -41,11 +41,11 @@ export function TranscriptView({
               key={u.id}
               onClick={() => onSeek(u.startMs)}
               className={cn(
-                "flex w-full gap-4 px-4 py-3 text-left transition-colors hover:bg-muted/50",
+                "flex w-full gap-4 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-muted",
                 active && "bg-muted",
               )}
             >
-              <span className="w-12 shrink-0 pt-0.5 font-mono text-xs tabular-nums text-muted-foreground">
+              <span className="w-12 shrink-0 text-sm tabular-nums text-muted-foreground">
                 {formatTimestamp(u.startMs)}
               </span>
               <span className="min-w-0">

@@ -6,19 +6,13 @@ import {
   saveAssemblyaiKeyMutation,
 } from "@debrief/api-client";
 import { Button } from "@debrief/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@debrief/ui/components/card";
 import { Field, FieldError, FieldLabel } from "@debrief/ui/components/field";
 import { Input } from "@debrief/ui/components/input";
 import { Skeleton } from "@debrief/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { SettingsSection } from "./settings-section";
 
 /** Where links to this card point, as in /settings#assemblyai-key. */
 export const OWN_KEY_HASH = "assemblyai-key";
@@ -65,15 +59,12 @@ export function OwnKeyCard() {
   });
 
   return (
-    <Card id={OWN_KEY_HASH}>
-      <CardHeader>
-        <CardTitle>Your AssemblyAI key</CardTitle>
-        <CardDescription>
-          AssemblyAI turns your recordings into text. Add your own key to keep recording when your
-          Debrief minutes run out.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <SettingsSection
+      id={OWN_KEY_HASH}
+      title="Your AssemblyAI key"
+      description="AssemblyAI turns your recordings into text. Add your own key to keep recording when your Debrief minutes run out."
+    >
+      <div className="space-y-4">
         {stats.isPending ? (
           <Skeleton className="h-24 w-full" />
         ) : stats.isError ? (
@@ -127,7 +118,7 @@ export function OwnKeyCard() {
           We store your key encrypted and use it only for your meetings. Recordings made with it go
           to your own AssemblyAI account, which may charge you and follows your data settings there.
         </p>
-      </CardContent>
-    </Card>
+      </div>
+    </SettingsSection>
   );
 }

@@ -14,6 +14,7 @@ import { API_URL } from "@/lib/config";
 import { copyLink, detectDevice } from "@/lib/device";
 import { detectExtension, sendTokenToExtension } from "@/lib/extension-bridge";
 import { InstallGuide } from "./install-guide";
+import { PageTitle } from "./page";
 import { PhoneHandoff } from "./phone-handoff";
 
 const app = getRouteApi("/_app");
@@ -52,9 +53,9 @@ export function SetupSteps({ title }: { title: string }) {
 
   if (device === "phone") {
     return (
-      <div className="w-full max-w-2xl space-y-6 px-4 py-8">
+      <div className="space-y-6">
         <div className="space-y-2">
-          <h2 className="text-3xl font-semibold tracking-tight text-balance">{title}</h2>
+          <PageTitle>{title}</PageTitle>
           <p className="text-muted-foreground">
             Your account is ready.
             {minutes ? ` It comes with ${minutes} minutes of recording, free.` : ""}
@@ -73,9 +74,9 @@ export function SetupSteps({ title }: { title: string }) {
   }
 
   return (
-    <div className="w-full max-w-2xl space-y-8 px-4 py-8 lg:px-6">
+    <div className="space-y-8">
       <div className="space-y-2">
-        <h2 className="text-3xl font-semibold tracking-tight text-balance">{title}</h2>
+        <PageTitle>{title}</PageTitle>
         <p className="text-muted-foreground">
           Three steps to your first meeting notes.
           {minutes ? ` You have ${minutes} minutes of recording, free.` : ""}
@@ -213,7 +214,7 @@ function Step({
         >
           {done ? <Check className="size-4" aria-label="Done" /> : n}
         </span>
-        <h3 className={`font-medium ${done || open ? "" : "text-muted-foreground"}`}>{title}</h3>
+        <h2 className={`font-medium ${done || open ? "" : "text-muted-foreground"}`}>{title}</h2>
         {action ? <div className="ml-auto">{action}</div> : null}
       </div>
       {open ? <div className="mt-4 space-y-4 text-sm">{children}</div> : null}

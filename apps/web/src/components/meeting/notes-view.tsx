@@ -5,34 +5,29 @@ import {
   type NotesResponse,
   updateActionItemMutation,
 } from "@debrief/api-client";
-import { Badge } from "@debrief/ui/components/badge";
 import { Button } from "@debrief/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@debrief/ui/components/card";
 import { Checkbox } from "@debrief/ui/components/checkbox";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CircleHelp, Gavel, Lightbulb, ListChecks, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatTimestamp } from "@/lib/format";
 
-function Section({
-  icon,
-  title,
-  children,
-}: {
-  icon: ReactNode;
-  title: string;
-  children: ReactNode;
-}) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card className="gap-3">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          {icon}
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <section>
+      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function List({ items }: { items: string[] }) {
+  return (
+    <ul className="list-disc space-y-2 pl-5 leading-relaxed marker:text-muted-foreground">
+      {items.map((x) => (
+        <li key={x}>{x}</li>
+      ))}
+    </ul>
   );
 }
 
@@ -84,143 +79,114 @@ export function NotesView({
   });
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      <div className="flex flex-col gap-4 lg:col-span-2">
-        <Card className="gap-3">
-          <CardHeader>
-            <CardTitle className="text-base">Summary</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="font-medium">{notes.tldr}</p>
-            {notes.summary.split(/\n{2,}/).map((p) => (
-              <p key={p.slice(0, 40)} className="text-muted-foreground leading-relaxed">
-                {p}
-              </p>
+    <div className="space-y-10">
+      <div className="space-y-3">
+        <p className="text-lg leading-relaxed font-medium text-pretty">{notes.tldr}</p>
+        {notes.summary.split(/\n{2,}/).map((p) => (
+          <p key={p.slice(0, 40)} className="leading-relaxed text-pretty text-muted-foreground">
+            {p}
+          </p>
+        ))}
+      </div>
+
+      {nothingAgreed ? (
+        <div className="space-y-3 rounded-2xl bg-muted p-5 text-sm text-muted-foreground">
+          <h2 className="font-medium text-foreground">No decisions or to-dos found</h2>
+          <p>
+            Debrief lists these when someone says them out loud, like “Let’s launch on Monday” or
+            “I’ll send it by Friday”. If you did agree something, check it’s in the transcript, then
+            try again.
+          </p>
+          <Button variant="outline" size="sm" disabled={regenerating} onClick={onRegenerate}>
+            <RefreshCw /> {regenerating ? "Starting…" : "Write the notes again"}
+          </Button>
+        </div>
+      ) : null}
+
+      {notes.actionItems.length > 0 ? (
+        <Section title="To do">
+          <ul className="-mx-3">
+            {notes.actionItems.map((a) => (
+              <li key={a.id}>
+                <label
+                  htmlFor={a.id}
+                  className="flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-muted"
+                >
+                  <Checkbox
+                    id={a.id}
+                    checked={a.done}
+                    className="mt-1"
+                    onCheckedChange={(v) =>
+                      toggle.mutate({
+                        path: { id: meetingId, itemId: a.id },
+                        body: { done: v === true },
+                      })
+                    }
+                  />
+                  <span className="min-w-0">
+                    <span className={a.done ? "text-muted-foreground line-through" : ""}>
+                      {a.text}
+                    </span>
+                    {a.owner || a.due ? (
+                      <span className="block text-sm text-muted-foreground">
+                        {[a.owner, a.due ? `Due ${a.due}` : null].filter(Boolean).join(" · ")}
+                      </span>
+                    ) : null}
+                  </span>
+                </label>
+              </li>
             ))}
-          </CardContent>
-        </Card>
+          </ul>
+        </Section>
+      ) : null}
 
-        {notes.topics.length > 0 ? (
-          <Section icon={null} title="Topics">
-            <ol className="space-y-4">
-              {notes.topics.map((t) => (
-                <li key={`${t.startMs}-${t.title}`} className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={() => onSeek(t.startMs)}
-                    className="h-fit shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs tabular-nums hover:bg-accent"
-                  >
+      {notes.decisions.length > 0 ? (
+        <Section title="Decided">
+          <List
+            items={notes.decisions.map((d) => (d.speaker ? `${d.text} (${d.speaker})` : d.text))}
+          />
+        </Section>
+      ) : null}
+
+      {notes.keyPoints.length > 0 ? (
+        <Section title="Key points">
+          <List items={notes.keyPoints} />
+        </Section>
+      ) : null}
+
+      {notes.openQuestions.length > 0 ? (
+        <Section title="Still open">
+          <List items={notes.openQuestions} />
+        </Section>
+      ) : null}
+
+      {notes.topics.length > 0 ? (
+        <Section title="Topics">
+          <ul className="-mx-3">
+            {notes.topics.map((t) => (
+              <li key={`${t.startMs}-${t.title}`}>
+                <button
+                  type="button"
+                  onClick={() => onSeek(t.startMs)}
+                  className="flex w-full gap-4 rounded-xl px-3 py-2 text-left transition-colors hover:bg-muted"
+                >
+                  <span className="w-12 shrink-0 text-sm leading-6 text-muted-foreground tabular-nums">
                     {formatTimestamp(t.startMs)}
-                  </button>
-                  <div>
-                    <div className="font-medium">{t.title}</div>
-                    <p className="text-sm text-muted-foreground">{t.summary}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </Section>
-        ) : null}
+                  </span>
+                  <span>
+                    <span className="block font-medium">{t.title}</span>
+                    <span className="block text-sm text-muted-foreground">{t.summary}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
 
-        {notes.keyPoints.length > 0 ? (
-          <Section icon={<Lightbulb className="size-4" />} title="Key points">
-            <ul className="list-disc space-y-1.5 pl-5">
-              {notes.keyPoints.map((k) => (
-                <li key={k}>{k}</li>
-              ))}
-            </ul>
-          </Section>
-        ) : null}
-      </div>
-
-      <div className="flex flex-col gap-4">
-        {nothingAgreed ? (
-          <Card className="gap-3">
-            <CardHeader>
-              <CardTitle className="text-base">No decisions or to-dos found</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm text-muted-foreground">
-              <p>
-                Debrief lists these when someone says them out loud, like “Let’s launch on Monday”
-                or “I’ll send it by Friday”.
-              </p>
-              <p>If you did agree something, check it’s in the transcript, then try again.</p>
-              <Button variant="outline" size="sm" disabled={regenerating} onClick={onRegenerate}>
-                <RefreshCw /> {regenerating ? "Starting…" : "Write the notes again"}
-              </Button>
-            </CardContent>
-          </Card>
-        ) : null}
-        {nothingAgreed ? null : (
-          <>
-            <Section icon={<ListChecks className="size-4" />} title="Action items">
-              {notes.actionItems.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No action items were mentioned.</p>
-              ) : (
-                <ul className="space-y-3">
-                  {notes.actionItems.map((a) => (
-                    <li key={a.id} className="flex items-start gap-2">
-                      <Checkbox
-                        id={a.id}
-                        checked={a.done}
-                        className="mt-0.5"
-                        onCheckedChange={(v) =>
-                          toggle.mutate({
-                            path: { id: meetingId, itemId: a.id },
-                            body: { done: v === true },
-                          })
-                        }
-                      />
-                      <label htmlFor={a.id} className="grid gap-1 text-sm">
-                        <span className={a.done ? "text-muted-foreground line-through" : ""}>
-                          {a.text}
-                        </span>
-                        {a.owner || a.due ? (
-                          <span className="flex flex-wrap gap-1">
-                            {a.owner ? <Badge variant="secondary">{a.owner}</Badge> : null}
-                            {a.due ? <Badge variant="outline">Due {a.due}</Badge> : null}
-                          </span>
-                        ) : null}
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Section>
-
-            <Section icon={<Gavel className="size-4" />} title="Decisions">
-              {notes.decisions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No decisions were recorded.</p>
-              ) : (
-                <ul className="space-y-2 text-sm">
-                  {notes.decisions.map((d) => (
-                    <li key={d.text}>
-                      {d.text}
-                      {d.speaker ? (
-                        <span className="text-muted-foreground"> ({d.speaker})</span>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Section>
-          </>
-        )}
-
-        {notes.openQuestions.length > 0 ? (
-          <Section icon={<CircleHelp className="size-4" />} title="Open questions">
-            <ul className="list-disc space-y-1.5 pl-5 text-sm">
-              {notes.openQuestions.map((q) => (
-                <li key={q}>{q}</li>
-              ))}
-            </ul>
-          </Section>
-        ) : null}
-        <p className="px-1 text-xs text-muted-foreground">
-          Generated by {data.model}
-          {data.model.startsWith("claude") ? "" : " via AssemblyAI LLM Gateway"}
-        </p>
-      </div>
+      <p className="text-xs text-muted-foreground">
+        Written by AI ({data.model}), so check anything important.
+      </p>
     </div>
   );
 }

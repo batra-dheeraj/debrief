@@ -6,10 +6,10 @@ import {
   SidebarMenuItem,
 } from "@debrief/ui/components/sidebar";
 import { Link } from "@tanstack/react-router";
-import { LayoutDashboard, Puzzle, Settings } from "lucide-react";
+import { AudioLines, Puzzle, Settings } from "lucide-react";
 
 const items = [
-  { title: "Meetings", to: "/meetings", icon: LayoutDashboard },
+  { title: "Meetings", to: "/meetings", icon: AudioLines },
   { title: "Chrome extension", to: "/extension/connect", icon: Puzzle },
   { title: "Settings", to: "/settings", icon: Settings },
 ] as const;

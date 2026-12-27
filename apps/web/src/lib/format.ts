@@ -43,3 +43,40 @@ export const STATUS_LABEL: Record<MeetingStatus, string> = {
   ready: "Ready",
   failed: "Failed",
 };
+
+const DAY = 86_400_000;
+const daysAgo = (iso: string, now: Date) => {
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.round((day(now) - day(new Date(iso))) / DAY);
+};
+
+/** The time for today and yesterday, the date for anything older. */
+export function formatWhen(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  if (daysAgo(iso, now) <= 1) {
+    return new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(date);
+  }
+  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).format(date);
+}
+
+/** Splits meetings under headings: Today, Yesterday, Last 7 days, then by month. */
+export function groupByDay<T extends { startedAt: string }>(items: T[], now = new Date()) {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const ago = daysAgo(item.startedAt, now);
+    const label =
+      ago <= 0
+        ? "Today"
+        : ago === 1
+          ? "Yesterday"
+          : ago <= 7
+            ? "Last 7 days"
+            : new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(
+                new Date(item.startedAt),
+              );
+    const group = groups.get(label);
+    if (group) group.push(item);
+    else groups.set(label, [item]);
+  }
+  return [...groups].map(([label, items]) => ({ label, items }));
+}

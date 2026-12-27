@@ -10,7 +10,6 @@ import {
   AlertDialogTitle,
 } from "@debrief/ui/components/alert-dialog";
 import { Button } from "@debrief/ui/components/button";
-import { Card, CardContent } from "@debrief/ui/components/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,13 +33,13 @@ import {
 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
+import { LoadError } from "@/components/load-error";
 import { NotesView } from "@/components/meeting/notes-view";
 import { SpeakerNames } from "@/components/meeting/speaker-names";
 import { TranscriptView } from "@/components/meeting/transcript-view";
 import { useMeeting } from "@/components/meeting/use-meeting";
 import { OWN_KEY_HASH } from "@/components/own-key-card";
-import { SiteHeader } from "@/components/site-header";
-import { StatusBadge } from "@/components/status-badge";
+import { Page } from "@/components/page";
 import { formatDate, formatDuration, isProcessing, STATUS_LABEL } from "@/lib/format";
 import { suggestedNames } from "@/lib/names";
 
@@ -49,30 +48,20 @@ export const Route = createFileRoute("/_app/meetings/$meetingId")({
     context.queryClient.ensureQueryData(getMeetingOptions({ path: { id: params.meetingId } })),
   component: MeetingPage,
   errorComponent: ({ error }) => (
-    <div className="p-6">
-      <p className="text-destructive">{errorMessage(error)}</p>
-      <Link to="/meetings" className="text-sm underline">
-        Back to meetings
-      </Link>
-    </div>
+    <Page nav={<BackLink />}>
+      <p>{errorMessage(error)}</p>
+    </Page>
   ),
 });
 
-function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
+function BackLink() {
   return (
-    <Card role="alert">
-      <CardContent className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="font-medium">The {what} didn’t load</p>
-          <p className="text-sm text-muted-foreground">
-            Nothing is lost. Check your connection and try again.
-          </p>
-        </div>
-        <Button onClick={onRetry}>
-          <RotateCcw /> Try again
-        </Button>
-      </CardContent>
-    </Card>
+    <Link
+      to="/meetings"
+      className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+    >
+      <ArrowLeft className="size-4" /> Meetings
+    </Link>
   );
 }
 
@@ -112,70 +101,61 @@ function MeetingPage() {
 
   if (!m) {
     return (
-      <div className="space-y-4 p-6">
-        <Skeleton className="h-8 w-1/3" />
+      <Page nav={<BackLink />}>
+        <Skeleton className="mb-6 h-8 w-1/3" />
         <Skeleton className="h-64 w-full" />
-      </div>
+      </Page>
     );
   }
 
   return (
-    <>
-      <SiteHeader
-        title={
-          <Link
-            to="/meetings"
-            className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="size-4" /> Meetings
-          </Link>
-        }
-        actions={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Meeting actions">
-                <EllipsisVertical />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                disabled={m.status !== "ready"}
-                onSelect={async () => {
-                  await navigator.clipboard.writeText(await getMarkdown());
-                  toast.success("Copied as Markdown");
-                }}
-              >
-                <Copy /> Copy as Markdown
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={m.status !== "ready"}
-                onSelect={async () => {
-                  const blob = new Blob([await getMarkdown()], { type: "text/markdown" });
-                  const a = document.createElement("a");
-                  a.href = URL.createObjectURL(blob);
-                  a.download = `${m.title.replace(/[^\w\- ]+/g, "").trim() || "meeting"}.md`;
-                  a.click();
-                  URL.revokeObjectURL(a.href);
-                }}
-              >
-                <Download /> Export .md
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={m.status !== "ready" && m.status !== "failed"}
-                onSelect={() => regenerate.mutate(path)}
-              >
-                <RefreshCw /> Regenerate notes
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
-                <Trash2 /> Delete meeting
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        }
-      />
-
-      <div className="flex flex-col gap-6 p-4 lg:p-6">
+    <Page
+      nav={<BackLink />}
+      actions={
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="Meeting actions">
+              <EllipsisVertical />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem
+              disabled={m.status !== "ready"}
+              onSelect={async () => {
+                await navigator.clipboard.writeText(await getMarkdown());
+                toast.success("Copied as Markdown");
+              }}
+            >
+              <Copy /> Copy as Markdown
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={m.status !== "ready"}
+              onSelect={async () => {
+                const blob = new Blob([await getMarkdown()], { type: "text/markdown" });
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(blob);
+                a.download = `${m.title.replace(/[^\w\- ]+/g, "").trim() || "meeting"}.md`;
+                a.click();
+                URL.revokeObjectURL(a.href);
+              }}
+            >
+              <Download /> Export .md
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={m.status !== "ready" && m.status !== "failed"}
+              onSelect={() => regenerate.mutate(path)}
+            >
+              <RefreshCw /> Regenerate notes
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
+              <Trash2 /> Delete meeting
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      }
+    >
+      <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           {editingTitle ? (
             <form
@@ -199,33 +179,28 @@ function MeetingPage() {
               </Button>
             </form>
           ) : (
-            <button
-              type="button"
-              className="text-left text-2xl font-semibold tracking-tight hover:underline decoration-dashed underline-offset-4"
-              onClick={() => setEditingTitle(true)}
-              title="Rename"
-            >
-              {m.title}
-            </button>
+            <h1 className="text-2xl font-semibold tracking-tight text-balance">
+              <button
+                type="button"
+                className="text-left decoration-dashed underline-offset-4 hover:underline"
+                onClick={() => setEditingTitle(true)}
+                title="Rename"
+              >
+                {m.title}
+              </button>
+            </h1>
           )}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <StatusBadge status={m.status} />
-            <span>{formatDate(m.startedAt)}</span>
-            <span>·</span>
-            <span>{formatDuration(m.durationMs)}</span>
-            {m.meetCode ? (
-              <>
-                <span>·</span>
-                <span className="font-mono">{m.meetCode}</span>
-              </>
-            ) : null}
-            {m.speakerCount ? (
-              <>
-                <span>·</span>
-                <span>{m.speakerCount} speakers</span>
-              </>
-            ) : null}
-          </div>
+          <p className="text-sm text-muted-foreground">
+            {[
+              formatDate(m.startedAt),
+              m.durationMs ? formatDuration(m.durationMs) : null,
+              m.speakerCount
+                ? `${m.speakerCount} ${m.speakerCount === 1 ? "speaker" : "speakers"}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
         </div>
 
         {audio.data ? (
@@ -235,7 +210,7 @@ function MeetingPage() {
             controls
             preload="metadata"
             src={audio.data.url}
-            className="w-full"
+            className="h-10 w-full"
             // Chrome's recorder leaves the length out of the file. Jumping past the end makes the
             // player work it out; then it goes back to the start.
             onLoadedMetadata={(e) => {
@@ -255,41 +230,37 @@ function MeetingPage() {
         ) : null}
 
         {m.status === "failed" ? (
-          <Card className="border-destructive/50">
-            <CardContent className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <p className="font-medium text-destructive">Processing failed</p>
-                <p className="text-sm text-muted-foreground">{m.error ?? "Unknown error"}</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {/* The API says so in the message when a key would help. */}
-                {m.error?.includes("own AssemblyAI key") ? (
-                  <Button asChild variant="outline">
-                    <Link to="/settings" hash={OWN_KEY_HASH}>
-                      Open key settings
-                    </Link>
-                  </Button>
-                ) : null}
-                <Button onClick={() => retry.mutate(path)} disabled={retry.isPending}>
-                  <RotateCcw /> Retry
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-muted p-5">
+            <div className="min-w-0 flex-1 basis-64">
+              <p className="font-medium">We couldn’t finish this one</p>
+              <p className="text-sm text-muted-foreground">{m.error ?? "Unknown error"}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {/* The API says so in the message when a key would help. */}
+              {m.error?.includes("own AssemblyAI key") ? (
+                <Button asChild variant="outline">
+                  <Link to="/settings" hash={OWN_KEY_HASH}>
+                    Open key settings
+                  </Link>
                 </Button>
-              </div>
-            </CardContent>
-          </Card>
+              ) : null}
+              <Button onClick={() => retry.mutate(path)} disabled={retry.isPending}>
+                <RotateCcw /> Retry
+              </Button>
+            </div>
+          </div>
         ) : isProcessing(m.status) && m.status !== "structuring" ? (
-          <Card>
-            <CardContent className="flex items-center gap-3 text-muted-foreground">
-              <Loader2 className="size-5 animate-spin" />
-              <div>
-                <p className="font-medium text-foreground">{STATUS_LABEL[m.status]}…</p>
-                <p className="text-sm">
-                  {m.status === "recording"
-                    ? "This meeting is still being recorded by the extension."
-                    : "AssemblyAI is transcribing the recording. This usually takes under a minute per 10 minutes of audio."}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="flex items-center gap-4 rounded-2xl bg-muted p-5 text-muted-foreground">
+            <Loader2 className="size-5 shrink-0 motion-safe:animate-spin" />
+            <div>
+              <p className="font-medium text-foreground">{STATUS_LABEL[m.status]}…</p>
+              <p className="text-sm">
+                {m.status === "recording"
+                  ? "This meeting is still being recorded by the extension."
+                  : "AssemblyAI is transcribing the recording. This usually takes under a minute per 10 minutes of audio."}
+              </p>
+            </div>
+          </div>
         ) : null}
 
         {/* Not while the notes are being written, because they'd be saved with the old name. */}
@@ -303,14 +274,14 @@ function MeetingPage() {
 
         {hasTranscript ? (
           <Tabs defaultValue="notes">
-            <TabsList>
+            <TabsList variant="line" className="-ml-2">
               <TabsTrigger value="notes">Notes</TabsTrigger>
               <TabsTrigger value="transcript">Transcript</TabsTrigger>
             </TabsList>
-            <TabsContent value="notes" className="mt-4">
+            <TabsContent value="notes" className="mt-6">
               {m.status === "structuring" ? (
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin" /> Writing structured notes…
+                  <Loader2 className="size-4 motion-safe:animate-spin" /> Writing your notes…
                 </div>
               ) : notes.data ? (
                 <NotesView
@@ -326,7 +297,7 @@ function MeetingPage() {
                 <Skeleton className="h-64 w-full" />
               )}
             </TabsContent>
-            <TabsContent value="transcript" className="mt-4">
+            <TabsContent value="transcript" className="mt-6">
               {transcript.data ? (
                 <TranscriptView transcript={transcript.data} currentMs={currentMs} onSeek={seek} />
               ) : transcript.isError ? (
@@ -360,6 +331,6 @@ function MeetingPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </Page>
   );
 }

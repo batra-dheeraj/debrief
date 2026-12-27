@@ -1,10 +1,10 @@
 import { getStatsOptions } from "@debrief/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { MeetingsTable } from "@/components/meetings-table";
-import { SectionCards } from "@/components/section-cards";
+import { MeetingsList } from "@/components/meetings-list";
+import { Page, PageTitle } from "@/components/page";
 import { SetupSteps } from "@/components/setup-steps";
-import { SiteHeader } from "@/components/site-header";
+import { StatsLine } from "@/components/stats-line";
 
 export const Route = createFileRoute("/_app/meetings/")({
   component: Dashboard,
@@ -12,25 +12,26 @@ export const Route = createFileRoute("/_app/meetings/")({
 
 function Dashboard() {
   const { me } = Route.useRouteContext();
-  const stats = useQuery(getStatsOptions());
-  // An empty dashboard helps nobody, so new users get the setup steps until their first meeting.
-  const isNew = stats.data?.totalMeetings === 0;
+  const stats = useQuery({
+    ...getStatsOptions(),
+    refetchInterval: (q) => ((q.state.data?.processing ?? 0) > 0 ? 5000 : false),
+  });
 
-  return (
-    <>
-      <SiteHeader title={isNew ? "Get started" : "Meetings"} />
-      {isNew ? (
+  // An empty dashboard helps nobody, so new users get the setup steps until their first meeting.
+  if (stats.data?.totalMeetings === 0) {
+    return (
+      <Page>
         <SetupSteps title={`Welcome, ${me.name.split(" ")[0]}`} />
-      ) : (
-        <div className="flex flex-1 flex-col">
-          <div className="@container/main flex flex-1 flex-col gap-2">
-            <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-              <SectionCards />
-              <MeetingsTable />
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+      </Page>
+    );
+  }
+  return (
+    <Page>
+      <div className="mb-6 space-y-1">
+        <PageTitle>Meetings</PageTitle>
+        <div className="min-h-5">{stats.data ? <StatsLine stats={stats.data} /> : null}</div>
+      </div>
+      <MeetingsList />
+    </Page>
   );
 }

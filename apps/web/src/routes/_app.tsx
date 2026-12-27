@@ -4,7 +4,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 
-/** Authenticated layout: sidebar-07 + dashboard-01 inset shell. */
+/** Signed-in layout: the sidebar, and the page beside it. */
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ context, location }) => {
     try {
@@ -25,8 +25,7 @@ function AppLayout() {
     <SidebarProvider
       style={
         {
-          "--sidebar-width": "calc(var(--spacing) * 64)",
-          "--header-height": "calc(var(--spacing) * 12)",
+          "--sidebar-width": "calc(var(--spacing) * 60)",
         } as CSSProperties
       }
     >

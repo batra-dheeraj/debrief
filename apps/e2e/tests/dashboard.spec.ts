@@ -334,3 +334,24 @@ test("logging out leads to the sign-in page, but only once it worked", async ({
   await expect(page).toHaveURL("/login");
   await expect(page.locator("#email")).toBeVisible();
 });
+
+test("a list that fails to load doesn't look empty", async ({ page, context }) => {
+  let down = true;
+  await fakeApi(context, {
+    signedIn: true,
+    meetings: 1,
+    replies: {
+      "/v1/meetings": (route) =>
+        down
+          ? route.fulfill({ status: 502, json: { error: "Bad gateway" } }).then(() => undefined)
+          : { items: [meeting()], nextCursor: null },
+    },
+  });
+  await page.goto("/meetings");
+  const again = page.getByRole("button", { name: "Try again" });
+  await expect(again).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("No meetings yet")).toBeHidden();
+  down = false;
+  await again.click();
+  await expect(page.getByRole("link", { name: "Website launch planning" })).toBeVisible();
+});
