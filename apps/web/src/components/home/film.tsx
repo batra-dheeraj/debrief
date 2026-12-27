@@ -28,7 +28,7 @@ export function Film() {
       >
         <DialogTitle className="sr-only">Debrief in 19 seconds</DialogTitle>
         <DialogDescription className="sr-only">
-          A short film with captions and on-screen text.
+          A short video with captions and on-screen text.
         </DialogDescription>
         <Player />
       </DialogContent>
@@ -56,7 +56,7 @@ function Player() {
         className="aspect-video w-full"
         src="/debrief-explainer.mp4"
         poster="/explainer-poster.jpg"
-        aria-label="Debrief film with on-screen text"
+        aria-label="Debrief demo with on-screen text"
         autoPlay
         controls
         playsInline
@@ -83,7 +83,7 @@ function Player() {
           ))}
         </fieldset>
         <DialogClose
-          aria-label="Close the film"
+          aria-label="Close the demo"
           className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-on-brand/10"
         >
           <X className="size-5" />

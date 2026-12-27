@@ -111,7 +111,7 @@ function Nav() {
           How it works
         </a>
         <a href="#film" className="hidden hover:underline md:inline">
-          Film
+          Demo
         </a>
         <a href="#questions" className="hidden hover:underline md:inline">
           Questions
@@ -166,7 +166,7 @@ function Actions() {
       <div className="flex flex-wrap justify-center gap-3">
         {main}
         <Button asChild size="xl" variant="brand-outline">
-          <a href="#film">Watch the film</a>
+          <a href="#film">Watch the 19-second demo</a>
         </Button>
       </div>
       <p className="mt-4 text-sm text-white/85">

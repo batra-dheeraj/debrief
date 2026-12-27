@@ -41,10 +41,10 @@ test.describe("on a computer", () => {
     );
   });
 
-  test("plays the film without losing the visitor's place", async ({ page, context }) => {
+  test("plays the demo without losing the visitor's place", async ({ page, context }) => {
     await fakeApi(context);
     await page.goto("/");
-    const watch = page.getByRole("link", { name: "Watch the film" });
+    const watch = page.getByRole("link", { name: "Watch the 19-second demo" });
     await watch.waitFor();
     await page.evaluate(() => scrollTo({ top: 120, behavior: "instant" }));
     await watch.click();
@@ -54,7 +54,7 @@ test.describe("on a computer", () => {
       .toBeGreaterThan(0);
     await page.getByRole("button", { name: "1.5 times speed" }).click();
     expect(await video.evaluate((v: HTMLVideoElement) => v.playbackRate)).toBe(1.5);
-    await page.getByRole("button", { name: "Close the film" }).click();
+    await page.getByRole("button", { name: "Close the demo" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(120);
   });
