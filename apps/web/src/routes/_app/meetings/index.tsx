@@ -2,9 +2,10 @@ import { getStatsOptions } from "@debrief/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { MeetingsList } from "@/components/meetings-list";
+import { OpenTodos } from "@/components/open-todos";
+import { OutOfTime } from "@/components/out-of-time";
 import { Page, PageTitle } from "@/components/page";
 import { SetupSteps } from "@/components/setup-steps";
-import { StatsLine } from "@/components/stats-line";
 
 export const Route = createFileRoute("/_app/meetings/")({
   component: Dashboard,
@@ -20,18 +21,23 @@ function Dashboard() {
   // An empty dashboard helps nobody, so new users get the setup steps until their first meeting.
   if (stats.data?.totalMeetings === 0) {
     return (
-      <Page>
+      <Page narrow>
         <SetupSteps title={`Welcome, ${me.name.split(" ")[0]}`} />
       </Page>
     );
   }
   return (
     <Page>
-      <div className="mb-6 space-y-1">
-        <PageTitle>Meetings</PageTitle>
-        <div className="min-h-5">{stats.data ? <StatsLine stats={stats.data} /> : null}</div>
+      <PageTitle>Meetings</PageTitle>
+      <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="min-w-0 space-y-6">
+          {stats.data ? <OutOfTime stats={stats.data} /> : null}
+          <MeetingsList />
+        </div>
+        <aside className="min-w-0 lg:sticky lg:top-6">
+          <OpenTodos />
+        </aside>
       </div>
-      <MeetingsList />
     </Page>
   );
 }

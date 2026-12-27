@@ -355,3 +355,40 @@ test("a list that fails to load doesn't look empty", async ({ page, context }) =
   await again.click();
   await expect(page.getByRole("link", { name: "Website launch planning" })).toBeVisible();
 });
+
+test("a to-do from any meeting can be ticked off on the dashboard", async ({ page, context }) => {
+  let fail = true;
+  await fakeApi(context, {
+    signedIn: true,
+    meetings: 1,
+    replies: {
+      "/v1/meetings": { items: [meeting()], nextCursor: null },
+      "/v1/action-items": {
+        items: [{ ...task("Send the email", "Leo"), meetingId: ID, meetingTitle: "Launch" }],
+      },
+      [`PATCH ${PAGE}/action-items/Send%20the%20email`]: (route) =>
+        fail
+          ? route.fulfill({ status: 500, json: { error: "Not saved" } }).then(() => undefined)
+          : { ...task("Send the email", "Leo"), done: true },
+    },
+  });
+  await page.goto("/meetings");
+  const box = page.getByRole("checkbox", { name: "Send the email" });
+  await box.click();
+  await expect(page.getByText("Not saved")).toBeVisible();
+  await expect(box).not.toBeChecked();
+  fail = false;
+  await box.click();
+  await expect(box).toBeChecked();
+});
+
+test("the theme can be changed from the side panel", async ({ page, context }) => {
+  await fakeApi(context, { signedIn: true, meetings: 1 });
+  await page.goto("/meetings");
+  await page.getByRole("radio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.getByRole("radio", { name: "Light" }).click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+});

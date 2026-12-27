@@ -1,6 +1,5 @@
 import { Button } from "@debrief/ui/components/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useTheme } from "next-themes";
 import { OwnKeyCard } from "@/components/own-key-card";
 import { Page, PageTitle } from "@/components/page";
 import { SettingsSection } from "@/components/settings-section";
@@ -12,7 +11,6 @@ export const Route = createFileRoute("/_app/settings")({
 
 function Settings() {
   const { me } = Route.useRouteContext();
-  const { theme, setTheme } = useTheme();
   return (
     <Page>
       <PageTitle>Settings</PageTitle>
@@ -20,21 +18,6 @@ function Settings() {
         Signed in as {me.name} ({me.email})
       </p>
       <div className="mt-2 divide-y">
-        <SettingsSection title="Appearance">
-          <div className="flex gap-2">
-            {(["light", "dark", "system"] as const).map((t) => (
-              <Button
-                key={t}
-                size="sm"
-                variant={theme === t ? "secondary" : "ghost"}
-                aria-pressed={theme === t}
-                onClick={() => setTheme(t)}
-              >
-                {t[0]?.toUpperCase() + t.slice(1)}
-              </Button>
-            ))}
-          </div>
-        </SettingsSection>
         <OwnKeyCard />
         <SettingsSection
           title="Chrome extension"

@@ -48,7 +48,6 @@ export function SetupSteps({ title }: { title: string }) {
   const installed = !!detected.data;
   const recorded = (stats.data?.totalMeetings ?? 0) > 0;
   const linked = installed && connected;
-  const minutes = config.data?.minutesPerUser;
   const device = detectDevice();
 
   if (device === "phone") {
@@ -56,10 +55,7 @@ export function SetupSteps({ title }: { title: string }) {
       <div className="space-y-6">
         <div className="space-y-2">
           <PageTitle>{title}</PageTitle>
-          <p className="text-muted-foreground">
-            Your account is ready.
-            {minutes ? ` It comes with ${minutes} minutes of recording, free.` : ""}
-          </p>
+          <p className="text-muted-foreground">Your account is ready.</p>
         </div>
         {recorded ? (
           <Button asChild size="lg">
@@ -77,10 +73,7 @@ export function SetupSteps({ title }: { title: string }) {
     <div className="space-y-8">
       <div className="space-y-2">
         <PageTitle>{title}</PageTitle>
-        <p className="text-muted-foreground">
-          Three steps to your first meeting notes.
-          {minutes ? ` You have ${minutes} minutes of recording, free.` : ""}
-        </p>
+        <p className="text-muted-foreground">Three steps to your first meeting notes.</p>
       </div>
       {device === "chrome" ? null : <WrongBrowser />}
       <ol className="space-y-3">

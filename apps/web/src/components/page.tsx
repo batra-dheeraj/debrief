@@ -1,14 +1,16 @@
 import { SidebarTrigger } from "@debrief/ui/components/sidebar";
 import type { ReactNode } from "react";
 
-/** One centred column, so every signed-in page lines up. */
 export function Page({
   nav,
   actions,
+  narrow,
   children,
 }: {
   nav?: ReactNode;
   actions?: ReactNode;
+  /** For pages with one short column. */
+  narrow?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -18,7 +20,11 @@ export function Page({
         {nav}
         {actions ? <div className="ml-auto">{actions}</div> : null}
       </header>
-      <div className="mx-auto w-full max-w-3xl px-5 pt-2 pb-20 md:pt-6">{children}</div>
+      <div
+        className={`mx-auto w-full px-5 pt-2 pb-20 md:pt-6 lg:px-10 ${narrow ? "max-w-3xl" : "max-w-6xl"}`}
+      >
+        {children}
+      </div>
     </>
   );
 }

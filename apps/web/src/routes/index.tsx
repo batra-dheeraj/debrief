@@ -31,7 +31,7 @@ function Home() {
       <main>
         <Hero actions={<Actions />} />
         <Features />
-        <Trust minutes={config?.minutesPerUser} />
+        <Trust />
         <section
           id="install"
           className="scroll-mt-12 overflow-hidden bg-brand pt-20 text-on-brand md:pt-28"
@@ -59,7 +59,7 @@ function Home() {
       <Film />
       <footer className="bg-night text-white/70">
         <div className="mx-auto flex max-w-page flex-wrap gap-x-7 gap-y-3 px-5 py-8 text-sm">
-          <span className="mr-auto">Debrief is not affiliated with Google.</span>
+          <span className="mr-auto">Debrief</span>
           <Link to="/privacy" className="hover:text-white">
             Privacy
           </Link>
@@ -171,7 +171,7 @@ function Actions() {
   );
 }
 
-const questions = (minutes?: number | null): { q: string; a: ReactNode }[] => [
+const QUESTIONS: { q: string; a: ReactNode }[] = [
   {
     q: "Will people see a bot in the call?",
     a: "No. Debrief records from your own browser. That also means others can’t tell you’re recording, so always ask them first.",
@@ -190,9 +190,7 @@ const questions = (minutes?: number | null): { q: string; a: ReactNode }[] => [
   },
   {
     q: "What does it cost?",
-    a: minutes
-      ? `Nothing, it’s free. You start with ${minutes} minutes of recording. After that, add your own AssemblyAI key in Settings and keep going.`
-      : "Nothing, it’s free.",
+    a: "Nothing. Debrief is free. If you record a lot, you can keep going with your own AssemblyAI key.",
   },
   {
     q: "How soon do I get my notes?",
@@ -219,7 +217,7 @@ const questions = (minutes?: number | null): { q: string; a: ReactNode }[] => [
   },
 ];
 
-function Trust({ minutes }: { minutes?: number | null }) {
+function Trust() {
   return (
     <section
       id="questions"
@@ -233,7 +231,7 @@ function Trust({ minutes }: { minutes?: number | null }) {
         </p>
       </div>
       <div className="divide-y">
-        {questions(minutes).map((x, i) => (
+        {QUESTIONS.map((x, i) => (
           <details key={x.q} open={i === 0} className="group py-5 first:pt-0">
             <summary className="flex cursor-pointer list-none items-center gap-4 text-lg font-medium [&::-webkit-details-marker]:hidden">
               <span className="flex-1">{x.q}</span>

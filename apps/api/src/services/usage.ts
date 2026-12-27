@@ -21,9 +21,9 @@ export function usageLimitMs(): number | null {
   return minutes === undefined ? null : minutes * 60_000;
 }
 
-function limitError(limitMs: number) {
+function limitError() {
   return new UsageLimitError(
-    `You have used your ${Math.round(limitMs / 60_000)} minutes of recording time. To keep going, add your own AssemblyAI key in Settings.`,
+    "You’ve used all your included recording time. To keep going, add your own AssemblyAI key in Settings.",
   );
 }
 
@@ -39,7 +39,7 @@ export async function usedMs(userId: string): Promise<number> {
 export async function assertHasTime(userId: string) {
   const limit = usageLimitMs();
   if (limit === null || (await usedMs(userId)) < limit) return;
-  if (!(await getOwnKey(userId))) throw limitError(limit);
+  if (!(await getOwnKey(userId))) throw limitError();
 }
 
 /**
@@ -63,7 +63,7 @@ export async function reserveTime(
       .for("update");
     const left = limit - (row?.usedMs ?? 0);
     const wanted = Math.max(Math.round(wantedMs), MIN_CHARGE_MS);
-    if (left <= 0 || (allOrNothing && left < wanted)) throw limitError(limit);
+    if (left <= 0 || (allOrNothing && left < wanted)) throw limitError();
     const granted = Math.min(left, wanted);
     await tx
       .update(transcriptionUsage)

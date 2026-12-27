@@ -112,6 +112,7 @@ export async function fakeApi(
         ownKeyEnd: null,
       });
     }
+    if (pathname === "/v1/action-items") return json(route, { items: [] });
     if (pathname === "/v1/meetings") return json(route, { items: [], nextCursor: null });
     if (pathname === "/v1/extension/token") {
       return json(route, { token: "extension-token", expiresAt: "2030-01-01T00:00:00.000Z" });

@@ -120,6 +120,13 @@ export const zNotesResponse = z.object({
     updatedAt: z.iso.datetime()
 });
 
+export const zOpenActionItemList = z.object({
+    items: z.array(zActionItem.and(z.object({
+        meetingId: z.uuid(),
+        meetingTitle: z.string()
+    })))
+});
+
 export const zUser = z.object({
     id: z.string(),
     name: z.string(),
@@ -290,6 +297,11 @@ export const zGetNotesResponse = zNotesResponse;
 export const zRegenerateNotesPath = z.object({
     id: z.uuid()
 });
+
+/**
+ * Open action items
+ */
+export const zListOpenActionItemsResponse = zOpenActionItemList;
 
 export const zUpdateActionItemBody = z.object({
     done: z.boolean()

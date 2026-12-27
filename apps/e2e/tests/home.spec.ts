@@ -6,7 +6,7 @@ test.describe("on a computer", () => {
     await fakeApi(context);
     await page.goto("/");
     await page.getByText("What does it cost?").click();
-    await expect(page.getByText("You start with 60 minutes")).toBeVisible();
+    await expect(page.getByText("Debrief is free.")).toBeVisible();
     const add = page.getByRole("link", { name: "Add to Chrome" });
     await expect(add).toHaveCount(3);
     for (const link of await add.all()) await expect(link).toHaveAttribute("href", STORE);

@@ -62,7 +62,7 @@ export function OwnKeyCard() {
     <SettingsSection
       id={OWN_KEY_HASH}
       title="Your AssemblyAI key"
-      description="AssemblyAI turns your recordings into text. Add your own key to keep recording when your Debrief minutes run out."
+      description="AssemblyAI turns your recordings into text. Add your own key to keep recording if your included time runs out."
     >
       <div className="space-y-4">
         {stats.isPending ? (

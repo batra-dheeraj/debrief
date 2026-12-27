@@ -16,8 +16,7 @@ import {
 } from "@debrief/ui/components/sidebar";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { EllipsisVertical, LogOut, Moon, Settings, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
+import { EllipsisVertical, LogOut, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
@@ -34,7 +33,6 @@ function initials(name: string) {
 
 export function NavUser({ user }: { user: User }) {
   const { isMobile } = useSidebar();
-  const { resolvedTheme, setTheme } = useTheme();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -81,12 +79,6 @@ export function NavUser({ user }: { user: User }) {
             <DropdownMenuItem onSelect={() => navigate({ to: "/settings" })}>
               <Settings />
               Settings
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-            >
-              {resolvedTheme === "dark" ? <Sun /> : <Moon />}
-              {resolvedTheme === "dark" ? "Light mode" : "Dark mode"}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem

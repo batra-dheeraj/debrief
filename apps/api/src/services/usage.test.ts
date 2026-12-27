@@ -57,7 +57,10 @@ describe("recording limit", () => {
       10 * MIN + 5000,
     ]);
     const third = await record(MIN);
-    expect(third).toMatchObject({ status: "failed", error: expect.stringContaining("60 minutes") });
+    expect(third).toMatchObject({
+      status: "failed",
+      error: expect.stringContaining("add your own AssemblyAI key"),
+    });
     expect(submitTranscript).toHaveBeenCalledTimes(2);
     await expect(assertHasTime("u")).rejects.toThrow(UsageLimitError);
   });

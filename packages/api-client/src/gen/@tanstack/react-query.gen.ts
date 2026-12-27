@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { completeRecording, createExtensionToken, createMeeting, createRecordingUploadUrl, deleteMeeting, exportMeeting, getMe, getMeeting, getNotes, getPublicConfig, getRecordingUrl, getStats, getTranscript, listMeetings, type Options, regenerateNotes, removeAssemblyaiKey, renameSpeaker, retryMeeting, saveAssemblyaiKey, updateActionItem, updateMeeting } from '../sdk.gen';
-import type { CompleteRecordingData, CompleteRecordingError, CompleteRecordingResponse, CreateExtensionTokenData, CreateExtensionTokenError, CreateExtensionTokenResponse, CreateMeetingData, CreateMeetingError, CreateMeetingResponse, CreateRecordingUploadUrlData, CreateRecordingUploadUrlError, CreateRecordingUploadUrlResponse, DeleteMeetingData, DeleteMeetingError, DeleteMeetingResponse, ExportMeetingData, ExportMeetingError, ExportMeetingResponse, GetMeData, GetMeError, GetMeetingData, GetMeetingError, GetMeetingResponse, GetMeResponse, GetNotesData, GetNotesError, GetNotesResponse, GetPublicConfigData, GetPublicConfigResponse, GetRecordingUrlData, GetRecordingUrlError, GetRecordingUrlResponse, GetStatsData, GetStatsError, GetStatsResponse, GetTranscriptData, GetTranscriptError, GetTranscriptResponse, ListMeetingsData, ListMeetingsError, ListMeetingsResponse, RegenerateNotesData, RegenerateNotesError, RemoveAssemblyaiKeyData, RemoveAssemblyaiKeyError, RemoveAssemblyaiKeyResponse, RenameSpeakerData, RenameSpeakerError, RenameSpeakerResponse, RetryMeetingData, RetryMeetingError, RetryMeetingResponse, SaveAssemblyaiKeyData, SaveAssemblyaiKeyError, SaveAssemblyaiKeyResponse, UpdateActionItemData, UpdateActionItemError, UpdateActionItemResponse, UpdateMeetingData, UpdateMeetingError, UpdateMeetingResponse } from '../types.gen';
+import { completeRecording, createExtensionToken, createMeeting, createRecordingUploadUrl, deleteMeeting, exportMeeting, getMe, getMeeting, getNotes, getPublicConfig, getRecordingUrl, getStats, getTranscript, listMeetings, listOpenActionItems, type Options, regenerateNotes, removeAssemblyaiKey, renameSpeaker, retryMeeting, saveAssemblyaiKey, updateActionItem, updateMeeting } from '../sdk.gen';
+import type { CompleteRecordingData, CompleteRecordingError, CompleteRecordingResponse, CreateExtensionTokenData, CreateExtensionTokenError, CreateExtensionTokenResponse, CreateMeetingData, CreateMeetingError, CreateMeetingResponse, CreateRecordingUploadUrlData, CreateRecordingUploadUrlError, CreateRecordingUploadUrlResponse, DeleteMeetingData, DeleteMeetingError, DeleteMeetingResponse, ExportMeetingData, ExportMeetingError, ExportMeetingResponse, GetMeData, GetMeError, GetMeetingData, GetMeetingError, GetMeetingResponse, GetMeResponse, GetNotesData, GetNotesError, GetNotesResponse, GetPublicConfigData, GetPublicConfigResponse, GetRecordingUrlData, GetRecordingUrlError, GetRecordingUrlResponse, GetStatsData, GetStatsError, GetStatsResponse, GetTranscriptData, GetTranscriptError, GetTranscriptResponse, ListMeetingsData, ListMeetingsError, ListMeetingsResponse, ListOpenActionItemsData, ListOpenActionItemsError, ListOpenActionItemsResponse, RegenerateNotesData, RegenerateNotesError, RemoveAssemblyaiKeyData, RemoveAssemblyaiKeyError, RemoveAssemblyaiKeyResponse, RenameSpeakerData, RenameSpeakerError, RenameSpeakerResponse, RetryMeetingData, RetryMeetingError, RetryMeetingResponse, SaveAssemblyaiKeyData, SaveAssemblyaiKeyError, SaveAssemblyaiKeyResponse, UpdateActionItemData, UpdateActionItemError, UpdateActionItemResponse, UpdateMeetingData, UpdateMeetingError, UpdateMeetingResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -341,6 +341,24 @@ export const regenerateNotesMutation = (options?: Partial<Options<RegenerateNote
     };
     return mutationOptions;
 };
+
+export const listOpenActionItemsQueryKey = (options?: Options<ListOpenActionItemsData>) => createQueryKey('listOpenActionItems', options);
+
+/**
+ * List what is still to do across all meetings, newest meeting first (up to 100)
+ */
+export const listOpenActionItemsOptions = (options?: Options<ListOpenActionItemsData>) => queryOptions<ListOpenActionItemsResponse, ListOpenActionItemsError, ListOpenActionItemsResponse, ReturnType<typeof listOpenActionItemsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listOpenActionItems({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listOpenActionItemsQueryKey(options)
+});
 
 /**
  * Mark an action item done or not done

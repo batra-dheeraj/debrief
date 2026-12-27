@@ -13,6 +13,7 @@ import { Link } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
+import { ThemeSwitch } from "./theme-switch";
 
 export function AppSidebar({ user, ...props }: ComponentProps<typeof Sidebar> & { user: User }) {
   return (
@@ -32,6 +33,7 @@ export function AppSidebar({ user, ...props }: ComponentProps<typeof Sidebar> & 
         <NavMain />
       </SidebarContent>
       <SidebarFooter>
+        <ThemeSwitch />
         <NavUser user={user} />
       </SidebarFooter>
     </Sidebar>

@@ -131,6 +131,13 @@ export type ActionItem = {
     done: boolean;
 };
 
+export type OpenActionItemList = {
+    items: Array<ActionItem & {
+        meetingId: string;
+        meetingTitle: string;
+    }>;
+};
+
 export type User = {
     id: string;
     name: string;
@@ -607,6 +614,35 @@ export type RegenerateNotesResponses = {
      */
     202: unknown;
 };
+
+export type ListOpenActionItemsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/action-items';
+};
+
+export type ListOpenActionItemsErrors = {
+    /**
+     * Not signed in
+     */
+    401: ApiError;
+    /**
+     * Not found
+     */
+    404: ApiError;
+};
+
+export type ListOpenActionItemsError = ListOpenActionItemsErrors[keyof ListOpenActionItemsErrors];
+
+export type ListOpenActionItemsResponses = {
+    /**
+     * Open action items
+     */
+    200: OpenActionItemList;
+};
+
+export type ListOpenActionItemsResponse = ListOpenActionItemsResponses[keyof ListOpenActionItemsResponses];
 
 export type UpdateActionItemData = {
     body: {

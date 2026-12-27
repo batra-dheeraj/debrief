@@ -1,5 +1,5 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import type { AppEnv } from "../context.js";
 import { db } from "../db/client.js";
 import { meetingNotes, meetings, speakers, transcripts, utterances } from "../db/schema.js";
@@ -21,6 +21,28 @@ import {
 const NotesResponseSchema = z
   .object({ notes: MeetingNotesSchema, model: z.string(), updatedAt: z.iso.datetime() })
   .openapi("NotesResponse");
+
+const OpenActionItemListSchema = z
+  .object({
+    items: z.array(ActionItemSchema.extend({ meetingId: z.uuid(), meetingTitle: z.string() })),
+  })
+  .openapi("OpenActionItemList");
+
+const openActionItemsRoute = createRoute({
+  method: "get",
+  path: "/action-items",
+  operationId: "listOpenActionItems",
+  tags: ["Notes"],
+  summary: "List what is still to do across all meetings, newest meeting first (up to 100)",
+  security,
+  responses: {
+    200: {
+      description: "Open action items",
+      content: { "application/json": { schema: OpenActionItemListSchema } },
+    },
+    ...errorResponses,
+  },
+});
 
 const transcriptRoute = createRoute({
   method: "get",
@@ -209,6 +231,28 @@ export const contentRoutes = new OpenAPIHono<AppEnv>()
       .where(eq(meetings.id, id));
     await enqueue("structure", { meetingId: id });
     return c.body(null, 202);
+  })
+  .openapi(openActionItemsRoute, async (c) => {
+    const result = await db().execute<{
+      meeting_id: string;
+      meeting_title: string;
+      item: z.infer<typeof ActionItemSchema>;
+    }>(sql`
+      select m.id as meeting_id, m.title as meeting_title, ai.item
+      from meetings m
+      join meeting_notes n on n.meeting_id = m.id
+      cross join lateral jsonb_array_elements(n.data->'actionItems')
+        with ordinality as ai(item, position)
+      where m.user_id = ${c.get("userId")} and (ai.item->>'done')::boolean = false
+      order by m.started_at desc, m.id, ai.position
+      limit 100
+    `);
+    const items = result.rows.map((r) => ({
+      ...r.item,
+      meetingId: r.meeting_id,
+      meetingTitle: r.meeting_title,
+    }));
+    return c.json({ items }, 200);
   })
   .openapi(actionItemRoute, async (c) => {
     const { id, itemId } = c.req.valid("param");
