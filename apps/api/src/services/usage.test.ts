@@ -12,7 +12,8 @@ vi.mock("../db/client.js", () => ({ db: () => database }));
 vi.mock("../lib/storage.js", () => ({ getObjectStream: async () => new Uint8Array() }));
 const submitTranscript = vi.fn();
 const getTranscript = vi.fn();
-vi.mock("../lib/assemblyai.js", () => ({
+vi.mock("../lib/assemblyai.js", async (original) => ({
+  ...(await original<object>()),
   uploadAudio: async () => "https://audio",
   submitTranscript,
   getTranscript,

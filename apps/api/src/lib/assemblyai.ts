@@ -7,17 +7,27 @@ import { PermanentError } from "./errors.js";
 /** Rejected by AssemblyAI. Rate limits and outages are plain errors instead, so jobs retry them. */
 export class AssemblyAIError extends PermanentError {}
 
+/** The key is wrong or its account has no credit, so the same request may work with another key. */
+export class AssemblyAIAccountError extends AssemblyAIError {}
+
 const REQUEST_TIMEOUT_MS = 180_000;
 const UPLOAD_TIMEOUT_MS = 600_000;
+const CHECK_TIMEOUT_MS = 15_000;
 
-async function aai<T>(url: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
-  const { json, headers, ...rest } = init;
+type Init = RequestInit & {
+  json?: unknown;
+  /** The user's own key. Debrief's is used when unset. */
+  apiKey?: string;
+};
+
+async function aai<T>(url: string, init: Init = {}): Promise<T> {
+  const { json, headers, apiKey, ...rest } = init;
   const res = await fetch(url, {
     // Without a limit, one silent connection would hold a job until the queue gives up on it.
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     ...rest,
     headers: {
-      authorization: env().ASSEMBLYAI_API_KEY,
+      authorization: apiKey ?? env().ASSEMBLYAI_API_KEY,
       ...(json !== undefined ? { "content-type": "application/json" } : {}),
       ...headers,
     },
@@ -27,15 +37,37 @@ async function aai<T>(url: string, init: RequestInit & { json?: unknown } = {}):
     const body = await res.text().catch(() => "");
     const message = `AssemblyAI ${res.status}: ${body.slice(0, 500)}`;
     const temporary = res.status === 408 || res.status === 429 || res.status >= 500;
-    throw temporary ? new Error(message) : new AssemblyAIError(message);
+    if (temporary) throw new Error(message);
+    // An empty balance is a 400, like any bad request, so only the text tells them apart.
+    const account = [401, 402, 403].includes(res.status) || /account balance/i.test(body);
+    throw account ? new AssemblyAIAccountError(message) : new AssemblyAIError(message);
   }
   return (await res.json()) as T;
 }
 
+/** Whether AssemblyAI accepts this key. Throws when it can't be asked. */
+export async function isKeyAccepted(apiKey: string): Promise<boolean> {
+  if (!/^[\w-]+$/.test(apiKey)) return false;
+  try {
+    await aai(`${env().ASSEMBLYAI_BASE_URL}/v2/transcript?limit=1`, {
+      apiKey,
+      signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
+    });
+    return true;
+  } catch (err) {
+    if (err instanceof AssemblyAIAccountError) return false;
+    throw err;
+  }
+}
+
 /** Uploads raw audio to AssemblyAI so it works even when our storage isn't publicly reachable. */
-export async function uploadAudio(body: ReadableStream<Uint8Array> | Uint8Array): Promise<string> {
+export async function uploadAudio(
+  body: ReadableStream<Uint8Array> | Uint8Array,
+  apiKey?: string,
+): Promise<string> {
   const res = await aai<{ upload_url: string }>(`${env().ASSEMBLYAI_BASE_URL}/v2/upload`, {
     method: "POST",
+    apiKey,
     signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
     headers: { "content-type": "application/octet-stream" },
     body: body as RequestInit["body"],
@@ -53,12 +85,14 @@ export type SubmitOptions = {
   language?: string;
   /** Stop transcribing here, even if the audio is longer. */
   endAtMs?: number;
+  apiKey?: string;
 };
 
 export async function submitTranscript(opts: SubmitOptions): Promise<{ id: string }> {
   const e = env();
   return aai(`${e.ASSEMBLYAI_BASE_URL}/v2/transcript`, {
     method: "POST",
+    apiKey: opts.apiKey,
     json: {
       audio_url: opts.audioUrl,
       speech_models: [e.ASSEMBLYAI_SPEECH_MODEL, "universal-2"],
@@ -101,8 +135,8 @@ export const TranscriptResponse = z.object({
 });
 export type TranscriptResponse = z.infer<typeof TranscriptResponse>;
 
-export async function getTranscript(id: string): Promise<TranscriptResponse> {
-  const raw = await aai<unknown>(`${env().ASSEMBLYAI_BASE_URL}/v2/transcript/${id}`);
+export async function getTranscript(id: string, apiKey?: string): Promise<TranscriptResponse> {
+  const raw = await aai<unknown>(`${env().ASSEMBLYAI_BASE_URL}/v2/transcript/${id}`, { apiKey });
   return TranscriptResponse.parse(raw);
 }
 
@@ -124,10 +158,12 @@ export async function chatJson(opts: {
   messages: ChatMessage[];
   schemaName: string;
   jsonSchema: Record<string, unknown>;
+  apiKey?: string;
 }): Promise<{ content: string; model: string }> {
   const e = env();
   const raw = await aai<unknown>(`${e.ASSEMBLYAI_LLM_BASE_URL}/chat/completions`, {
     method: "POST",
+    apiKey: opts.apiKey,
     json: {
       model: e.ASSEMBLYAI_LLM_MODEL,
       messages: opts.messages,

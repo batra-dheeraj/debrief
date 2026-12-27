@@ -571,6 +571,13 @@
               "null"
             ],
             "description": "null means no limit"
+          },
+          "ownKeyEnd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last characters of the user's own AssemblyAI key. null means none is saved"
           }
         },
         "required": [
@@ -580,7 +587,8 @@
           "openActionItems",
           "processing",
           "usedMs",
-          "limitMs"
+          "limitMs",
+          "ownKeyEnd"
         ]
       },
       "ExtensionToken": {
@@ -1813,6 +1821,108 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/assemblyai-key": {
+      "put": {
+        "operationId": "saveAssemblyaiKey",
+        "tags": [
+          "Account"
+        ],
+        "summary": "Save the user's own AssemblyAI key, used when Debrief's minutes run out",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "key"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "400": {
+            "description": "AssemblyAI rejected the key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "AssemblyAI could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeAssemblyaiKey",
+        "tags": [
+          "Account"
+        ],
+        "summary": "Remove the user's own AssemblyAI key",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
           },
           "401": {
             "description": "Not signed in",

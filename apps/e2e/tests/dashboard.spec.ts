@@ -187,6 +187,59 @@ test("a voice is named in one tap, and the name can be changed", async ({ page, 
   await expect(page.getByRole("textbox", { name: "Name for Rahul" })).toHaveValue("Rahul");
 });
 
+test("someone out of minutes can add their own AssemblyAI key", async ({ page, context }) => {
+  let ownKeyEnd: string | null = null;
+  await fakeApi(context, {
+    signedIn: true,
+    replies: {
+      [PAGE]: meeting({
+        status: "failed",
+        error: "To keep going, add your own AssemblyAI key in Settings.",
+      }),
+      "/v1/stats": () => ({
+        totalMeetings: 1,
+        totalDurationMs: 0,
+        meetingsThisWeek: 1,
+        openActionItems: 0,
+        processing: 0,
+        usedMs: 3_600_000,
+        limitMs: 3_600_000,
+        ownKeyEnd,
+      }),
+      "PUT /v1/me/assemblyai-key": (route) => {
+        const { key } = route.request().postDataJSON() as { key: string };
+        if (key === "wrong") {
+          return route
+            .fulfill({ status: 400, json: { error: "AssemblyAI didn't accept this key." } })
+            .then(() => undefined);
+        }
+        ownKeyEnd = key.slice(-4);
+        return route.fulfill({ status: 204 }).then(() => undefined);
+      },
+      "DELETE /v1/me/assemblyai-key": (route) => {
+        ownKeyEnd = null;
+        return route.fulfill({ status: 204 }).then(() => undefined);
+      },
+    },
+  });
+  await page.goto("/meetings");
+  await expect(page.getByRole("link", { name: "Add your own key" })).toBeVisible();
+  await page.goto(`/meetings/${ID}`);
+  await page.getByRole("link", { name: "Open key settings" }).click();
+  await expect(page).toHaveURL("/settings#assemblyai-key");
+  await expect(page.getByRole("link", { name: "Open the AssemblyAI dashboard" })).toBeVisible();
+
+  const input = page.getByLabel("API key");
+  await input.fill("wrong");
+  await page.getByRole("button", { name: "Save key" }).click();
+  await expect(page.getByRole("alert")).toContainText("didn't accept this key");
+  await input.fill("abcdef123456");
+  await page.getByRole("button", { name: "Save key" }).click();
+  await expect(page.getByText("Saved key ending in 3456")).toBeVisible();
+  await page.getByRole("button", { name: "Remove key" }).click();
+  await expect(input).toBeVisible();
+});
+
 test("a failed change says so", async ({ page, context }) => {
   await fakeApi(context, {
     signedIn: true,

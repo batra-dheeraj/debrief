@@ -199,7 +199,7 @@ const questions = (minutes?: number | null): { q: string; a: ReactNode }[] => [
   {
     q: "What does it cost?",
     a: minutes
-      ? `Nothing. Every account gets ${minutes} minutes of recording in total, and we never ask for a card. When they run out you can’t record more, but your notes stay yours to read and export.`
+      ? `Nothing. Every account gets ${minutes} minutes of recording in total, and we never ask for a card. When they run out, you can add your own AssemblyAI key to keep recording. Your notes stay yours to read and export either way.`
       : "Nothing. We never ask for a card.",
   },
   {

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   customType,
   index,
   integer,
@@ -74,6 +75,14 @@ export const transcriptionUsage = pgTable("transcription_usage", {
   usedMs: bigint("used_ms", { mode: "number" }).notNull().default(0),
 });
 
+/** Users' own AssemblyAI keys, encrypted. See services/own-key.ts. */
+export const assemblyaiKeys = pgTable("assemblyai_keys", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  encrypted: text("encrypted").notNull(),
+});
+
 export const transcripts = pgTable(
   "transcripts",
   {
@@ -86,6 +95,8 @@ export const transcripts = pgTable(
     speechModel: text("speech_model"),
     /** Time taken from the user's allowance; null when unlimited or refunded. */
     reservedMs: integer("reserved_ms"),
+    /** Made with the user's own AssemblyAI key, so only that key can read it. */
+    ownKey: boolean("own_key").notNull().default(false),
     text: text("text"),
     searchVector: tsvector("search_vector").generatedAlwaysAs(
       sql`to_tsvector('english', coalesce(text, ''))`,

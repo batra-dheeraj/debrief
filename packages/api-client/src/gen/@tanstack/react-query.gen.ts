@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { completeRecording, createExtensionToken, createMeeting, createRecordingUploadUrl, deleteMeeting, exportMeeting, getMe, getMeeting, getNotes, getPublicConfig, getRecordingUrl, getStats, getTranscript, listMeetings, type Options, regenerateNotes, renameSpeaker, retryMeeting, updateActionItem, updateMeeting } from '../sdk.gen';
-import type { CompleteRecordingData, CompleteRecordingError, CompleteRecordingResponse, CreateExtensionTokenData, CreateExtensionTokenError, CreateExtensionTokenResponse, CreateMeetingData, CreateMeetingError, CreateMeetingResponse, CreateRecordingUploadUrlData, CreateRecordingUploadUrlError, CreateRecordingUploadUrlResponse, DeleteMeetingData, DeleteMeetingError, DeleteMeetingResponse, ExportMeetingData, ExportMeetingError, ExportMeetingResponse, GetMeData, GetMeError, GetMeetingData, GetMeetingError, GetMeetingResponse, GetMeResponse, GetNotesData, GetNotesError, GetNotesResponse, GetPublicConfigData, GetPublicConfigResponse, GetRecordingUrlData, GetRecordingUrlError, GetRecordingUrlResponse, GetStatsData, GetStatsError, GetStatsResponse, GetTranscriptData, GetTranscriptError, GetTranscriptResponse, ListMeetingsData, ListMeetingsError, ListMeetingsResponse, RegenerateNotesData, RegenerateNotesError, RenameSpeakerData, RenameSpeakerError, RenameSpeakerResponse, RetryMeetingData, RetryMeetingError, RetryMeetingResponse, UpdateActionItemData, UpdateActionItemError, UpdateActionItemResponse, UpdateMeetingData, UpdateMeetingError, UpdateMeetingResponse } from '../types.gen';
+import { completeRecording, createExtensionToken, createMeeting, createRecordingUploadUrl, deleteMeeting, exportMeeting, getMe, getMeeting, getNotes, getPublicConfig, getRecordingUrl, getStats, getTranscript, listMeetings, type Options, regenerateNotes, removeAssemblyaiKey, renameSpeaker, retryMeeting, saveAssemblyaiKey, updateActionItem, updateMeeting } from '../sdk.gen';
+import type { CompleteRecordingData, CompleteRecordingError, CompleteRecordingResponse, CreateExtensionTokenData, CreateExtensionTokenError, CreateExtensionTokenResponse, CreateMeetingData, CreateMeetingError, CreateMeetingResponse, CreateRecordingUploadUrlData, CreateRecordingUploadUrlError, CreateRecordingUploadUrlResponse, DeleteMeetingData, DeleteMeetingError, DeleteMeetingResponse, ExportMeetingData, ExportMeetingError, ExportMeetingResponse, GetMeData, GetMeError, GetMeetingData, GetMeetingError, GetMeetingResponse, GetMeResponse, GetNotesData, GetNotesError, GetNotesResponse, GetPublicConfigData, GetPublicConfigResponse, GetRecordingUrlData, GetRecordingUrlError, GetRecordingUrlResponse, GetStatsData, GetStatsError, GetStatsResponse, GetTranscriptData, GetTranscriptError, GetTranscriptResponse, ListMeetingsData, ListMeetingsError, ListMeetingsResponse, RegenerateNotesData, RegenerateNotesError, RemoveAssemblyaiKeyData, RemoveAssemblyaiKeyError, RemoveAssemblyaiKeyResponse, RenameSpeakerData, RenameSpeakerError, RenameSpeakerResponse, RetryMeetingData, RetryMeetingError, RetryMeetingResponse, SaveAssemblyaiKeyData, SaveAssemblyaiKeyError, SaveAssemblyaiKeyResponse, UpdateActionItemData, UpdateActionItemError, UpdateActionItemResponse, UpdateMeetingData, UpdateMeetingError, UpdateMeetingResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -422,6 +422,40 @@ export const createExtensionTokenMutation = (options?: Partial<Options<CreateExt
     const mutationOptions: UseMutationOptions<CreateExtensionTokenResponse, CreateExtensionTokenError, Options<CreateExtensionTokenData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await createExtensionToken({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Remove the user's own AssemblyAI key
+ */
+export const removeAssemblyaiKeyMutation = (options?: Partial<Options<RemoveAssemblyaiKeyData>>): UseMutationOptions<RemoveAssemblyaiKeyResponse, RemoveAssemblyaiKeyError, Options<RemoveAssemblyaiKeyData>> => {
+    const mutationOptions: UseMutationOptions<RemoveAssemblyaiKeyResponse, RemoveAssemblyaiKeyError, Options<RemoveAssemblyaiKeyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await removeAssemblyaiKey({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Save the user's own AssemblyAI key, used when Debrief's minutes run out
+ */
+export const saveAssemblyaiKeyMutation = (options?: Partial<Options<SaveAssemblyaiKeyData>>): UseMutationOptions<SaveAssemblyaiKeyResponse, SaveAssemblyaiKeyError, Options<SaveAssemblyaiKeyData>> => {
+    const mutationOptions: UseMutationOptions<SaveAssemblyaiKeyResponse, SaveAssemblyaiKeyError, Options<SaveAssemblyaiKeyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await saveAssemblyaiKey({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

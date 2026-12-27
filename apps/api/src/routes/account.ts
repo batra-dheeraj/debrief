@@ -4,8 +4,10 @@ import { auth } from "../auth.js";
 import type { AppEnv } from "../context.js";
 import { db } from "../db/client.js";
 import { user } from "../db/schema.js";
+import { isKeyAccepted } from "../lib/assemblyai.js";
+import { getOwnKey, removeOwnKey, saveOwnKey } from "../services/own-key.js";
 import { usageLimitMs, usedMs } from "../services/usage.js";
-import { errorResponses, StatsSchema, security, UserSchema } from "./schemas.js";
+import { ErrorSchema, errorResponses, StatsSchema, security, UserSchema } from "./schemas.js";
 
 const meRoute = createRoute({
   method: "get",
@@ -57,6 +59,45 @@ const extensionTokenRoute = createRoute({
   },
 });
 
+const saveKeyRoute = createRoute({
+  method: "put",
+  path: "/me/assemblyai-key",
+  operationId: "saveAssemblyaiKey",
+  tags: ["Account"],
+  summary: "Save the user's own AssemblyAI key, used when Debrief's minutes run out",
+  security,
+  request: {
+    body: {
+      required: true,
+      content: {
+        "application/json": { schema: z.object({ key: z.string().trim().min(1).max(200) }) },
+      },
+    },
+  },
+  responses: {
+    204: { description: "Saved" },
+    400: {
+      description: "AssemblyAI rejected the key",
+      content: { "application/json": { schema: ErrorSchema } },
+    },
+    401: errorResponses[401],
+    502: {
+      description: "AssemblyAI could not be reached",
+      content: { "application/json": { schema: ErrorSchema } },
+    },
+  },
+});
+
+const removeKeyRoute = createRoute({
+  method: "delete",
+  path: "/me/assemblyai-key",
+  operationId: "removeAssemblyaiKey",
+  tags: ["Account"],
+  summary: "Remove the user's own AssemblyAI key",
+  security,
+  responses: { 204: { description: "Removed" }, 401: errorResponses[401] },
+});
+
 export const accountRoutes = new OpenAPIHono<AppEnv>()
   .openapi(meRoute, async (c) => {
     const [u] = await db()
@@ -98,6 +139,7 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
         processing: r?.processing ?? 0,
         usedMs: await usedMs(userId),
         limitMs: usageLimitMs(),
+        ownKeyEnd: (await getOwnKey(userId))?.slice(-4) ?? null,
       },
       200,
     );
@@ -107,4 +149,23 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
     const s = await ctx.internalAdapter.createSession(c.get("userId"));
     if (!s) return c.json({ error: "Could not create session" }, 401);
     return c.json({ token: s.token, expiresAt: s.expiresAt.toISOString() }, 200);
+  })
+  .openapi(saveKeyRoute, async (c) => {
+    const { key } = c.req.valid("json");
+    const accepted = await isKeyAccepted(key).catch(() => null);
+    if (accepted === null) {
+      return c.json({ error: "AssemblyAI isn't answering. Try again in a minute." }, 502);
+    }
+    if (!accepted) {
+      return c.json(
+        { error: "AssemblyAI didn't accept this key. Copy the whole key and try again." },
+        400,
+      );
+    }
+    await saveOwnKey(c.get("userId"), key);
+    return c.body(null, 204);
+  })
+  .openapi(removeKeyRoute, async (c) => {
+    await removeOwnKey(c.get("userId"));
+    return c.body(null, 204);
   });

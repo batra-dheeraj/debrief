@@ -152,6 +152,10 @@ export type Stats = {
      * null means no limit
      */
     limitMs: number | null;
+    /**
+     * Last characters of the user's own AssemblyAI key. null means none is saved
+     */
+    ownKeyEnd: string | null;
 };
 
 export type ExtensionToken = {
@@ -745,3 +749,63 @@ export type CreateExtensionTokenResponses = {
 };
 
 export type CreateExtensionTokenResponse = CreateExtensionTokenResponses[keyof CreateExtensionTokenResponses];
+
+export type RemoveAssemblyaiKeyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/assemblyai-key';
+};
+
+export type RemoveAssemblyaiKeyErrors = {
+    /**
+     * Not signed in
+     */
+    401: ApiError;
+};
+
+export type RemoveAssemblyaiKeyError = RemoveAssemblyaiKeyErrors[keyof RemoveAssemblyaiKeyErrors];
+
+export type RemoveAssemblyaiKeyResponses = {
+    /**
+     * Removed
+     */
+    204: void;
+};
+
+export type RemoveAssemblyaiKeyResponse = RemoveAssemblyaiKeyResponses[keyof RemoveAssemblyaiKeyResponses];
+
+export type SaveAssemblyaiKeyData = {
+    body: {
+        key: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/assemblyai-key';
+};
+
+export type SaveAssemblyaiKeyErrors = {
+    /**
+     * AssemblyAI rejected the key
+     */
+    400: ApiError;
+    /**
+     * Not signed in
+     */
+    401: ApiError;
+    /**
+     * AssemblyAI could not be reached
+     */
+    502: ApiError;
+};
+
+export type SaveAssemblyaiKeyError = SaveAssemblyaiKeyErrors[keyof SaveAssemblyaiKeyErrors];
+
+export type SaveAssemblyaiKeyResponses = {
+    /**
+     * Saved
+     */
+    204: void;
+};
+
+export type SaveAssemblyaiKeyResponse = SaveAssemblyaiKeyResponses[keyof SaveAssemblyaiKeyResponses];

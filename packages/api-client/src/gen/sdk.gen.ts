@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CompleteRecordingData, CompleteRecordingErrors, CompleteRecordingResponses, CreateExtensionTokenData, CreateExtensionTokenErrors, CreateExtensionTokenResponses, CreateMeetingData, CreateMeetingErrors, CreateMeetingResponses, CreateRecordingUploadUrlData, CreateRecordingUploadUrlErrors, CreateRecordingUploadUrlResponses, DeleteMeetingData, DeleteMeetingErrors, DeleteMeetingResponses, ExportMeetingData, ExportMeetingErrors, ExportMeetingResponses, GetMeData, GetMeErrors, GetMeetingData, GetMeetingErrors, GetMeetingResponses, GetMeResponses, GetNotesData, GetNotesErrors, GetNotesResponses, GetPublicConfigData, GetPublicConfigResponses, GetRecordingUrlData, GetRecordingUrlErrors, GetRecordingUrlResponses, GetStatsData, GetStatsErrors, GetStatsResponses, GetTranscriptData, GetTranscriptErrors, GetTranscriptResponses, ListMeetingsData, ListMeetingsErrors, ListMeetingsResponses, RegenerateNotesData, RegenerateNotesErrors, RegenerateNotesResponses, RenameSpeakerData, RenameSpeakerErrors, RenameSpeakerResponses, RetryMeetingData, RetryMeetingErrors, RetryMeetingResponses, UpdateActionItemData, UpdateActionItemErrors, UpdateActionItemResponses, UpdateMeetingData, UpdateMeetingErrors, UpdateMeetingResponses } from './types.gen';
+import type { CompleteRecordingData, CompleteRecordingErrors, CompleteRecordingResponses, CreateExtensionTokenData, CreateExtensionTokenErrors, CreateExtensionTokenResponses, CreateMeetingData, CreateMeetingErrors, CreateMeetingResponses, CreateRecordingUploadUrlData, CreateRecordingUploadUrlErrors, CreateRecordingUploadUrlResponses, DeleteMeetingData, DeleteMeetingErrors, DeleteMeetingResponses, ExportMeetingData, ExportMeetingErrors, ExportMeetingResponses, GetMeData, GetMeErrors, GetMeetingData, GetMeetingErrors, GetMeetingResponses, GetMeResponses, GetNotesData, GetNotesErrors, GetNotesResponses, GetPublicConfigData, GetPublicConfigResponses, GetRecordingUrlData, GetRecordingUrlErrors, GetRecordingUrlResponses, GetStatsData, GetStatsErrors, GetStatsResponses, GetTranscriptData, GetTranscriptErrors, GetTranscriptResponses, ListMeetingsData, ListMeetingsErrors, ListMeetingsResponses, RegenerateNotesData, RegenerateNotesErrors, RegenerateNotesResponses, RemoveAssemblyaiKeyData, RemoveAssemblyaiKeyErrors, RemoveAssemblyaiKeyResponses, RenameSpeakerData, RenameSpeakerErrors, RenameSpeakerResponses, RetryMeetingData, RetryMeetingErrors, RetryMeetingResponses, SaveAssemblyaiKeyData, SaveAssemblyaiKeyErrors, SaveAssemblyaiKeyResponses, UpdateActionItemData, UpdateActionItemErrors, UpdateActionItemResponses, UpdateMeetingData, UpdateMeetingErrors, UpdateMeetingResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -281,4 +281,34 @@ export const createExtensionToken = <ThrowOnError extends boolean = false>(optio
         }, { scheme: 'bearer', type: 'http' }],
     url: '/v1/extension/token',
     ...options
+});
+
+/**
+ * Remove the user's own AssemblyAI key
+ */
+export const removeAssemblyaiKey = <ThrowOnError extends boolean = false>(options?: Options<RemoveAssemblyaiKeyData, ThrowOnError>): RequestResult<RemoveAssemblyaiKeyResponses, RemoveAssemblyaiKeyErrors, ThrowOnError> => (options?.client ?? client).delete<RemoveAssemblyaiKeyResponses, RemoveAssemblyaiKeyErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'better-auth.session_token',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/assemblyai-key',
+    ...options
+});
+
+/**
+ * Save the user's own AssemblyAI key, used when Debrief's minutes run out
+ */
+export const saveAssemblyaiKey = <ThrowOnError extends boolean = false>(options: Options<SaveAssemblyaiKeyData, ThrowOnError>): RequestResult<SaveAssemblyaiKeyResponses, SaveAssemblyaiKeyErrors, ThrowOnError> => (options.client ?? client).put<SaveAssemblyaiKeyResponses, SaveAssemblyaiKeyErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'better-auth.session_token',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/assemblyai-key',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });

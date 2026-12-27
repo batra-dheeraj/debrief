@@ -72,6 +72,9 @@ export const StatsSchema = z
     processing: z.number().int(),
     usedMs: z.number().int().openapi({ description: "Recording time counted towards the limit" }),
     limitMs: z.number().int().nullable().openapi({ description: "null means no limit" }),
+    ownKeyEnd: z.string().nullable().openapi({
+      description: "Last characters of the user's own AssemblyAI key. null means none is saved",
+    }),
   })
   .openapi("Stats");
 

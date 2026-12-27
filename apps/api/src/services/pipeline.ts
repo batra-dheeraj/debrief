@@ -15,8 +15,9 @@ import { ExpectedError, PermanentError } from "../lib/errors.js";
 import { generateNotes } from "../lib/llm.js";
 import { toMeetingNotes } from "../lib/notes-schema.js";
 import { getObjectStream } from "../lib/storage.js";
+import { getOwnKey } from "./own-key.js";
 import { NOTES_SYSTEM_PROMPT, renderTranscriptForPrompt } from "./prompt.js";
-import { refundTime, refundTranscript, reserveTime } from "./usage.js";
+import { refundTime, refundTranscript, reserveTime, UsageLimitError } from "./usage.js";
 
 /** Allowance for the reported length being slightly shorter than the audio. */
 const END_GRACE_MS = 5_000;
@@ -55,10 +56,39 @@ async function fail(meetingId: string, err: unknown) {
     .where(eq(meetings.id, meetingId));
 }
 
-/** Step 1: hand the recording to AssemblyAI. A `language` means a second try, already paid for. */
-export async function startTranscription(meetingId: string, lastTry = true, language?: string) {
+const OWN_KEY_REJECTED =
+  "AssemblyAI didn't accept your own AssemblyAI key. Check that its account has credit, or save a new key in Settings, then try again.";
+const DEBRIEF_KEY_REJECTED =
+  "Debrief can't transcribe with its own account right now. Add your own AssemblyAI key in Settings, then try again.";
+const NOTES_REJECTED =
+  "Debrief can't write notes with its own account right now. Try again later, or add your own AssemblyAI key in Settings. Its account needs a paid balance, because free credit doesn't cover notes.";
+
+/** Uploads and submits the audio with one key, because only that key's account can read it. */
+async function submitAudio(storageKey: string, opts: Omit<aai.SubmitOptions, "audioUrl">) {
   const e = env();
+  // Upload through AssemblyAI's /v2/upload so private/local storage still works.
+  const audioUrl = await aai.uploadAudio(await getObjectStream(storageKey), opts.apiKey);
+  const { id } = await aai.submitTranscript({
+    ...opts,
+    audioUrl,
+    webhookUrl: e.WEBHOOKS_ENABLED ? `${e.PUBLIC_API_URL}/webhooks/assemblyai` : undefined,
+    webhookSecret: e.WEBHOOK_SECRET,
+  });
+  return id;
+}
+
+/**
+ * Step 1: hand the recording to AssemblyAI. Debrief's minutes come first. The user's own key takes
+ * over when they don't cover the whole recording, or when Debrief's account is out of credit.
+ * A `language` means a second try, already paid for.
+ */
+export async function startTranscription(meetingId: string, lastTry = true, language?: string) {
   let reserved: { userId: string; ms: number } | undefined;
+  const refund = async () => {
+    const taken = reserved;
+    reserved = undefined;
+    if (taken) await refundTime(taken.userId, taken.ms);
+  };
   try {
     const [rec] = await db().select().from(recordings).where(eq(recordings.meetingId, meetingId));
     if (!rec) throw new PermanentError("No recording uploaded for this meeting");
@@ -69,38 +99,56 @@ export async function startTranscription(meetingId: string, lastTry = true, lang
       .where(eq(meetings.id, meetingId))
       .returning();
     if (!meeting) return;
+    const apiKey = await getOwnKey(meeting.userId);
     const [first] = language
       ? await db()
-          .select({ reservedMs: transcripts.reservedMs })
+          .select({ reservedMs: transcripts.reservedMs, ownKey: transcripts.ownKey })
           .from(transcripts)
           .where(eq(transcripts.meetingId, meetingId))
       : [];
-    const reservedMs = first
-      ? first.reservedMs
-      : await reserveTime(meeting.userId, meeting.durationMs ?? 0);
-    if (!first && reservedMs !== null) reserved = { userId: meeting.userId, ms: reservedMs };
 
-    // Upload through AssemblyAI's /v2/upload so private/local storage still works.
-    const uploadUrl = await aai.uploadAudio(await getObjectStream(rec.storageKey));
-    const webhookUrl = e.WEBHOOKS_ENABLED ? `${e.PUBLIC_API_URL}/webhooks/assemblyai` : undefined;
-    const { id } = await aai.submitTranscript({
-      audioUrl: uploadUrl,
-      language,
-      webhookUrl,
-      webhookSecret: e.WEBHOOK_SECRET,
-      endAtMs: reservedMs === null ? undefined : reservedMs + END_GRACE_MS,
-    });
+    let id: string | undefined;
+    let reservedMs: number | null = null;
+    if (!first?.ownKey) {
+      try {
+        if (first) reservedMs = first.reservedMs;
+        else {
+          const wantedMs = meeting.durationMs ?? 0;
+          reservedMs = await reserveTime(meeting.userId, wantedMs, apiKey !== undefined);
+          if (reservedMs !== null) reserved = { userId: meeting.userId, ms: reservedMs };
+        }
+        const endAtMs = reservedMs === null ? undefined : reservedMs + END_GRACE_MS;
+        id = await submitAudio(rec.storageKey, { language, endAtMs });
+      } catch (err) {
+        const rejected = err instanceof aai.AssemblyAIAccountError;
+        // Our account needs attention, even if the user's key saves this recording.
+        if (rejected) reportError("pipeline", err, { meetingId });
+        if (!rejected && !(err instanceof UsageLimitError)) throw err;
+        if (!apiKey) throw rejected ? new ExpectedError(DEBRIEF_KEY_REJECTED) : err;
+        await refund();
+        reservedMs = null;
+      }
+    }
+    const ownKey = id === undefined;
+    if (id === undefined) {
+      if (!apiKey) throw new ExpectedError(OWN_KEY_REJECTED);
+      try {
+        id = await submitAudio(rec.storageKey, { language, apiKey });
+      } catch (err) {
+        throw err instanceof aai.AssemblyAIAccountError ? new ExpectedError(OWN_KEY_REJECTED) : err;
+      }
+    }
     reserved = undefined; // Submitted, so from here on the time counts.
 
     await db()
       .insert(transcripts)
-      .values({ meetingId, assemblyaiId: id, reservedMs })
+      .values({ meetingId, assemblyaiId: id, reservedMs, ownKey })
       .onConflictDoUpdate({
         target: transcripts.meetingId,
-        set: { assemblyaiId: id, reservedMs, text: null, completedAt: null },
+        set: { assemblyaiId: id, reservedMs, ownKey, text: null, completedAt: null },
       });
   } catch (err) {
-    if (reserved) await refundTime(reserved.userId, reserved.ms);
+    await refund();
     await failOrRetry(meetingId, err, lastTry);
   }
 }
@@ -113,13 +161,24 @@ export async function ingestTranscript(assemblyaiId: string, enqueue: Enqueue) {
       userId: meetings.userId,
       status: meetings.status,
       durationMs: meetings.durationMs,
+      ownKey: transcripts.ownKey,
     })
     .from(transcripts)
     .innerJoin(meetings, eq(meetings.id, transcripts.meetingId))
     .where(eq(transcripts.assemblyaiId, assemblyaiId));
   if (row?.status !== "transcribing") return;
 
-  const t = await aai.getTranscript(assemblyaiId);
+  let t: aai.TranscriptResponse;
+  try {
+    const apiKey = row.ownKey ? await getOwnKey(row.userId) : undefined;
+    if (row.ownKey && !apiKey) throw new ExpectedError(OWN_KEY_REJECTED);
+    t = await aai.getTranscript(assemblyaiId, apiKey);
+  } catch (err) {
+    // The key was removed, or replaced by another account's. Without this we'd ask forever.
+    if (!row.ownKey || !(err instanceof PermanentError)) throw err;
+    await fail(row.meetingId, new ExpectedError(OWN_KEY_REJECTED));
+    return;
+  }
   if (t.status === "queued" || t.status === "processing") return;
   if (t.status === "error") {
     await refundTranscript(row.userId, assemblyaiId);
@@ -225,6 +284,28 @@ export async function restartStuckNotes(enqueue: Enqueue) {
   for (const m of stuck) await enqueue("structure", { meetingId: m.id });
 }
 
+/** Writes notes with the key that made the transcript, then with the other one if it can't pay. */
+async function writeNotes(meetingId: string, transcript: string) {
+  const [meeting] = await db()
+    .select({ userId: meetings.userId, ownKey: transcripts.ownKey })
+    .from(meetings)
+    .leftJoin(transcripts, eq(transcripts.meetingId, meetings.id))
+    .where(eq(meetings.id, meetingId));
+  const ownKey = meeting && (await getOwnKey(meeting.userId));
+  const keys = ownKey ? (meeting.ownKey ? [ownKey, undefined] : [undefined, ownKey]) : [undefined];
+  for (const key of keys) {
+    try {
+      return await generateNotes(NOTES_SYSTEM_PROMPT, transcript, key);
+    } catch (err) {
+      // AssemblyAI's free credit doesn't cover notes, and it doesn't document how it says so.
+      const kind = key ? aai.AssemblyAIError : aai.AssemblyAIAccountError;
+      if (!(err instanceof kind)) throw err;
+      if (!key) reportError("pipeline", err, { meetingId });
+    }
+  }
+  throw new ExpectedError(NOTES_REJECTED);
+}
+
 /** Step 3: ask the LLM Gateway for the structured layout. */
 export async function structureMeeting(meetingId: string, lastTry = true) {
   try {
@@ -259,7 +340,7 @@ export async function structureMeeting(meetingId: string, lastTry = true) {
     let lastError: unknown;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        const res = await generateNotes(NOTES_SYSTEM_PROMPT, transcript);
+        const res = await writeNotes(meetingId, transcript);
         const notes = toMeetingNotes(res.notes);
         // Keep checkboxes the user already ticked when notes are regenerated.
         const [previous] = await db()

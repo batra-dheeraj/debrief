@@ -8,6 +8,7 @@ import {
 } from "@debrief/ui/components/card";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTheme } from "next-themes";
+import { OwnKeyCard } from "@/components/own-key-card";
 import { SiteHeader } from "@/components/site-header";
 import { API_URL } from "@/lib/config";
 
@@ -33,6 +34,7 @@ function Settings() {
             </p>
           </CardContent>
         </Card>
+        <OwnKeyCard />
         <Card>
           <CardHeader>
             <CardTitle>Appearance</CardTitle>

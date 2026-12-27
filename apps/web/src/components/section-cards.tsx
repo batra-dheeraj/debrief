@@ -8,13 +8,25 @@ import {
 } from "@debrief/ui/components/card";
 import { Skeleton } from "@debrief/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { OWN_KEY_HASH } from "@/components/own-key-card";
 import { formatDuration } from "@/lib/format";
 
 function usageText(stats: Stats | undefined) {
   if (stats?.limitMs == null) return "Total audio recorded";
   const limit = Math.round(stats.limitMs / 60_000);
   if (stats.usedMs >= stats.limitMs)
-    return `All ${limit} minutes used. New audio isn’t transcribed.`;
+    return stats.ownKeyEnd ? (
+      `All ${limit} minutes used. Now using your AssemblyAI key.`
+    ) : (
+      <span>
+        All {limit} minutes used.{" "}
+        <Link to="/settings" hash={OWN_KEY_HASH} className="underline underline-offset-4">
+          Add your own key
+        </Link>{" "}
+        to keep recording.
+      </span>
+    );
   return `${Math.ceil(stats.usedMs / 60_000)} of ${limit} minutes used`;
 }
 

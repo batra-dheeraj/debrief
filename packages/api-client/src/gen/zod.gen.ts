@@ -134,7 +134,8 @@ export const zStats = z.object({
     openActionItems: z.int(),
     processing: z.int(),
     usedMs: z.int(),
-    limitMs: z.int().nullable()
+    limitMs: z.int().nullable(),
+    ownKeyEnd: z.string().nullable()
 });
 
 export const zExtensionToken = z.object({
@@ -331,3 +332,17 @@ export const zGetStatsResponse = zStats;
  * Token
  */
 export const zCreateExtensionTokenResponse = zExtensionToken;
+
+/**
+ * Removed
+ */
+export const zRemoveAssemblyaiKeyResponse = z.void();
+
+export const zSaveAssemblyaiKeyBody = z.object({
+    key: z.string().min(1).max(200)
+});
+
+/**
+ * Saved
+ */
+export const zSaveAssemblyaiKeyResponse = z.void();

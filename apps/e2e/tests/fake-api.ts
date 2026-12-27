@@ -109,6 +109,7 @@ export async function fakeApi(
         processing: 0,
         usedMs: 0,
         limitMs: 3_600_000,
+        ownKeyEnd: null,
       });
     }
     if (pathname === "/v1/meetings") return json(route, { items: [], nextCursor: null });

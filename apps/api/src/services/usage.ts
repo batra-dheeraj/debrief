@@ -3,6 +3,7 @@ import { db } from "../db/client.js";
 import { transcriptionUsage, transcripts } from "../db/schema.js";
 import { env } from "../env.js";
 import { ExpectedError } from "../lib/errors.js";
+import { getOwnKey } from "./own-key.js";
 
 /**
  * Per-user transcription allowance. Minutes are reserved before audio goes to AssemblyAI and kept
@@ -22,7 +23,7 @@ export function usageLimitMs(): number | null {
 
 function limitError(limitMs: number) {
   return new UsageLimitError(
-    `You have used your ${Math.round(limitMs / 60_000)} minutes of recording time.`,
+    `You have used your ${Math.round(limitMs / 60_000)} minutes of recording time. To keep going, add your own AssemblyAI key in Settings.`,
   );
 }
 
@@ -34,14 +35,22 @@ export async function usedMs(userId: string): Promise<number> {
   return row?.usedMs ?? 0;
 }
 
-/** Throws when the user has no recording time left. */
+/** Throws when the user has no recording time left, and no key of their own to go on with. */
 export async function assertHasTime(userId: string) {
   const limit = usageLimitMs();
-  if (limit !== null && (await usedMs(userId)) >= limit) throw limitError(limit);
+  if (limit === null || (await usedMs(userId)) < limit) return;
+  if (!(await getOwnKey(userId))) throw limitError(limit);
 }
 
-/** Takes up to `wantedMs` from the allowance and returns what was granted (null = unlimited). */
-export async function reserveTime(userId: string, wantedMs: number): Promise<number | null> {
+/**
+ * Takes up to `wantedMs` from the allowance and returns what was granted (null = unlimited).
+ * With `allOrNothing` it throws when that isn't enough, instead of granting a part.
+ */
+export async function reserveTime(
+  userId: string,
+  wantedMs: number,
+  allOrNothing = false,
+): Promise<number | null> {
   const limit = usageLimitMs();
   if (limit === null) return null;
   return db().transaction(async (tx) => {
@@ -53,8 +62,9 @@ export async function reserveTime(userId: string, wantedMs: number): Promise<num
       .where(eq(transcriptionUsage.userId, userId))
       .for("update");
     const left = limit - (row?.usedMs ?? 0);
-    if (left <= 0) throw limitError(limit);
-    const granted = Math.min(left, Math.max(Math.round(wantedMs), MIN_CHARGE_MS));
+    const wanted = Math.max(Math.round(wantedMs), MIN_CHARGE_MS);
+    if (left <= 0 || (allOrNothing && left < wanted)) throw limitError(limit);
+    const granted = Math.min(left, wanted);
     await tx
       .update(transcriptionUsage)
       .set({ usedMs: sql`${transcriptionUsage.usedMs} + ${granted}` })

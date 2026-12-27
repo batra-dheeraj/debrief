@@ -11,6 +11,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
       "Meeting recordings: when you start a recording, the audio of the Google Meet tab and, if you allow it, your microphone. The extension records only between the moment you press Record and the moment the recording stops.",
       "Meeting details: the Meet code, title, start and end time, and the participant names shown in the call.",
       "Content made from recordings: transcripts, speaker labels and notes.",
+      "Your own AssemblyAI key, if you add one. It is stored encrypted and used only to process your meetings. You can remove it in Settings at any time.",
       "Sign-in security data: your IP address and browser type, kept with your login session.",
     ],
   },
@@ -27,6 +28,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     body: [
       "Railway hosts the Debrief app, its database and the stored recordings.",
       "AssemblyAI receives the recording to create the transcript, and the transcript to write the notes.",
+      "If you add your own AssemblyAI key, recordings made with it go to your AssemblyAI account. Your agreement and data settings with AssemblyAI apply to them, including whether it may use them to train its models.",
       "Sentry receives technical error reports when something breaks, such as the type of error and where in our code it happened. Debrief leaves out recordings, transcripts, notes, names and email addresses.",
       "Google handles sign-in if you choose Continue with Google.",
     ],

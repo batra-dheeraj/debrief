@@ -75,8 +75,13 @@ async function notesWithClaudeCode(system: string, user: string): Promise<NotesR
   }
 }
 
-async function notesWithAssemblyAI(system: string, user: string): Promise<NotesResult> {
+async function notesWithAssemblyAI(
+  system: string,
+  user: string,
+  apiKey?: string,
+): Promise<NotesResult> {
   const res = await aai.chatJson({
+    apiKey,
     schemaName: "meeting_notes",
     jsonSchema: notesJsonSchema(),
     messages: [
@@ -91,8 +96,15 @@ async function notesWithAssemblyAI(system: string, user: string): Promise<NotesR
   };
 }
 
-/** Turn a rendered transcript into structured notes with the configured provider. */
-export function generateNotes(system: string, transcript: string): Promise<NotesResult> {
+/**
+ * Turn a rendered transcript into structured notes with the configured provider. `assemblyaiKey`
+ * is the user's own key, and only matters when that provider is AssemblyAI.
+ */
+export function generateNotes(
+  system: string,
+  transcript: string,
+  assemblyaiKey?: string,
+): Promise<NotesResult> {
   const user = `Meeting transcript:\n\n${transcript}`;
   switch (env().NOTES_LLM_PROVIDER) {
     case "anthropic":
@@ -100,6 +112,6 @@ export function generateNotes(system: string, transcript: string): Promise<Notes
     case "claude-code":
       return notesWithClaudeCode(system, user);
     case "assemblyai":
-      return notesWithAssemblyAI(system, user);
+      return notesWithAssemblyAI(system, user, assemblyaiKey);
   }
 }

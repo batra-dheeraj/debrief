@@ -38,6 +38,7 @@ import { NotesView } from "@/components/meeting/notes-view";
 import { SpeakerNames } from "@/components/meeting/speaker-names";
 import { TranscriptView } from "@/components/meeting/transcript-view";
 import { useMeeting } from "@/components/meeting/use-meeting";
+import { OWN_KEY_HASH } from "@/components/own-key-card";
 import { SiteHeader } from "@/components/site-header";
 import { StatusBadge } from "@/components/status-badge";
 import { formatDate, formatDuration, isProcessing, STATUS_LABEL } from "@/lib/format";
@@ -260,9 +261,19 @@ function MeetingPage() {
                 <p className="font-medium text-destructive">Processing failed</p>
                 <p className="text-sm text-muted-foreground">{m.error ?? "Unknown error"}</p>
               </div>
-              <Button onClick={() => retry.mutate(path)} disabled={retry.isPending}>
-                <RotateCcw /> Retry
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {/* The API says so in the message when a key would help. */}
+                {m.error?.includes("own AssemblyAI key") ? (
+                  <Button asChild variant="outline">
+                    <Link to="/settings" hash={OWN_KEY_HASH}>
+                      Open key settings
+                    </Link>
+                  </Button>
+                ) : null}
+                <Button onClick={() => retry.mutate(path)} disabled={retry.isPending}>
+                  <RotateCcw /> Retry
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ) : isProcessing(m.status) && m.status !== "structuring" ? (
