@@ -227,3 +227,21 @@ test("a broken page alerts us without quoting it", async ({ page, context }) => 
   await expect.poll(() => reports.join()).toContain("Cannot read");
   expect(reports.join()).not.toMatch(/Priya|breadcrumbs|ip_address/);
 });
+
+test("an ordinary API error isn't reported as a crash", async ({ page, context }) => {
+  await fakeApi(context, {
+    signedIn: true,
+    replies: { "/v1/public/config": config({ sentryDsn: "https://key@sentry.test/1" }) },
+  });
+  const reports: string[] = [];
+  await context.route("https://sentry.test/**", (route) => {
+    reports.push(route.request().postData() ?? "");
+    return route.fulfill({ json: {} });
+  });
+  const loaded = page.waitForResponse(/error-reports/);
+  await page.goto(`/meetings/${ID}`);
+  await loaded;
+  await expect(page.getByText("Not found")).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(reports).toEqual([]);
+});

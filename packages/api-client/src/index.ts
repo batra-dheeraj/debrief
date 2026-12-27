@@ -7,10 +7,12 @@ export * as schemas from "./gen/zod.gen";
 export { client };
 
 /** Errors thrown by the generated client are the API's `{ error }` body. */
+export function isApiError(err: unknown): err is { error: string } {
+  return !!err && typeof err === "object" && "error" in err && typeof err.error === "string";
+}
+
 export function errorMessage(err: unknown): string {
-  if (err && typeof err === "object" && "error" in err && typeof err.error === "string") {
-    return err.error;
-  }
+  if (isApiError(err)) return err.error;
   if (err instanceof Error) return err.message;
   return "Something went wrong";
 }

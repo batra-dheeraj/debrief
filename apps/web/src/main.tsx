@@ -1,5 +1,10 @@
 import "@debrief/ui/globals.css";
-import { configureApiClient, errorMessage, getPublicConfigOptions } from "@debrief/api-client";
+import {
+  configureApiClient,
+  errorMessage,
+  getPublicConfigOptions,
+  isApiError,
+} from "@debrief/api-client";
 import { TooltipProvider } from "@debrief/ui/components/tooltip";
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
@@ -32,8 +37,11 @@ const reports = queryClient
     return reportError;
   })
   .catch(() => null);
-// React keeps errors it handles to itself, so they need passing on.
-const onReactError = (err: unknown) => void reports.then((report) => report?.(err));
+// React keeps errors it handles to itself, so they need passing on. Not the API's own answers, such
+// as "Meeting not found": the page shows those, and the server reports its failures itself.
+const onReactError = (err: unknown) => {
+  if (!isApiError(err)) void reports.then((report) => report?.(err));
+};
 
 const router = createRouter({
   routeTree,
