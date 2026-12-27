@@ -22,7 +22,7 @@ import {
   TableRow,
 } from "@debrief/ui/components/table";
 import { type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { AudioLines, Search } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { formatDate, formatDuration, isProcessing, STATUS_LABEL } from "@/lib/format";
@@ -133,7 +133,15 @@ export function MeetingsTable() {
                   }
                 >
                   <TableCell className="max-w-[28rem]">
-                    <div className="truncate font-medium">{m.title}</div>
+                    {/* The link is for the keyboard and new tabs; the whole row takes clicks. */}
+                    <Link
+                      to="/meetings/$meetingId"
+                      params={{ meetingId: m.id }}
+                      onClick={(e) => e.stopPropagation()}
+                      className="block truncate rounded-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    >
+                      {m.title}
+                    </Link>
                     {m.tldr ? (
                       <div className="truncate text-sm text-muted-foreground">{m.tldr}</div>
                     ) : null}
