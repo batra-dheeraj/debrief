@@ -58,7 +58,8 @@ const SCRIPT = LINES.map((line) => {
   clock = spoken + (line.note ? 850 : 450);
   return { ...line, lead, key, start, spoken, takeoff, landed: takeoff + FLIGHT };
 });
-const TALK_ENDS = SCRIPT.at(-1)?.spoken ?? 0;
+// Not .at(-1): browsers from before 2022 lack it, and it took the whole page down.
+const TALK_ENDS = SCRIPT[SCRIPT.length - 1]?.spoken ?? 0;
 const END = clock + 900;
 
 /** The meeting and its notes, side by side. Plays once when it scrolls into view. */

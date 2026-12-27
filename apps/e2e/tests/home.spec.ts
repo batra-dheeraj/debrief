@@ -21,6 +21,14 @@ test.describe("on a computer", () => {
     await expectNoSidewaysScroll(page);
   });
 
+  test("opens in browsers from before Array.at", async ({ page, context }) => {
+    await context.addInitScript("delete Array.prototype.at");
+    await fakeApi(context);
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "Add to Chrome" }).first()).toBeVisible();
+    await expect(page.getByText("Something went wrong")).toBeHidden();
+  });
+
   test("offers the download until there is a store listing", async ({ page, context }) => {
     await fakeApi(context, {
       replies: { "/v1/public/config": config({ chromeStoreUrl: null }) },
