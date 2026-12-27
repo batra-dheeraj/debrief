@@ -68,6 +68,7 @@ const TOPICS: { id: string; title: string; body: ReactNode }[] = [
         <li>Tick off to-dos on the Meetings page or inside a meeting.</li>
         <li>Click a time in the topics or transcript to hear that moment.</li>
         <li>Open the menu at the top right of a meeting to copy, export or delete it.</li>
+        <li>To delete your whole account, go to Settings.</li>
         <li>AI writes the notes, so check anything important against the transcript.</li>
       </ul>
     ),

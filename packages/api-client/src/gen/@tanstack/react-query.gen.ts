@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { completeRecording, createExtensionToken, createMeeting, createRecordingUploadUrl, deleteMeeting, exportMeeting, getMe, getMeeting, getNotes, getPublicConfig, getRecordingUrl, getStats, getTranscript, listMeetings, listOpenActionItems, type Options, regenerateNotes, removeAssemblyaiKey, renameSpeaker, retryMeeting, saveAssemblyaiKey, updateActionItem, updateMeeting } from '../sdk.gen';
-import type { CompleteRecordingData, CompleteRecordingError, CompleteRecordingResponse, CreateExtensionTokenData, CreateExtensionTokenError, CreateExtensionTokenResponse, CreateMeetingData, CreateMeetingError, CreateMeetingResponse, CreateRecordingUploadUrlData, CreateRecordingUploadUrlError, CreateRecordingUploadUrlResponse, DeleteMeetingData, DeleteMeetingError, DeleteMeetingResponse, ExportMeetingData, ExportMeetingError, ExportMeetingResponse, GetMeData, GetMeError, GetMeetingData, GetMeetingError, GetMeetingResponse, GetMeResponse, GetNotesData, GetNotesError, GetNotesResponse, GetPublicConfigData, GetPublicConfigResponse, GetRecordingUrlData, GetRecordingUrlError, GetRecordingUrlResponse, GetStatsData, GetStatsError, GetStatsResponse, GetTranscriptData, GetTranscriptError, GetTranscriptResponse, ListMeetingsData, ListMeetingsError, ListMeetingsResponse, ListOpenActionItemsData, ListOpenActionItemsError, ListOpenActionItemsResponse, RegenerateNotesData, RegenerateNotesError, RemoveAssemblyaiKeyData, RemoveAssemblyaiKeyError, RemoveAssemblyaiKeyResponse, RenameSpeakerData, RenameSpeakerError, RenameSpeakerResponse, RetryMeetingData, RetryMeetingError, RetryMeetingResponse, SaveAssemblyaiKeyData, SaveAssemblyaiKeyError, SaveAssemblyaiKeyResponse, UpdateActionItemData, UpdateActionItemError, UpdateActionItemResponse, UpdateMeetingData, UpdateMeetingError, UpdateMeetingResponse } from '../types.gen';
+import { completeRecording, createExtensionToken, createMeeting, createRecordingUploadUrl, deleteAccount, deleteMeeting, exportMeeting, getMe, getMeeting, getNotes, getPublicConfig, getRecordingUrl, getStats, getTranscript, listMeetings, listOpenActionItems, type Options, regenerateNotes, removeAssemblyaiKey, renameSpeaker, retryMeeting, saveAssemblyaiKey, updateActionItem, updateMeeting } from '../sdk.gen';
+import type { CompleteRecordingData, CompleteRecordingError, CompleteRecordingResponse, CreateExtensionTokenData, CreateExtensionTokenError, CreateExtensionTokenResponse, CreateMeetingData, CreateMeetingError, CreateMeetingResponse, CreateRecordingUploadUrlData, CreateRecordingUploadUrlError, CreateRecordingUploadUrlResponse, DeleteAccountData, DeleteAccountError, DeleteAccountResponse, DeleteMeetingData, DeleteMeetingError, DeleteMeetingResponse, ExportMeetingData, ExportMeetingError, ExportMeetingResponse, GetMeData, GetMeError, GetMeetingData, GetMeetingError, GetMeetingResponse, GetMeResponse, GetNotesData, GetNotesError, GetNotesResponse, GetPublicConfigData, GetPublicConfigResponse, GetRecordingUrlData, GetRecordingUrlError, GetRecordingUrlResponse, GetStatsData, GetStatsError, GetStatsResponse, GetTranscriptData, GetTranscriptError, GetTranscriptResponse, ListMeetingsData, ListMeetingsError, ListMeetingsResponse, ListOpenActionItemsData, ListOpenActionItemsError, ListOpenActionItemsResponse, RegenerateNotesData, RegenerateNotesError, RemoveAssemblyaiKeyData, RemoveAssemblyaiKeyError, RemoveAssemblyaiKeyResponse, RenameSpeakerData, RenameSpeakerError, RenameSpeakerResponse, RetryMeetingData, RetryMeetingError, RetryMeetingResponse, SaveAssemblyaiKeyData, SaveAssemblyaiKeyError, SaveAssemblyaiKeyResponse, UpdateActionItemData, UpdateActionItemError, UpdateActionItemResponse, UpdateMeetingData, UpdateMeetingError, UpdateMeetingResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -394,6 +394,23 @@ export const exportMeetingOptions = (options: Options<ExportMeetingData>) => que
     },
     queryKey: exportMeetingQueryKey(options)
 });
+
+/**
+ * Delete the signed-in user's account, with all their meetings and audio
+ */
+export const deleteAccountMutation = (options?: Partial<Options<DeleteAccountData>>): UseMutationOptions<DeleteAccountResponse, DeleteAccountError, Options<DeleteAccountData>> => {
+    const mutationOptions: UseMutationOptions<DeleteAccountResponse, DeleteAccountError, Options<DeleteAccountData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteAccount({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export const getMeQueryKey = (options?: Options<GetMeData>) => createQueryKey('getMe', options);
 

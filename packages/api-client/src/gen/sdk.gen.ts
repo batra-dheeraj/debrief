@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CompleteRecordingData, CompleteRecordingErrors, CompleteRecordingResponses, CreateExtensionTokenData, CreateExtensionTokenErrors, CreateExtensionTokenResponses, CreateMeetingData, CreateMeetingErrors, CreateMeetingResponses, CreateRecordingUploadUrlData, CreateRecordingUploadUrlErrors, CreateRecordingUploadUrlResponses, DeleteMeetingData, DeleteMeetingErrors, DeleteMeetingResponses, ExportMeetingData, ExportMeetingErrors, ExportMeetingResponses, GetMeData, GetMeErrors, GetMeetingData, GetMeetingErrors, GetMeetingResponses, GetMeResponses, GetNotesData, GetNotesErrors, GetNotesResponses, GetPublicConfigData, GetPublicConfigResponses, GetRecordingUrlData, GetRecordingUrlErrors, GetRecordingUrlResponses, GetStatsData, GetStatsErrors, GetStatsResponses, GetTranscriptData, GetTranscriptErrors, GetTranscriptResponses, ListMeetingsData, ListMeetingsErrors, ListMeetingsResponses, ListOpenActionItemsData, ListOpenActionItemsErrors, ListOpenActionItemsResponses, RegenerateNotesData, RegenerateNotesErrors, RegenerateNotesResponses, RemoveAssemblyaiKeyData, RemoveAssemblyaiKeyErrors, RemoveAssemblyaiKeyResponses, RenameSpeakerData, RenameSpeakerErrors, RenameSpeakerResponses, RetryMeetingData, RetryMeetingErrors, RetryMeetingResponses, SaveAssemblyaiKeyData, SaveAssemblyaiKeyErrors, SaveAssemblyaiKeyResponses, UpdateActionItemData, UpdateActionItemErrors, UpdateActionItemResponses, UpdateMeetingData, UpdateMeetingErrors, UpdateMeetingResponses } from './types.gen';
+import type { CompleteRecordingData, CompleteRecordingErrors, CompleteRecordingResponses, CreateExtensionTokenData, CreateExtensionTokenErrors, CreateExtensionTokenResponses, CreateMeetingData, CreateMeetingErrors, CreateMeetingResponses, CreateRecordingUploadUrlData, CreateRecordingUploadUrlErrors, CreateRecordingUploadUrlResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteMeetingData, DeleteMeetingErrors, DeleteMeetingResponses, ExportMeetingData, ExportMeetingErrors, ExportMeetingResponses, GetMeData, GetMeErrors, GetMeetingData, GetMeetingErrors, GetMeetingResponses, GetMeResponses, GetNotesData, GetNotesErrors, GetNotesResponses, GetPublicConfigData, GetPublicConfigResponses, GetRecordingUrlData, GetRecordingUrlErrors, GetRecordingUrlResponses, GetStatsData, GetStatsErrors, GetStatsResponses, GetTranscriptData, GetTranscriptErrors, GetTranscriptResponses, ListMeetingsData, ListMeetingsErrors, ListMeetingsResponses, ListOpenActionItemsData, ListOpenActionItemsErrors, ListOpenActionItemsResponses, RegenerateNotesData, RegenerateNotesErrors, RegenerateNotesResponses, RemoveAssemblyaiKeyData, RemoveAssemblyaiKeyErrors, RemoveAssemblyaiKeyResponses, RenameSpeakerData, RenameSpeakerErrors, RenameSpeakerResponses, RetryMeetingData, RetryMeetingErrors, RetryMeetingResponses, SaveAssemblyaiKeyData, SaveAssemblyaiKeyErrors, SaveAssemblyaiKeyResponses, UpdateActionItemData, UpdateActionItemErrors, UpdateActionItemResponses, UpdateMeetingData, UpdateMeetingErrors, UpdateMeetingResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -252,6 +252,19 @@ export const exportMeeting = <ThrowOnError extends boolean = false>(options: Opt
             type: 'apiKey'
         }, { scheme: 'bearer', type: 'http' }],
     url: '/v1/meetings/{id}/export',
+    ...options
+});
+
+/**
+ * Delete the signed-in user's account, with all their meetings and audio
+ */
+export const deleteAccount = <ThrowOnError extends boolean = false>(options?: Options<DeleteAccountData, ThrowOnError>): RequestResult<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError> => (options?.client ?? client).delete<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'better-auth.session_token',
+            type: 'apiKey'
+        }, { scheme: 'bearer', type: 'http' }],
+    url: '/v1/me',
     ...options
 });
 

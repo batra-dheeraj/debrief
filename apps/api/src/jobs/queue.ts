@@ -1,6 +1,7 @@
 import { PgBoss } from "pg-boss";
 import { env } from "../env.js";
 import { reportError } from "../lib/error-reports.js";
+import { sweepDeletedAccount } from "../services/account.js";
 import {
   ingestTranscript,
   pollPendingTranscripts,
@@ -14,15 +15,25 @@ type Jobs = {
   structure: { meetingId: string };
   "ingest-transcript": { assemblyaiId: string };
   "poll-transcripts": Record<string, never>;
+  "sweep-deleted-account": { userId: string };
 };
 export type JobName = keyof Jobs;
 
 const RETRY_LIMIT = 2;
 let boss: PgBoss | undefined;
 
-export async function enqueue<N extends JobName>(name: N, data: Jobs[N]) {
+export async function enqueue<N extends JobName>(
+  name: N,
+  data: Jobs[N],
+  options: { startAfter?: number } = {},
+) {
   if (!boss) throw new Error("Job queue not started");
-  await boss.send(name, data, { retryLimit: RETRY_LIMIT, retryDelay: 30, retryBackoff: true });
+  await boss.send(name, data, {
+    retryLimit: RETRY_LIMIT,
+    retryDelay: 30,
+    retryBackoff: true,
+    ...options,
+  });
 }
 
 export async function startQueue() {
@@ -34,6 +45,7 @@ export async function startQueue() {
     "structure",
     "ingest-transcript",
     "poll-transcripts",
+    "sweep-deleted-account",
   ] as const) {
     await boss.createQueue(name);
   }
@@ -52,6 +64,9 @@ export async function startQueue() {
   await boss.work("poll-transcripts", async () => {
     await pollPendingTranscripts(enqueue);
     await restartStuckNotes(enqueue);
+  });
+  await boss.work<Jobs["sweep-deleted-account"]>("sweep-deleted-account", async ([job]) => {
+    if (job) await sweepDeletedAccount(job.data.userId);
   });
   await boss.schedule("poll-transcripts", "* * * * *");
   console.log("[pg-boss] workers started");

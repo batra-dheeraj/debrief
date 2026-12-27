@@ -4,6 +4,7 @@ import {
   GetObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -28,8 +29,11 @@ function s3() {
 }
 
 export function recordingKey(userId: string, meetingId: string, ext: string) {
-  return `recordings/${userId}/${meetingId}.${ext}`;
+  return `${recordingFolder(userId)}${meetingId}.${ext}`;
 }
+
+/** Ends in a slash, so one user's id can't match the start of another's. */
+const recordingFolder = (userId: string) => `recordings/${userId}/`;
 
 export async function presignUpload(key: string, contentType: string, expiresIn = 3600) {
   return getSignedUrl(
@@ -71,6 +75,22 @@ export async function getObjectEnd(key: string, size: number, bytes: number): Pr
 
 export async function deleteObject(key: string) {
   await s3().send(new DeleteObjectCommand({ Bucket: env().S3_BUCKET, Key: key }));
+}
+
+/** Deletes every recording of one user, including files no meeting points to any more. */
+export async function deleteRecordingsOf(userId: string) {
+  let next: string | undefined;
+  do {
+    const page = await s3().send(
+      new ListObjectsV2Command({
+        Bucket: env().S3_BUCKET,
+        Prefix: recordingFolder(userId),
+        ContinuationToken: next,
+      }),
+    );
+    for (const { Key } of page.Contents ?? []) if (Key) await deleteObject(Key);
+    next = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (next);
 }
 
 /** Creates the recordings bucket if it doesn't exist (handy for local S3 like SeaweedFS). */

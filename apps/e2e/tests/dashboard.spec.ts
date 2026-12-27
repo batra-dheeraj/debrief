@@ -394,3 +394,43 @@ test("the theme can be changed from the side panel", async ({ page, context }) =
   await page.getByRole("menuitemradio", { name: "Light" }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
+
+test("an account is deleted only after typing its email", async ({ page, context }) => {
+  let down = true;
+  let asked = 0;
+  const api = await fakeApi(context, {
+    signedIn: true,
+    replies: {
+      "DELETE /v1/me": (route) => {
+        asked++;
+        if (down) {
+          return route
+            .fulfill({ status: 500, json: { error: "Server error" } })
+            .then(() => undefined);
+        }
+        api.signedIn = false;
+        return route.fulfill({ status: 204 }).then(() => undefined);
+      },
+      "POST /api/auth/sign-out": { success: true },
+    },
+  });
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Delete account" }).click();
+  const dialog = page.getByRole("alertdialog");
+  const confirm = dialog.getByRole("button", { name: "Delete account" });
+  const email = dialog.getByLabel("Type maya@example.com to confirm");
+  await expect(confirm).toBeDisabled();
+  await email.fill("someone@example.com");
+  await email.press("Enter");
+  await expect(confirm).toBeDisabled();
+  expect(asked).toBe(0);
+  await email.fill("Maya@example.com");
+  await confirm.click();
+  await expect(dialog.getByText("Server error")).toBeVisible();
+  down = false;
+  await confirm.click();
+  await expect(page.getByText("Your account is deleted")).toBeVisible();
+  await expect(page).toHaveURL("/");
+  await page.goto("/meetings");
+  await expect(page).toHaveURL(/\/login\?/);
+});

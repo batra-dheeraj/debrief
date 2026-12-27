@@ -1,5 +1,6 @@
 import { Button } from "@debrief/ui/components/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { DeleteAccount } from "@/components/delete-account";
 import { OwnKeyCard } from "@/components/own-key-card";
 import { Page, PageTitle } from "@/components/page";
 import { SettingsSection } from "@/components/settings-section";
@@ -26,6 +27,7 @@ function Settings() {
             <Link to="/extension/connect">Connect extension</Link>
           </Button>
         </SettingsSection>
+        <DeleteAccount email={me.email} />
       </div>
     </Page>
   );

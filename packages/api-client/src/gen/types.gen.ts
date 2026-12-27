@@ -711,6 +711,31 @@ export type ExportMeetingResponses = {
 
 export type ExportMeetingResponse = ExportMeetingResponses[keyof ExportMeetingResponses];
 
+export type DeleteAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me';
+};
+
+export type DeleteAccountErrors = {
+    /**
+     * Not signed in
+     */
+    401: ApiError;
+};
+
+export type DeleteAccountError = DeleteAccountErrors[keyof DeleteAccountErrors];
+
+export type DeleteAccountResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
+
 export type GetMeData = {
     body?: never;
     path?: never;

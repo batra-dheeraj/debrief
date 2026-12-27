@@ -39,7 +39,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
       "Recordings, transcripts and notes stay in your account until you delete the meeting. Deleting a meeting removes them from the Debrief database and storage.",
       "AssemblyAI keeps its own copies for a limited time under its data retention policy. Deleting a meeting in Debrief does not delete those copies early.",
       "While recording, audio is kept temporarily in your browser and removed after a successful upload.",
-      "To delete your whole account, contact us.",
+      "You can delete your whole account in Settings. That removes your profile, meetings, recordings and saved AssemblyAI key from Debrief for good. A recording that is still uploading at that moment is removed within a few hours.",
     ],
   },
   {
@@ -57,7 +57,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: "Contact",
     body: [
-      "Debrief is operated by Dheeraj Batra. For questions or deletion requests, use the developer contact email on the Debrief page in the Chrome Web Store.",
+      "Debrief is operated by Dheeraj Batra. For questions, use the developer contact email on the Debrief page in the Chrome Web Store.",
     ],
   },
 ];

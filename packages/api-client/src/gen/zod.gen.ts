@@ -331,6 +331,11 @@ export const zExportMeetingQuery = z.object({
 export const zExportMeetingResponse = z.string();
 
 /**
+ * Deleted
+ */
+export const zDeleteAccountResponse = z.void();
+
+/**
  * User
  */
 export const zGetMeResponse = zUser;

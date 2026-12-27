@@ -5,6 +5,7 @@ import type { AppEnv } from "../context.js";
 import { db } from "../db/client.js";
 import { user } from "../db/schema.js";
 import { isKeyAccepted } from "../lib/assemblyai.js";
+import { deleteAccount } from "../services/account.js";
 import { getOwnKey, removeOwnKey, saveOwnKey } from "../services/own-key.js";
 import { usageLimitMs, usedMs } from "../services/usage.js";
 import { ErrorSchema, errorResponses, StatsSchema, security, UserSchema } from "./schemas.js";
@@ -20,6 +21,16 @@ const meRoute = createRoute({
     200: { description: "User", content: { "application/json": { schema: UserSchema } } },
     401: errorResponses[401],
   },
+});
+
+const deleteRoute = createRoute({
+  method: "delete",
+  path: "/me",
+  operationId: "deleteAccount",
+  tags: ["Account"],
+  summary: "Delete the signed-in user's account, with all their meetings and audio",
+  security,
+  responses: { 204: { description: "Deleted" }, 401: errorResponses[401] },
 });
 
 const statsRoute = createRoute({
@@ -106,6 +117,10 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
       .where(eq(user.id, c.get("userId")));
     if (!u) return c.json({ error: "Unauthorized" }, 401);
     return c.json({ id: u.id, name: u.name, email: u.email, image: u.image }, 200);
+  })
+  .openapi(deleteRoute, async (c) => {
+    await deleteAccount(c.get("userId"));
+    return c.body(null, 204);
   })
   .openapi(statsRoute, async (c) => {
     const userId = c.get("userId");
