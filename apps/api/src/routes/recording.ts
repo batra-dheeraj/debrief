@@ -14,6 +14,7 @@ import {
   recordingKey,
 } from "../lib/storage.js";
 import { WEBM_END_BYTES, webmDurationMs } from "../lib/webm.js";
+import { SECOND_TRY_LANGUAGE } from "../services/pipeline.js";
 import { getOwnedMeeting } from "./helpers.js";
 import { toMeetingDtos } from "./meetings.js";
 import { conflictResponse, errorResponses, IdParam, MeetingSchema, security } from "./schemas.js";
@@ -238,7 +239,11 @@ export const recordingRoutes = new OpenAPIHono<AppEnv>()
     const m = await getOwnedMeeting(c.get("userId"), id);
     if (m.status !== "failed") return c.json({ error: "Only failed meetings can be retried" }, 409);
     const [t] = await db().select().from(transcripts).where(eq(transcripts.meetingId, id));
-    if (t?.completedAt) {
+    if (t?.completedAt && !t.text && t.language !== SECOND_TRY_LANGUAGE) {
+      // Notes can't come from an empty transcript, so listen again instead.
+      await db().update(meetings).set({ status: "queued", error: null }).where(eq(meetings.id, id));
+      await enqueue("transcribe", { meetingId: id, language: SECOND_TRY_LANGUAGE });
+    } else if (t?.completedAt) {
       await db()
         .update(meetings)
         .set({ status: "structuring", error: null })

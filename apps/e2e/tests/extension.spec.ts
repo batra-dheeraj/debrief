@@ -1,8 +1,10 @@
 import { mkdtempSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type BrowserContext, test as base, chromium, expect, type Worker } from "@playwright/test";
-import { fakeApi, ID } from "./fake-api";
+import { fakeApi, ID, meeting } from "./fake-api";
 
 const EXTENSION = join(import.meta.dirname, "../../extension/.output/chrome-mv3");
 const CALL = "https://meet.google.com/abc-defg-hij";
@@ -97,6 +99,36 @@ test("stops when the call is left or the account disconnected, but not on reload
   expect(await get(worker, "auth")).toBeFalsy();
 });
 
+test("stops on the screen Meet shows after leaving", async ({ chrome: { context, worker } }) => {
+  const call = await context.newPage();
+  await call.goto(CALL);
+  const tabId = await worker.evaluate(
+    async () => (await chrome.tabs.query({ url: "https://meet.google.com/*" }))[0]?.id,
+  );
+  const phase = async () => ((await get(worker, "recording")) as { phase?: string } | null)?.phase;
+  const show = (html: string) =>
+    call.evaluate((h) => {
+      document.body.innerHTML = h;
+    }, html);
+  await set(worker, {
+    auth: AUTH,
+    recording: {
+      meetingId: ID,
+      tabId,
+      meetCode: "abc-defg-hij",
+      startedAt: Date.now(),
+      phase: "recording",
+      micEnabled: true,
+    },
+  });
+  // The same words inside a call, such as on a shared screen or in the chat, change nothing.
+  await show("<div data-participant-id=1></div><h1>You left the meeting</h1>");
+  await call.waitForTimeout(3000);
+  expect(await phase()).toBe("recording");
+  await show("<h1>You left the meeting</h1>");
+  await expect.poll(phase).not.toBe("recording");
+});
+
 test("connects to the dashboard and follows setup to the first meeting", async ({ chrome: c }) => {
   const api = await fakeApi(c.context, { signedIn: true });
   const page = await c.context.newPage();
@@ -109,3 +141,64 @@ test("connects to the dashboard and follows setup to the first meeting", async (
     timeout: 10_000,
   });
 });
+
+/** A real local server, because requests from the extension's background can't be faked in the page. */
+async function backgroundApi(status: "recording" | "ready") {
+  const calls: string[] = [];
+  const server = createServer((req, res) => {
+    calls.push(`${req.method} ${req.url} ${req.headers.authorization}`);
+    res.setHeader("content-type", "application/json");
+    if (req.method === "GET") res.end(JSON.stringify(meeting({ status })));
+    else res.writeHead(204).end();
+  });
+  await new Promise<void>((done) => server.listen(0, done));
+  const apiUrl = `http://localhost:${(server.address() as AddressInfo).port}`;
+  return { calls, auth: { ...AUTH, apiUrl }, close: () => server.close() };
+}
+
+for (const status of ["recording", "ready"] as const) {
+  test(`dismissing an upload deletes its audio (meeting is ${status})`, async ({ chrome: c }) => {
+    const api = await backgroundApi(status);
+    const popup = await c.context.newPage();
+    await popup.goto(`chrome-extension://${c.id}/popup.html`);
+    const chunks = (add: boolean) =>
+      popup.evaluate(
+        ([meetingId, add]) =>
+          new Promise<number>((done) => {
+            const req = indexedDB.open("dictai", 1);
+            req.onupgradeneeded = () =>
+              req.result
+                .createObjectStore("chunks", { keyPath: ["meetingId", "seq"] })
+                .createIndex("meetingId", "meetingId");
+            req.onsuccess = () => {
+              const store = req.result.transaction("chunks", "readwrite").objectStore("chunks");
+              if (add) store.put({ meetingId, seq: 0, blob: new Blob(["audio"]) });
+              const count = store.count();
+              count.onsuccess = () => {
+                req.result.close();
+                done(count.result);
+              };
+            };
+          }),
+        [ID, add] as const,
+      );
+    expect(await chunks(true)).toBe(1);
+    await set(c.worker, {
+      auth: api.auth,
+      consent: true,
+      pendingUploads: [{ meetingId: ID, title: "M", error: "Upload failed", at: Date.now() }],
+    });
+    await popup.getByTitle("Dismiss").click();
+    await expect(popup.getByText("Uploads that need attention")).toBeHidden();
+    await expect.poll(() => chunks(false)).toBe(0);
+    // A meeting whose upload did arrive must survive.
+    const removal = `DELETE /v1/meetings/${ID} Bearer t`;
+    if (status === "recording") await expect.poll(() => api.calls).toContain(removal);
+    else {
+      await expect.poll(() => api.calls).toContain(`GET /v1/meetings/${ID} Bearer t`);
+      await popup.waitForTimeout(500);
+      expect(api.calls).not.toContain(removal);
+    }
+    api.close();
+  });
+}

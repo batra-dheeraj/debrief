@@ -81,6 +81,8 @@ function MeetingPage() {
   const path = { path: { id: meetingId } };
   const navigate = useNavigate();
   const audioRef = useRef<HTMLAudioElement>(null);
+  /** Set while the player looks for the end of the recording, to learn its length. */
+  const findingEnd = useRef(false);
   const [currentMs, setCurrentMs] = useState(0);
   const [editingTitle, setEditingTitle] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -92,6 +94,7 @@ function MeetingPage() {
   const seek = useCallback((ms: number) => {
     const el = audioRef.current;
     if (!el) return;
+    findingEnd.current = false;
     el.currentTime = ms / 1000;
     void el.play();
   }, []);
@@ -232,7 +235,21 @@ function MeetingPage() {
             preload="metadata"
             src={audio.data.url}
             className="w-full"
-            onTimeUpdate={(e) => setCurrentMs(e.currentTarget.currentTime * 1000)}
+            // Chrome's recorder leaves the length out of the file. Jumping past the end makes the
+            // player work it out; then it goes back to the start.
+            onLoadedMetadata={(e) => {
+              if (e.currentTarget.duration !== Number.POSITIVE_INFINITY) return;
+              findingEnd.current = true;
+              e.currentTarget.currentTime = Number.MAX_SAFE_INTEGER;
+            }}
+            onDurationChange={(e) => {
+              if (!findingEnd.current || !Number.isFinite(e.currentTarget.duration)) return;
+              findingEnd.current = false;
+              e.currentTarget.currentTime = 0;
+            }}
+            onTimeUpdate={(e) => {
+              if (!findingEnd.current) setCurrentMs(e.currentTarget.currentTime * 1000);
+            }}
           />
         ) : null}
 

@@ -90,3 +90,37 @@ describe("recording limit", () => {
     expect(await usedMs("u")).toBe(0);
   });
 });
+
+describe("when language detection hears nothing", () => {
+  const empty = (language_code: string) => ({ status: "completed", language_code, utterances: [] });
+  const status = async (id: string) =>
+    (await database.select().from(schema.meetings).where(eq(schema.meetings.id, id)))[0]?.status;
+
+  it("tries once more in Hindi, on the same allowance", async () => {
+    const { id } = await record(20 * MIN);
+    const enqueue = vi.fn();
+    getTranscript.mockResolvedValue(empty("en"));
+    // The webhook and the poller can both report the same transcript.
+    await Promise.all([ingestTranscript(`t${n}`, enqueue), ingestTranscript(`t${n}`, enqueue)]);
+    expect(enqueue.mock.calls).toEqual([["transcribe", { meetingId: id, language: "hi" }]]);
+
+    await startTranscription(id, true, "hi");
+    expect(submitTranscript.mock.calls.map(([o]) => o.language)).toEqual([undefined, "hi"]);
+    expect(submitTranscript.mock.calls[1]?.[0].endAtMs).toBe(20 * MIN + 5000);
+    expect(await usedMs("u")).toBe(20 * MIN);
+
+    enqueue.mockReset();
+    getTranscript.mockResolvedValue(empty("hi"));
+    await ingestTranscript(`t${n}`, enqueue);
+    expect(enqueue.mock.calls).toEqual([["structure", { meetingId: id }]]);
+  });
+
+  it("keeps the meeting in progress when the second try can't be queued", async () => {
+    const { id } = await record(MIN);
+    getTranscript.mockResolvedValue(empty("en"));
+    await expect(
+      ingestTranscript(`t${n}`, vi.fn().mockRejectedValue(new Error("queue down"))),
+    ).rejects.toThrow("queue down");
+    expect(await status(id)).toBe("transcribing");
+  });
+});

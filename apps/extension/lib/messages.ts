@@ -2,6 +2,7 @@
 export type BackgroundMessage =
   | { type: "start-recording"; tabId: number }
   | { type: "stop-recording" }
+  | { type: "call-left" }
   | { type: "retry-upload"; meetingId: string }
   | { type: "dismiss-upload"; meetingId: string }
   | { type: "connect"; token: string; apiUrl: string; webUrl: string }

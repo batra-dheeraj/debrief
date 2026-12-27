@@ -28,6 +28,19 @@ function readMeetingInfo(): MeetingInfo {
   return { meetCode, title, participants: [...names].map((name) => ({ name })) };
 }
 
+/**
+ * Leaving a call keeps its address, so the only sign is the screen Meet shows instead. Matched on
+ * its English heading: guessing from missing buttons could cut off a call that is still going.
+ */
+function hasLeftCall() {
+  if (document.querySelector("[data-participant-id]")) return false;
+  return [...document.querySelectorAll("h1")].some((h) =>
+    /^you(['’]ve| have| were)? (been )?(left|removed from) the (meeting|call)/i.test(
+      h.textContent?.trim() ?? "",
+    ),
+  );
+}
+
 const pill: React.CSSProperties = {
   position: "fixed",
   bottom: 96,
@@ -111,6 +124,12 @@ export default defineContentScript({
       if (msg.type === "get-meeting-info") sendResponse(readMeetingInfo());
       return false;
     });
+
+    ctx.setInterval(async () => {
+      if (!hasLeftCall()) return;
+      if ((await recordingItem.getValue())?.phase === "recording")
+        await send({ type: "call-left" });
+    }, 2000);
 
     const ui = await createShadowRootUi<Root>(ctx, {
       name: "debrief-overlay",

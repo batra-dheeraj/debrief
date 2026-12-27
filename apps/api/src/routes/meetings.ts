@@ -58,11 +58,11 @@ export async function toMeetingDtos(rows: MeetingRow[]): Promise<z.infer<typeof 
 
 const encodeCursor = (m: MeetingRow) =>
   Buffer.from(`${m.startedAt.toISOString()}|${m.id}`).toString("base64url");
+const CursorSchema = z.tuple([z.iso.datetime(), z.uuid()]);
 function decodeCursor(c: string) {
-  const [ts, id] = Buffer.from(c, "base64url").toString().split("|");
-  if (!ts || !id) return null;
-  const d = new Date(ts);
-  return Number.isNaN(d.getTime()) ? null : { startedAt: d, id };
+  const parts = Buffer.from(c, "base64url").toString().split("|");
+  const { data } = CursorSchema.safeParse(parts);
+  return data ? { startedAt: new Date(data[0]), id: data[1] } : null;
 }
 
 const listRoute = createRoute({
@@ -145,7 +145,7 @@ const updateRoute = createRoute({
       content: {
         "application/json": {
           schema: z.object({
-            title: z.string().min(1).max(300).optional(),
+            title: z.string().trim().min(1).max(300).optional(),
             participants: z.array(ParticipantSchema).max(500).optional(),
           }),
         },
@@ -175,10 +175,14 @@ export const meetingRoutes = new OpenAPIHono<AppEnv>()
     const { q, status, cursor, limit } = c.req.valid("query");
     const conds = [eq(meetings.userId, userId)];
     if (status) conds.push(eq(meetings.status, status));
-    if (q?.trim()) {
-      const term = q.trim();
+    // Postgres can't store or compare the NUL character.
+    const term = q?.replaceAll("\0", "").trim();
+    if (term) {
+      const contains = `%${term.replace(/[%_\\]/g, "\\$&")}%`;
       const match = or(
-        ilike(meetings.title, `%${term.replace(/[%_\\]/g, "\\$&")}%`),
+        ilike(meetings.title, contains),
+        // Finds words that are still being typed. The text search below only knows whole words.
+        ilike(transcripts.text, contains),
         sql`${transcripts.searchVector} @@ websearch_to_tsquery('english', ${term})`,
       );
       if (match) conds.push(match);
@@ -220,7 +224,7 @@ export const meetingRoutes = new OpenAPIHono<AppEnv>()
       .insert(meetings)
       .values({
         userId,
-        title: body.title ?? `Meeting on ${startedAt.toUTCString().slice(0, 22)}`,
+        title: body.title?.trim() || `Meeting on ${startedAt.toUTCString().slice(0, 22)}`,
         meetCode: body.meetCode ?? null,
         participants: body.participants ?? [],
         startedAt,

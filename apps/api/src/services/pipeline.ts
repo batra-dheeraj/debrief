@@ -28,7 +28,16 @@ const normalize = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
-type Enqueue = (job: "structure", data: { meetingId: string }) => Promise<void>;
+type Enqueue = (
+  job: "structure" | "transcribe",
+  data: { meetingId: string; language?: string },
+) => Promise<void>;
+
+/**
+ * Detection can mistake quiet Hindi for English and then return no words at all. Naming the
+ * language finds them, and still returns nothing for plain noise.
+ */
+export const SECOND_TRY_LANGUAGE = "hi";
 
 /** Leaves temporary errors to the queue's next attempt, and shows the user every other one. */
 async function failOrRetry(meetingId: string, err: unknown, lastTry: boolean) {
@@ -46,8 +55,8 @@ async function fail(meetingId: string, err: unknown) {
     .where(eq(meetings.id, meetingId));
 }
 
-/** Step 1: hand the recording to AssemblyAI. */
-export async function startTranscription(meetingId: string, lastTry = true) {
+/** Step 1: hand the recording to AssemblyAI. A `language` means a second try, already paid for. */
+export async function startTranscription(meetingId: string, lastTry = true, language?: string) {
   const e = env();
   let reserved: { userId: string; ms: number } | undefined;
   try {
@@ -60,14 +69,23 @@ export async function startTranscription(meetingId: string, lastTry = true) {
       .where(eq(meetings.id, meetingId))
       .returning();
     if (!meeting) return;
-    const reservedMs = await reserveTime(meeting.userId, meeting.durationMs ?? 0);
-    if (reservedMs !== null) reserved = { userId: meeting.userId, ms: reservedMs };
+    const [first] = language
+      ? await db()
+          .select({ reservedMs: transcripts.reservedMs })
+          .from(transcripts)
+          .where(eq(transcripts.meetingId, meetingId))
+      : [];
+    const reservedMs = first
+      ? first.reservedMs
+      : await reserveTime(meeting.userId, meeting.durationMs ?? 0);
+    if (!first && reservedMs !== null) reserved = { userId: meeting.userId, ms: reservedMs };
 
     // Upload through AssemblyAI's /v2/upload so private/local storage still works.
     const uploadUrl = await aai.uploadAudio(await getObjectStream(rec.storageKey));
     const webhookUrl = e.WEBHOOKS_ENABLED ? `${e.PUBLIC_API_URL}/webhooks/assemblyai` : undefined;
     const { id } = await aai.submitTranscript({
       audioUrl: uploadUrl,
+      language,
       webhookUrl,
       webhookSecret: e.WEBHOOK_SECRET,
       endAtMs: reservedMs === null ? undefined : reservedMs + END_GRACE_MS,
@@ -110,6 +128,20 @@ export async function ingestTranscript(assemblyaiId: string, enqueue: Enqueue) {
   }
 
   const utts = t.utterances ?? [];
+  if (utts.length === 0 && t.language_code !== SECOND_TRY_LANGUAGE) {
+    // One transaction, so a webhook and the poller can't both queue it, and a failure undoes it.
+    await db().transaction(async (tx) => {
+      const [claimed] = await tx
+        .update(meetings)
+        .set({ status: "queued" })
+        .where(and(eq(meetings.id, row.meetingId), eq(meetings.status, "transcribing")))
+        .returning({ id: meetings.id });
+      if (claimed) {
+        await enqueue("transcribe", { meetingId: claimed.id, language: SECOND_TRY_LANGUAGE });
+      }
+    });
+    return;
+  }
   await db().transaction(async (tx) => {
     await tx
       .update(transcripts)
@@ -212,7 +244,10 @@ export async function structureMeeting(meetingId: string, lastTry = true) {
       .from(utterances)
       .where(eq(utterances.meetingId, meetingId))
       .orderBy(asc(utterances.seq));
-    if (lines.length === 0) throw new ExpectedError("Transcript is empty: no speech was detected");
+    if (lines.length === 0)
+      throw new ExpectedError(
+        "We couldn't find any speech in this recording. Check that the microphone is allowed and that people could be heard.",
+      );
 
     const transcript = renderTranscriptForPrompt(
       lines.map((u) => ({
