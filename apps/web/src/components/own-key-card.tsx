@@ -35,7 +35,7 @@ function KeySteps() {
         >
           Open the AssemblyAI dashboard <ExternalLink className="size-3.5" />
         </a>{" "}
-        and sign up, or sign in. New accounts get free credit and don’t need a card.
+        and sign up, or sign in. New accounts get free credit.
       </li>
       <li>Find your API key on the dashboard’s home page or under API Keys, and copy it.</li>
       <li>Paste it below and press Save key. We check that it works first.</li>

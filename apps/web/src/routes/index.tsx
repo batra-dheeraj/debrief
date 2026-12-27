@@ -191,8 +191,8 @@ const questions = (minutes?: number | null): { q: string; a: ReactNode }[] => [
   {
     q: "What does it cost?",
     a: minutes
-      ? `Nothing. Every account gets ${minutes} minutes of recording in total, and we never ask for a card. When they run out, you can add your own AssemblyAI key to keep recording. Your notes stay yours to read and export either way.`
-      : "Nothing. We never ask for a card.",
+      ? `Nothing, it’s free. You start with ${minutes} minutes of recording. After that, add your own AssemblyAI key in Settings and keep going.`
+      : "Nothing, it’s free.",
   },
   {
     q: "How soon do I get my notes?",
