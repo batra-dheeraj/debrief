@@ -17,6 +17,9 @@ Build the upload file with `pnpm --filter @debrief/extension zip:store`. Raise `
 
 **Category:** Workflow & Planning (or the closest option shown)  **Language:** English
 
+**Small promo tile (440x280):** `docs/media/store-promo-tile.png`. Without it, search results and
+suggestions show the icon on plain white.
+
 **Description:**
 
 Debrief records your Google Meet calls and turns them into clear, organised notes.
