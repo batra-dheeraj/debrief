@@ -15,6 +15,7 @@ import {
   SpeakerSchema,
   security,
   TranscriptSchema,
+  withoutNul,
 } from "./schemas.js";
 
 const NotesResponseSchema = z
@@ -57,7 +58,9 @@ const renameSpeakerRoute = createRoute({
       required: true,
       content: {
         "application/json": {
-          schema: z.object({ displayName: z.string().trim().min(1).max(100) }),
+          schema: z.object({
+            displayName: z.string().overwrite(withoutNul).trim().min(1).max(100),
+          }),
         },
       },
     },

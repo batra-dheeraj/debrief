@@ -1,12 +1,17 @@
 import { z } from "@hono/zod-openapi";
 
+/** Postgres can't store the NUL character. For every text input that is saved or searched. */
+export const withoutNul = (text: string) => text.replaceAll("\0", "");
+
 export const ErrorSchema = z.object({ error: z.string() }).openapi("ApiError");
 
 export const MeetingStatusSchema = z
   .enum(["recording", "uploading", "queued", "transcribing", "structuring", "ready", "failed"])
   .openapi("MeetingStatus");
 
-export const ParticipantSchema = z.object({ name: z.string() }).openapi("Participant");
+export const ParticipantSchema = z
+  .object({ name: z.string().overwrite(withoutNul) })
+  .openapi("Participant");
 
 export const MeetingSchema = z
   .object({

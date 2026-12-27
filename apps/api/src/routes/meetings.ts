@@ -15,6 +15,7 @@ import {
   MeetingStatusSchema,
   ParticipantSchema,
   security,
+  withoutNul,
 } from "./schemas.js";
 
 type MeetingRow = typeof meetings.$inferSelect;
@@ -102,8 +103,9 @@ const createMeetingRoute = createRoute({
       content: {
         "application/json": {
           schema: z.object({
-            title: z.string().min(1).max(300).optional(),
-            meetCode: z.string().max(64).optional(),
+            // Cleaned last, so a title with nothing left gets the default one, not an error.
+            title: z.string().min(1).max(300).overwrite(withoutNul).optional(),
+            meetCode: z.string().max(64).overwrite(withoutNul).optional(),
             startedAt: z.iso.datetime().optional(),
             participants: z.array(ParticipantSchema).max(500).optional(),
           }),
@@ -145,7 +147,7 @@ const updateRoute = createRoute({
       content: {
         "application/json": {
           schema: z.object({
-            title: z.string().trim().min(1).max(300).optional(),
+            title: z.string().overwrite(withoutNul).trim().min(1).max(300).optional(),
             participants: z.array(ParticipantSchema).max(500).optional(),
           }),
         },
@@ -175,8 +177,7 @@ export const meetingRoutes = new OpenAPIHono<AppEnv>()
     const { q, status, cursor, limit } = c.req.valid("query");
     const conds = [eq(meetings.userId, userId)];
     if (status) conds.push(eq(meetings.status, status));
-    // Postgres can't store or compare the NUL character.
-    const term = q?.replaceAll("\0", "").trim();
+    const term = q && withoutNul(q).trim();
     if (term) {
       const contains = `%${term.replace(/[%_\\]/g, "\\$&")}%`;
       const match = or(
