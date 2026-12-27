@@ -27,7 +27,20 @@ test.describe("on a computer", () => {
     await fakeApi(context);
     await page.goto("/");
     await expect(page.getByRole("link", { name: "Add to Chrome" }).first()).toBeVisible();
-    await expect(page.getByText("Something went wrong")).toBeHidden();
+    await expect(page.getByText("This page didn’t load")).toBeHidden();
+  });
+
+  test("can be reloaded when part of it didn't download", async ({ page, context }) => {
+    await fakeApi(context);
+    let offline = true;
+    await context.route("**/assets/routes-*.js", (route) =>
+      offline ? route.abort() : route.continue(),
+    );
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "This page didn’t load" })).toBeVisible();
+    offline = false;
+    await page.getByRole("button", { name: "Reload" }).click();
+    await expect(page.getByRole("link", { name: "Add to Chrome" }).first()).toBeVisible();
   });
 
   test("offers the download until there is a store listing", async ({ page, context }) => {

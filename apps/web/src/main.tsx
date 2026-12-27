@@ -12,6 +12,7 @@ import { ThemeProvider } from "next-themes";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { toast } from "sonner";
+import { PageError } from "./components/page-error";
 import { API_URL } from "./lib/config";
 import { routeTree } from "./routeTree.gen";
 
@@ -48,6 +49,7 @@ const router = createRouter({
   context: { queryClient },
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
+  defaultErrorComponent: PageError,
 });
 
 declare module "@tanstack/react-router" {
