@@ -162,20 +162,12 @@ function Actions() {
     );
   }
   return (
-    <>
-      <div className="flex flex-wrap justify-center gap-3">
-        {main}
-        <Button asChild size="xl" variant="brand-outline">
-          <a href="#film">Watch demo</a>
-        </Button>
-      </div>
-      <p className="mt-4 text-sm text-white/85">
-        {phone ? "Works in Chrome on a computer. " : "No bot joins your call. "}
-        {config?.minutesPerUser
-          ? `${config.minutesPerUser} minutes of recording free, no card needed.`
-          : null}
-      </p>
-    </>
+    <div className="flex flex-wrap justify-center gap-3">
+      {main}
+      <Button asChild size="xl" variant="brand-outline">
+        <a href="#film">Watch demo</a>
+      </Button>
+    </div>
   );
 }
 
