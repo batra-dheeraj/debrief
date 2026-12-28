@@ -10,6 +10,7 @@ import { env } from "./env.js";
 import { reportError } from "./lib/error-reports.js";
 import { requireAuth } from "./middleware.js";
 import { accountRoutes } from "./routes/account.js";
+import { adminRoutes } from "./routes/admin.js";
 import { contentRoutes } from "./routes/content.js";
 import { meetingRoutes } from "./routes/meetings.js";
 import { publicRoutes } from "./routes/public.js";
@@ -31,6 +32,7 @@ export const OPENAPI_DOC = {
     { name: "Transcript" },
     { name: "Notes" },
     { name: "Account" },
+    { name: "Admin" },
   ],
 };
 
@@ -63,6 +65,7 @@ export function createApiRoutes() {
   v1.route("/", recordingRoutes);
   v1.route("/", contentRoutes);
   v1.route("/", accountRoutes);
+  v1.route("/", adminRoutes);
   return v1;
 }
 

@@ -7,6 +7,7 @@ import { user } from "../db/schema.js";
 import { track } from "../lib/analytics.js";
 import { isKeyAccepted } from "../lib/assemblyai.js";
 import { deleteAccount } from "../services/account.js";
+import { isAdmin } from "../services/admin.js";
 import { getOwnKey, removeOwnKey, saveOwnKey } from "../services/own-key.js";
 import { usageLimitMs, usedMs } from "../services/usage.js";
 import { ErrorSchema, errorResponses, StatsSchema, security, UserSchema } from "./schemas.js";
@@ -117,7 +118,8 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
       .from(user)
       .where(eq(user.id, c.get("userId")));
     if (!u) return c.json({ error: "Unauthorized" }, 401);
-    return c.json({ id: u.id, name: u.name, email: u.email, image: u.image }, 200);
+    const { id, name, email, image } = u;
+    return c.json({ id, name, email, image, admin: isAdmin(id) }, 200);
   })
   .openapi(deleteRoute, async (c) => {
     await deleteAccount(c.get("userId"));

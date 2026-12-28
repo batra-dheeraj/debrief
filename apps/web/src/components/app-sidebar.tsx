@@ -30,7 +30,7 @@ export function AppSidebar({ user, ...props }: ComponentProps<typeof Sidebar> & 
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain />
+        <NavMain admin={user.admin} />
       </SidebarContent>
       <SidebarFooter>
         <ThemeSwitch />

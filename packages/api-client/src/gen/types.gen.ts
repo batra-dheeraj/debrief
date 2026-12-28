@@ -147,6 +147,10 @@ export type User = {
     name: string;
     email: string;
     image: string | null;
+    /**
+     * May open the admin page
+     */
+    admin: boolean;
 };
 
 export type Stats = {
@@ -172,6 +176,70 @@ export type Stats = {
 export type ExtensionToken = {
     token: string;
     expiresAt: string;
+};
+
+export type Overview = {
+    accounts: {
+        now: number;
+        /**
+         * The same number of days before that
+         */
+        before: number;
+    };
+    /**
+     * People who recorded a meeting
+     */
+    active: {
+        now: number;
+        /**
+         * The same number of days before that
+         */
+        before: number;
+    };
+    meetings: {
+        now: number;
+        /**
+         * The same number of days before that
+         */
+        before: number;
+    };
+    ready: number;
+    failed: number;
+    /**
+     * Median time from upload to notes
+     */
+    notesSeconds: number | null;
+    daily: Array<{
+        day: string;
+        meetings: number;
+    }>;
+    /**
+     * How far people who signed up in this period have got
+     */
+    newAccounts: {
+        total: number;
+        recorded: number;
+        gotNotes: number;
+        openedNotes: number | null;
+        recordedAgain: number;
+    };
+    /**
+     * null when PostHog is off or can't be read
+     */
+    website: {
+        visits: {
+            now: number;
+            /**
+             * The same number of days before that
+             */
+            before: number;
+        };
+        installClicks: number;
+        sources: Array<{
+            source: string | null;
+            visits: number;
+        }>;
+    } | null;
 };
 
 export type SendEventData = {
@@ -902,3 +970,35 @@ export type SaveAssemblyaiKeyResponses = {
 };
 
 export type SaveAssemblyaiKeyResponse = SaveAssemblyaiKeyResponses[keyof SaveAssemblyaiKeyResponses];
+
+export type GetOverviewData = {
+    body?: never;
+    path?: never;
+    query?: {
+        days?: '7' | '30' | '90';
+        timeZone?: string;
+    };
+    url: '/v1/admin/overview';
+};
+
+export type GetOverviewErrors = {
+    /**
+     * Not signed in
+     */
+    401: ApiError;
+    /**
+     * Not found
+     */
+    404: ApiError;
+};
+
+export type GetOverviewError = GetOverviewErrors[keyof GetOverviewErrors];
+
+export type GetOverviewResponses = {
+    /**
+     * Totals
+     */
+    200: Overview;
+};
+
+export type GetOverviewResponse = GetOverviewResponses[keyof GetOverviewResponses];

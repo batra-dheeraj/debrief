@@ -78,9 +78,20 @@ type Reply = object | ((route: Route) => object | Promise<unknown>);
 /** Answers the API from `replies`, keyed like "PATCH /v1/meetings/x" ("GET" may be left out). */
 export async function fakeApi(
   context: BrowserContext,
-  opts: { signedIn?: boolean; meetings?: number; replies?: Record<string, Reply> } = {},
+  opts: {
+    signedIn?: boolean;
+    admin?: boolean;
+    meetings?: number;
+    replies?: Record<string, Reply>;
+  } = {},
 ) {
-  const state = { signedIn: false, meetings: 0, replies: {} as Record<string, Reply>, ...opts };
+  const state = {
+    signedIn: false,
+    admin: false,
+    meetings: 0,
+    replies: {} as Record<string, Reply>,
+    ...opts,
+  };
   const json = (route: Route, body: object, status = 200) => route.fulfill({ status, json: body });
   await context.route(/\/(v1|api)\//, async (route) => {
     const { pathname } = new URL(route.request().url());
@@ -99,7 +110,11 @@ export async function fakeApi(
     }
     if (!state.signedIn) return json(route, { error: "Unauthorized" }, 401);
     if (pathname === "/v1/me") {
-      return json(route, { id: "u", name: "Maya Chen", email: "maya@example.com", image: null });
+      const { admin } = state;
+      return json(route, {
+        ...{ id: "u", name: "Maya Chen", email: "maya@example.com", image: null },
+        admin,
+      });
     }
     if (pathname === "/v1/stats") {
       return json(route, {

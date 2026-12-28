@@ -132,7 +132,8 @@ export const zUser = z.object({
     id: z.string(),
     name: z.string(),
     email: z.string(),
-    image: z.string().nullable()
+    image: z.string().nullable(),
+    admin: z.boolean()
 });
 
 export const zStats = z.object({
@@ -149,6 +150,46 @@ export const zStats = z.object({
 export const zExtensionToken = z.object({
     token: z.string(),
     expiresAt: z.iso.datetime()
+});
+
+export const zOverview = z.object({
+    accounts: z.object({
+        now: z.int(),
+        before: z.int()
+    }),
+    active: z.object({
+        now: z.int(),
+        before: z.int()
+    }),
+    meetings: z.object({
+        now: z.int(),
+        before: z.int()
+    }),
+    ready: z.int(),
+    failed: z.int(),
+    notesSeconds: z.int().nullable(),
+    daily: z.array(z.object({
+        day: z.iso.date(),
+        meetings: z.int()
+    })),
+    newAccounts: z.object({
+        total: z.int(),
+        recorded: z.int(),
+        gotNotes: z.int(),
+        openedNotes: z.int().nullable(),
+        recordedAgain: z.int()
+    }),
+    website: z.object({
+        visits: z.object({
+            now: z.int(),
+            before: z.int()
+        }),
+        installClicks: z.int(),
+        sources: z.array(z.object({
+            source: z.string().nullable(),
+            visits: z.int()
+        }))
+    }).nullable()
 });
 
 export const zSendEventBody = z.object({
@@ -392,3 +433,17 @@ export const zSaveAssemblyaiKeyBody = z.object({
  * Saved
  */
 export const zSaveAssemblyaiKeyResponse = z.void();
+
+export const zGetOverviewQuery = z.object({
+    days: z.enum([
+        '7',
+        '30',
+        '90'
+    ]).optional().default('30'),
+    timeZone: z.string().max(64).optional().default('UTC')
+});
+
+/**
+ * Totals
+ */
+export const zGetOverviewResponse = zOverview;

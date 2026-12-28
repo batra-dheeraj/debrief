@@ -12,7 +12,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
       "Meeting details: the Meet code, title, start and end time, and the participant names shown in the call.",
       "Content made from recordings: transcripts, speaker labels and notes.",
       "Your own AssemblyAI key, if you add one. It is stored encrypted and used only to process your meetings. You can remove it in Settings at any time.",
-      "How Debrief is used: the public pages you visit, the site or campaign that led you there, whether you are on a phone or a computer, and steps such as creating an account, making a recording, or opening and exporting notes. For recordings we count the length and whether processing worked, never what was said, titles or names.",
+      "How Debrief is used: the public pages you visit, the site or campaign that led you there, whether you are on a phone or a computer, whether you use Chrome, and steps such as creating an account, making a recording, or opening and exporting notes. For recordings we count the length and whether processing worked, never what was said, titles or names.",
       "Sign-in security data: your IP address and browser type, kept with your login session.",
     ],
   },

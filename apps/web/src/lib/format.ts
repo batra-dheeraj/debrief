@@ -9,6 +9,11 @@ export function formatDuration(ms: number | null | undefined): string {
   return h ? `${h}h ${m}m` : `${m} min`;
 }
 
+export function formatWait(seconds: number | null): string {
+  if (seconds === null) return "—";
+  return seconds < 90 ? `${seconds} sec` : formatDuration(seconds * 1000);
+}
+
 export function formatTimestamp(ms: number): string {
   const total = Math.floor(ms / 1000);
   const h = Math.floor(total / 3600);

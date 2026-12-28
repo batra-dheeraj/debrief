@@ -81,5 +81,24 @@ export async function deleteAnalytics(userId: string) {
   if (deletion_errors?.length) throw new Error("PostHog deletion incomplete");
 }
 
+/** Runs a query (HogQL) in PostHog. Build it from our own numbers and words only. */
+export async function queryAnalytics<Row extends unknown[]>(query: string): Promise<Row[]> {
+  const e = env();
+  const res = await fetch(
+    `https://${e.POSTHOG_REGION}.posthog.com/api/projects/${e.POSTHOG_PROJECT_ID}/query/`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${e.POSTHOG_PERSONAL_API_KEY}`,
+      },
+      body: JSON.stringify({ query: { kind: "HogQLQuery", query } }),
+      signal: AbortSignal.timeout(15_000),
+    },
+  );
+  if (!res.ok) throw new Error(`PostHog query ${res.status}`);
+  return ((await res.json()) as { results: Row[] }).results;
+}
+
 /** Lets the last events leave before the server stops. */
 export const stopAnalytics = () => Promise.all(sending);

@@ -79,7 +79,13 @@ export const StatsSchema = z
   .openapi("Stats");
 
 export const UserSchema = z
-  .object({ id: z.string(), name: z.string(), email: z.string(), image: z.string().nullable() })
+  .object({
+    id: z.string(),
+    name: z.string(),
+    email: z.string(),
+    image: z.string().nullable(),
+    admin: z.boolean().openapi({ description: "May open the admin page" }),
+  })
   .openapi("User");
 
 const errorResponse = (description: string) => ({

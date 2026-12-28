@@ -26,6 +26,9 @@
     },
     {
       "name": "Account"
+    },
+    {
+      "name": "Admin"
     }
   ],
   "components": {
@@ -573,13 +576,18 @@
               "string",
               "null"
             ]
+          },
+          "admin": {
+            "type": "boolean",
+            "description": "May open the admin page"
           }
         },
         "required": [
           "id",
           "name",
           "email",
-          "image"
+          "image",
+          "admin"
         ]
       },
       "Stats": {
@@ -644,6 +652,188 @@
         "required": [
           "token",
           "expiresAt"
+        ]
+      },
+      "Overview": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "object",
+            "properties": {
+              "now": {
+                "type": "integer"
+              },
+              "before": {
+                "type": "integer",
+                "description": "The same number of days before that"
+              }
+            },
+            "required": [
+              "now",
+              "before"
+            ]
+          },
+          "active": {
+            "type": "object",
+            "properties": {
+              "now": {
+                "type": "integer"
+              },
+              "before": {
+                "type": "integer",
+                "description": "The same number of days before that"
+              }
+            },
+            "required": [
+              "now",
+              "before"
+            ],
+            "description": "People who recorded a meeting"
+          },
+          "meetings": {
+            "type": "object",
+            "properties": {
+              "now": {
+                "type": "integer"
+              },
+              "before": {
+                "type": "integer",
+                "description": "The same number of days before that"
+              }
+            },
+            "required": [
+              "now",
+              "before"
+            ]
+          },
+          "ready": {
+            "type": "integer"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "notesSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Median time from upload to notes"
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "meetings": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "day",
+                "meetings"
+              ]
+            }
+          },
+          "newAccounts": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "recorded": {
+                "type": "integer"
+              },
+              "gotNotes": {
+                "type": "integer"
+              },
+              "openedNotes": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "recordedAgain": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total",
+              "recorded",
+              "gotNotes",
+              "openedNotes",
+              "recordedAgain"
+            ],
+            "description": "How far people who signed up in this period have got"
+          },
+          "website": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "visits": {
+                "type": "object",
+                "properties": {
+                  "now": {
+                    "type": "integer"
+                  },
+                  "before": {
+                    "type": "integer",
+                    "description": "The same number of days before that"
+                  }
+                },
+                "required": [
+                  "now",
+                  "before"
+                ]
+              },
+              "installClicks": {
+                "type": "integer"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "visits": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "visits"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "visits",
+              "installClicks",
+              "sources"
+            ],
+            "description": "null when PostHog is off or can't be read"
+          }
+        },
+        "required": [
+          "accounts",
+          "active",
+          "meetings",
+          "ready",
+          "failed",
+          "notesSeconds",
+          "daily",
+          "newAccounts",
+          "website"
         ]
       }
     },
@@ -2112,6 +2302,81 @@
           },
           "401": {
             "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/overview": {
+      "get": {
+        "operationId": "getOverview",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "How the whole product is doing, in totals. Only for admins",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "7",
+                "30",
+                "90"
+              ],
+              "default": "30"
+            },
+            "required": false,
+            "name": "days",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "default": "UTC"
+            },
+            "required": false,
+            "name": "timeZone",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Totals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
             "content": {
               "application/json": {
                 "schema": {

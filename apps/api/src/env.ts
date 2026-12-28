@@ -18,12 +18,18 @@ const EnvSchema = z.object({
   SENTRY_WEB_DSN: z.url().optional(),
   /**
    * PostHog, for product analytics. Unset means off. The project key sends events; the personal key
-   * (scope: person:write) and project number delete them with the account.
+   * (scopes: person:write, query:read) and project number delete them with the account, and read
+   * totals for the admin page.
    */
   POSTHOG_KEY: z.string().optional(),
   POSTHOG_PERSONAL_API_KEY: z.string().optional(),
   POSTHOG_PROJECT_ID: z.string().optional(),
   POSTHOG_REGION: z.enum(["eu", "us"]).default("eu"),
+  /** Ids of the accounts that may open /admin, separated by commas. */
+  ADMIN_USER_IDS: z
+    .string()
+    .default("")
+    .transform((ids) => ids.split(",").flatMap((id) => id.trim() || [])),
   /** Set by Railway. Marks which release an error came from. */
   RAILWAY_DEPLOYMENT_ID: z.string().optional(),
   DATABASE_URL: z.string().min(1),
