@@ -8,7 +8,11 @@ vi.stubEnv("ADMIN_USER_IDS", "boss, second");
 vi.stubEnv("POSTHOG_KEY", "phc_test");
 vi.stubEnv("POSTHOG_PERSONAL_API_KEY", "phx_test");
 vi.stubEnv("POSTHOG_PROJECT_ID", "42");
-const database = drizzle(new PGlite(), { schema });
+const asked: unknown[] = [];
+const database = drizzle(new PGlite(), {
+  schema,
+  logger: { logQuery: (query, params) => asked.push(query, params) },
+});
 let userId: string | null = "boss";
 vi.mock("../src/db/client.js", () => ({ db: () => database }));
 vi.mock("../src/auth.js", () => ({
@@ -34,12 +38,7 @@ async function meeting(userId: string, startedAt: string, status: "ready" | "fai
 
 beforeAll(async () => {
   await migrate(database, { migrationsFolder: new URL("../drizzle", import.meta.url).pathname });
-  // The database's own clock can't be mocked, so give it one.
-  await database.execute(`create schema clock`);
-  await database.execute(
-    `create function clock.now() returns timestamptz language sql stable as $$ select '${NOW.toISOString()}'::timestamptz $$`,
-  );
-  await database.execute(`set search_path = clock, public, pg_catalog`);
+  vi.useFakeTimers({ toFake: ["Date"], now: NOW });
 });
 beforeEach(async () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -94,7 +93,10 @@ it("adds up the period and the one before, in the reader's days", async () => {
   await meeting("new", "2026-12-20T19:00:00Z", "failed"); // 21 December in India.
   await meeting("old", "2026-12-14T18:00:00Z", "ready"); // 14 December: the week before.
 
-  const res = await get("/admin/overview?days=7&timeZone=Asia/Kolkata");
+  asked.length = 0;
+  const res = await get("/admin/overview?days=7&timeZone=Asia/Calcutta");
+  // Chrome still uses this old name, which the live database doesn't know.
+  expect(JSON.stringify(asked)).not.toContain("Calcutta");
   const body = await res.json();
   expect(body).toEqual({
     accounts: { now: 2, before: 1 },
@@ -119,6 +121,17 @@ it("adds up the period and the one before, in the reader's days", async () => {
   // Midnight on 15 December in India.
   const since = Date.parse("2026-12-14T18:30:00Z") / 1000;
   expect(String(fetchMock.mock.calls[0]?.[1].body)).toContain(String(since));
+});
+
+it("starts each day at local midnight when the clocks change", async () => {
+  vi.setSystemTime("2026-11-03T12:00:00Z"); // New York left summer time on 1 November.
+  await meeting("boss", "2026-10-31T03:59:00Z", "ready"); // Still the 30th.
+  await meeting("boss", "2026-11-02T04:30:00Z", "ready"); // Still the 1st.
+  const body = await (await get("/admin/overview?days=7&timeZone=America/New_York")).json();
+  const { daily } = body as { daily: { day: string; meetings: number }[] };
+  expect(daily.filter((d) => d.meetings).map((d) => d.day)).toEqual(["2026-10-30", "2026-11-01"]);
+  expect(daily.at(-1)?.day).toBe("2026-11-03");
+  vi.setSystemTime(NOW);
 });
 
 it("still shows our own numbers when PostHog can't be read", async () => {
