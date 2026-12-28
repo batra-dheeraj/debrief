@@ -1,6 +1,7 @@
 import { serveStatic } from "@hono/node-server/serve-static";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { Scalar } from "@scalar/hono-api-reference";
+import type { Context } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
@@ -107,9 +108,15 @@ export function createApp() {
 
   if (e.WEB_DIST) {
     const root = e.WEB_DIST;
-    app.use("*", serveStatic({ root }));
+    // Pages are checked for a new release each time they open. Built assets get a new name instead.
+    const onFound = (path: string, c: Context) =>
+      c.header(
+        "Cache-Control",
+        /[\\/]assets[\\/]/.test(path) ? "public, max-age=31536000, immutable" : "no-cache",
+      );
+    app.use("*", serveStatic({ root, onFound }));
     // Client-side routes such as /login get the app shell; unknown API paths and assets stay 404.
-    const shell = serveStatic({ root, path: "index.html" });
+    const shell = serveStatic({ root, path: "index.html", onFound });
     app.get("*", (c, next) =>
       /^\/(v1|api|webhooks|assets|downloads)(\/|$)/.test(c.req.path) ? next() : shell(c, next),
     );
