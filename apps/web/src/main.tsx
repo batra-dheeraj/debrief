@@ -13,6 +13,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { toast } from "sonner";
 import { PageError } from "./components/page-error";
+import { startAnalytics } from "./lib/analytics";
 import { API_URL } from "./lib/config";
 import { routeTree } from "./routeTree.gen";
 
@@ -28,9 +29,10 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 10_000, retry: 1 } },
 });
 
+const config = queryClient.fetchQuery(getPublicConfigOptions());
+
 /** Loaded after the page, and only when alerts are on, so it never slows anyone down. */
-const reports = queryClient
-  .fetchQuery(getPublicConfigOptions())
+const reports = config
   .then(async ({ sentryDsn, release }) => {
     if (!sentryDsn) return null;
     const { startErrorReports, reportError } = await import("./lib/error-reports");
@@ -51,6 +53,8 @@ const router = createRouter({
   defaultPreloadStaleTime: 0,
   defaultErrorComponent: PageError,
 });
+
+startAnalytics(config, router);
 
 declare module "@tanstack/react-router" {
   interface Register {

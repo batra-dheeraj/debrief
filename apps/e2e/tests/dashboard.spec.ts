@@ -299,6 +299,65 @@ test("an ordinary API error isn't reported as a crash", async ({ page, context }
   expect(reports).toEqual([]);
 });
 
+test("visits are counted without cookies or meeting details", async ({ page, context }) => {
+  const events: Record<string, unknown>[] = [];
+  await fakeApi(context, {
+    replies: {
+      "/v1/public/config": config({ analytics: true }),
+      "POST /v1/public/events": (route) => {
+        events.push(route.request().postDataJSON());
+        return route.fulfill({ status: 204 }).then(() => undefined);
+      },
+      [PAGE]: meeting(),
+      [`${PAGE}/transcript`]: transcript({}),
+      [`${PAGE}/notes`]: notes(),
+    },
+  });
+  await page.goto("/?utm_source=linkedin");
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await page.locator("#name").fill("Maya Chen");
+  await page.locator("#email").fill("maya@example.com");
+  await page.locator("#password").fill("password1");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Welcome, Maya")).toBeVisible();
+  await expect
+    .poll(() => events.map((e) => [e.event, e.page, e.source]))
+    .toEqual([
+      ["page viewed", "/", "linkedin"],
+      ["page viewed", "/login", undefined],
+      ["page viewed", "/signup", undefined],
+      ["signed in", undefined, undefined],
+    ]);
+  expect(new Set(events.map((e) => e.visitorId)).size).toBe(1);
+
+  await page.goto(`/meetings/${ID}`);
+  await expect.poll(() => events.at(-1)?.event).toBe("notes opened");
+  expect(JSON.stringify(events)).not.toMatch(/Maya|maya@|1111-|Website launch/);
+  expect(await context.cookies()).toEqual([]);
+});
+
+test("nothing is counted for visitors who ask not to be tracked", async ({ page, context }) => {
+  await context.addInitScript(() =>
+    Object.defineProperty(navigator, "globalPrivacyControl", { value: true }),
+  );
+  let counted = 0;
+  await fakeApi(context, {
+    replies: {
+      "/v1/public/config": config({ analytics: true }),
+      "POST /v1/public/events": () => {
+        counted++;
+        return {};
+      },
+    },
+  });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(page.getByText("Welcome back")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(counted).toBe(0);
+});
+
 test("logging out leads to the sign-in page, but only once it worked", async ({
   page,
   context,

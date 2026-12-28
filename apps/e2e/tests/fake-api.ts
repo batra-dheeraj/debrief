@@ -17,6 +17,7 @@ export const config = (over: Partial<PublicConfig> = {}): PublicConfig => ({
   extensionDownload: true,
   minutesPerUser: 60,
   sentryDsn: null,
+  analytics: false,
   release: null,
   ...over,
 });

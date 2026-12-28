@@ -11,6 +11,7 @@ import {
   Folder,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { track } from "@/lib/analytics";
 
 type Slide = { tab: string; title: string; body: ReactNode; picture: ReactNode };
 
@@ -82,7 +83,12 @@ function slidesFor(config: PublicConfig | undefined, part: "all" | "install"): S
             <>
               <p>Choose Add to Chrome on the store page, then confirm.</p>
               <Button asChild size="lg">
-                <a href={config.chromeStoreUrl} target="_blank" rel="noreferrer">
+                <a
+                  href={config.chromeStoreUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => void track("install clicked")}
+                >
                   Add to Chrome
                 </a>
               </Button>
@@ -107,7 +113,11 @@ function slidesFor(config: PublicConfig | undefined, part: "all" | "install"): S
               </p>
               {config?.extensionDownload ? (
                 <Button asChild size="lg">
-                  <a href="/downloads/debrief-extension.zip" download>
+                  <a
+                    href="/downloads/debrief-extension.zip"
+                    download
+                    onClick={() => void track("install clicked")}
+                  >
                     <Download /> Download Debrief
                   </a>
                 </Button>

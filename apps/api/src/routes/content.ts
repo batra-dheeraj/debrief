@@ -4,6 +4,7 @@ import type { AppEnv } from "../context.js";
 import { db } from "../db/client.js";
 import { meetingNotes, meetings, speakers, transcripts, utterances } from "../db/schema.js";
 import { enqueue } from "../jobs/queue.js";
+import { track } from "../lib/analytics.js";
 import { meetingToMarkdown } from "../lib/markdown.js";
 import { ActionItemSchema, MeetingNotesSchema } from "../lib/notes-schema.js";
 import { renameSpeaker } from "../services/speakers.js";
@@ -271,6 +272,7 @@ export const contentRoutes = new OpenAPIHono<AppEnv>()
       return item;
     });
     if (!updated) return c.json({ error: "Action item not found" }, 404);
+    if (done) track(c.get("userId"), "to-do ticked");
     return c.json(updated, 200);
   })
   .openapi(exportRoute, async (c) => {
@@ -298,6 +300,7 @@ export const contentRoutes = new OpenAPIHono<AppEnv>()
         .trim()
         .slice(0, 80) || "meeting"
     }.md`;
+    track(m.userId, "notes exported");
     c.header("Content-Disposition", `attachment; filename="${filename}"`);
     return c.body(md, 200, { "Content-Type": "text/markdown; charset=utf-8" });
   });

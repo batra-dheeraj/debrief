@@ -11,6 +11,7 @@ export const zPublicConfig = z.object({
     extensionDownload: z.boolean(),
     minutesPerUser: z.number().nullable(),
     sentryDsn: z.string().nullable(),
+    analytics: z.boolean(),
     release: z.string().nullable()
 });
 
@@ -149,6 +150,34 @@ export const zExtensionToken = z.object({
     token: z.string(),
     expiresAt: z.iso.datetime()
 });
+
+export const zSendEventBody = z.object({
+    event: z.enum([
+        'page viewed',
+        'install clicked',
+        'signed in',
+        'notes opened'
+    ]),
+    visitorId: z.uuid(),
+    page: z.enum([
+        '/',
+        '/signup',
+        '/login',
+        '/help',
+        '/privacy'
+    ]).optional(),
+    source: z.string().regex(/^[a-z0-9._-]{1,100}$/).optional(),
+    device: z.enum([
+        'phone',
+        'chrome',
+        'other-browser'
+    ]).optional()
+});
+
+/**
+ * Counted, or analytics is off
+ */
+export const zSendEventResponse = z.void();
 
 /**
  * Config

@@ -20,6 +20,7 @@ import { Wave } from "@debrief/ui/components/wave";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
+import { track } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 
 /** Adapted from the shadcn login-03 / signup-03 blocks. */
@@ -58,8 +59,12 @@ export function AuthForm({
         ? await authClient.signUp.email({ email, password, name: String(form.get("name")) })
         : await authClient.signIn.email({ email, password });
     setPending(false);
-    if (res.error) setError(res.error.message ?? "Could not sign in");
-    else onSuccess();
+    if (res.error) {
+      setError(res.error.message ?? "Could not sign in");
+      return;
+    }
+    void track("signed in");
+    onSuccess();
   }
 
   return (

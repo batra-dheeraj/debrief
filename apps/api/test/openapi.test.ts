@@ -15,7 +15,7 @@ describe("OpenAPI spec", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(operations.every((o) => Array.isArray(o.security))).toBe(true);
     const open = operations.filter((o) => o.security?.length === 0).map((o) => o.operationId);
-    expect(open).toEqual(["getPublicConfig"]);
+    expect(open).toEqual(["sendEvent", "getPublicConfig"]);
   });
 
   it("matches the committed packages/openapi/openapi.json (run `pnpm gen`)", () => {

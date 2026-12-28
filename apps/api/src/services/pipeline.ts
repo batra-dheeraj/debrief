@@ -9,6 +9,7 @@ import {
   utterances,
 } from "../db/schema.js";
 import { env } from "../env.js";
+import { track } from "../lib/analytics.js";
 import * as aai from "../lib/assemblyai.js";
 import { reportError } from "../lib/error-reports.js";
 import { ExpectedError, PermanentError } from "../lib/errors.js";
@@ -40,20 +41,26 @@ type Enqueue = (
  */
 export const SECOND_TRY_LANGUAGE = "hi";
 
+type Step = "transcript" | "notes";
+
 /** Leaves temporary errors to the queue's next attempt, and shows the user every other one. */
-async function failOrRetry(meetingId: string, err: unknown, lastTry: boolean) {
+async function failOrRetry(meetingId: string, step: Step, err: unknown, lastTry: boolean) {
   if (!lastTry && !(err instanceof PermanentError)) throw err;
-  await fail(meetingId, err);
+  await fail(meetingId, step, err);
 }
 
-async function fail(meetingId: string, err: unknown) {
+async function fail(meetingId: string, step: Step, err: unknown) {
   const message = err instanceof Error ? err.message : String(err);
   if (err instanceof ExpectedError) console.log(`[pipeline] ${meetingId}: ${message}`);
   else reportError("pipeline", err, { meetingId });
-  await db()
+  const [failed] = await db()
     .update(meetings)
     .set({ status: "failed", error: message.slice(0, 1000) })
-    .where(eq(meetings.id, meetingId));
+    .where(eq(meetings.id, meetingId))
+    .returning({ userId: meetings.userId });
+  // The kind of error only: messages can quote the meeting.
+  const reason = err instanceof Error ? err.constructor.name : "unknown";
+  if (failed) track(failed.userId, "meeting failed", { step, reason });
 }
 
 const OWN_KEY_REJECTED =
@@ -149,7 +156,7 @@ export async function startTranscription(meetingId: string, lastTry = true, lang
       });
   } catch (err) {
     await refund();
-    await failOrRetry(meetingId, err, lastTry);
+    await failOrRetry(meetingId, "transcript", err, lastTry);
   }
 }
 
@@ -176,13 +183,17 @@ export async function ingestTranscript(assemblyaiId: string, enqueue: Enqueue) {
   } catch (err) {
     // The key was removed, or replaced by another account's. Without this we'd ask forever.
     if (!row.ownKey || !(err instanceof PermanentError)) throw err;
-    await fail(row.meetingId, new ExpectedError(OWN_KEY_REJECTED));
+    await fail(row.meetingId, "transcript", new ExpectedError(OWN_KEY_REJECTED));
     return;
   }
   if (t.status === "queued" || t.status === "processing") return;
   if (t.status === "error") {
     await refundTranscript(row.userId, assemblyaiId);
-    await fail(row.meetingId, new Error(`Transcription failed: ${t.error ?? "unknown error"}`));
+    await fail(
+      row.meetingId,
+      "transcript",
+      new Error(`Transcription failed: ${t.error ?? "unknown error"}`),
+    );
     return;
   }
 
@@ -247,6 +258,7 @@ export async function ingestTranscript(assemblyaiId: string, enqueue: Enqueue) {
       .where(eq(meetings.id, row.meetingId));
   });
 
+  track(row.userId, "transcript ready", { own_key: row.ownKey });
   await enqueue("structure", { meetingId: row.meetingId });
 }
 
@@ -347,6 +359,10 @@ export async function structureMeeting(meetingId: string, lastTry = true) {
           .select({ data: meetingNotes.data })
           .from(meetingNotes)
           .where(eq(meetingNotes.meetingId, meetingId));
+        const [rec] = await db()
+          .select({ uploadedAt: recordings.uploadedAt })
+          .from(recordings)
+          .where(eq(recordings.meetingId, meetingId));
         const doneTexts = new Set(
           previous?.data.actionItems.filter((a) => a.done).map((a) => normalize(a.text)),
         );
@@ -360,7 +376,19 @@ export async function structureMeeting(meetingId: string, lastTry = true) {
             target: meetingNotes.meetingId,
             set: { data: notes, model: res.model },
           });
-        await db().update(meetings).set({ status: "ready" }).where(eq(meetings.id, meetingId));
+        const [ready] = await db()
+          .update(meetings)
+          .set({ status: "ready" })
+          .where(eq(meetings.id, meetingId))
+          .returning({ userId: meetings.userId });
+        if (ready) {
+          const waitedMs = rec?.uploadedAt && Date.now() - rec.uploadedAt.getTime();
+          track(ready.userId, "notes ready", {
+            // Notes are also rewritten, for example after a speaker is named.
+            first: !previous,
+            seconds_since_upload: !previous && waitedMs ? Math.round(waitedMs / 1000) : null,
+          });
+        }
         return;
       } catch (err) {
         lastError = err;
@@ -370,6 +398,6 @@ export async function structureMeeting(meetingId: string, lastTry = true) {
     }
     throw lastError;
   } catch (err) {
-    await failOrRetry(meetingId, err, lastTry);
+    await failOrRetry(meetingId, "notes", err, lastTry);
   }
 }

@@ -5,6 +5,7 @@ import type { AppEnv } from "../context.js";
 import { db } from "../db/client.js";
 import { meetings, recordings, transcripts } from "../db/schema.js";
 import { enqueue } from "../jobs/queue.js";
+import { track } from "../lib/analytics.js";
 import { reportError } from "../lib/error-reports.js";
 import {
   getObjectEnd,
@@ -208,15 +209,17 @@ export const recordingRoutes = new OpenAPIHono<AppEnv>()
       body.durationMs === undefined && durationMs !== null
         ? new Date(m.startedAt.getTime() + durationMs)
         : now;
+    const lengthMs = durationMs ?? endedAt.getTime() - m.startedAt.getTime();
     await db()
       .update(meetings)
       .set({
         status: "queued",
         endedAt,
-        durationMs: durationMs ?? endedAt.getTime() - m.startedAt.getTime(),
+        durationMs: lengthMs,
       })
       .where(eq(meetings.id, id));
     await enqueue("transcribe", { meetingId: id });
+    track(m.userId, "recording uploaded", { minutes: Math.round(lengthMs / 60_000) });
     return c.json(await meetingDto(id), 200);
   })
   .openapi(playbackRoute, async (c) => {

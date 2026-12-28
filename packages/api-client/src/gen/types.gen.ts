@@ -23,6 +23,10 @@ export type PublicConfig = {
      */
     sentryDsn: string | null;
     /**
+     * Whether visits are counted
+     */
+    analytics: boolean;
+    /**
      * Which release is running
      */
     release: string | null;
@@ -169,6 +173,34 @@ export type ExtensionToken = {
     token: string;
     expiresAt: string;
 };
+
+export type SendEventData = {
+    body: {
+        event: 'page viewed' | 'install clicked' | 'signed in' | 'notes opened';
+        /**
+         * Random, and new on every page load
+         */
+        visitorId: string;
+        page?: '/' | '/signup' | '/login' | '/help' | '/privacy';
+        /**
+         * The site or campaign that led here, like linkedin.com
+         */
+        source?: string;
+        device?: 'phone' | 'chrome' | 'other-browser';
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/public/events';
+};
+
+export type SendEventResponses = {
+    /**
+     * Counted, or analytics is off
+     */
+    204: void;
+};
+
+export type SendEventResponse = SendEventResponses[keyof SendEventResponses];
 
 export type GetPublicConfigData = {
     body?: never;

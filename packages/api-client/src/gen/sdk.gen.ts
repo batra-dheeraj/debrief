@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CompleteRecordingData, CompleteRecordingErrors, CompleteRecordingResponses, CreateExtensionTokenData, CreateExtensionTokenErrors, CreateExtensionTokenResponses, CreateMeetingData, CreateMeetingErrors, CreateMeetingResponses, CreateRecordingUploadUrlData, CreateRecordingUploadUrlErrors, CreateRecordingUploadUrlResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteMeetingData, DeleteMeetingErrors, DeleteMeetingResponses, ExportMeetingData, ExportMeetingErrors, ExportMeetingResponses, GetMeData, GetMeErrors, GetMeetingData, GetMeetingErrors, GetMeetingResponses, GetMeResponses, GetNotesData, GetNotesErrors, GetNotesResponses, GetPublicConfigData, GetPublicConfigResponses, GetRecordingUrlData, GetRecordingUrlErrors, GetRecordingUrlResponses, GetStatsData, GetStatsErrors, GetStatsResponses, GetTranscriptData, GetTranscriptErrors, GetTranscriptResponses, ListMeetingsData, ListMeetingsErrors, ListMeetingsResponses, ListOpenActionItemsData, ListOpenActionItemsErrors, ListOpenActionItemsResponses, RegenerateNotesData, RegenerateNotesErrors, RegenerateNotesResponses, RemoveAssemblyaiKeyData, RemoveAssemblyaiKeyErrors, RemoveAssemblyaiKeyResponses, RenameSpeakerData, RenameSpeakerErrors, RenameSpeakerResponses, RetryMeetingData, RetryMeetingErrors, RetryMeetingResponses, SaveAssemblyaiKeyData, SaveAssemblyaiKeyErrors, SaveAssemblyaiKeyResponses, UpdateActionItemData, UpdateActionItemErrors, UpdateActionItemResponses, UpdateMeetingData, UpdateMeetingErrors, UpdateMeetingResponses } from './types.gen';
+import type { CompleteRecordingData, CompleteRecordingErrors, CompleteRecordingResponses, CreateExtensionTokenData, CreateExtensionTokenErrors, CreateExtensionTokenResponses, CreateMeetingData, CreateMeetingErrors, CreateMeetingResponses, CreateRecordingUploadUrlData, CreateRecordingUploadUrlErrors, CreateRecordingUploadUrlResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, DeleteMeetingData, DeleteMeetingErrors, DeleteMeetingResponses, ExportMeetingData, ExportMeetingErrors, ExportMeetingResponses, GetMeData, GetMeErrors, GetMeetingData, GetMeetingErrors, GetMeetingResponses, GetMeResponses, GetNotesData, GetNotesErrors, GetNotesResponses, GetPublicConfigData, GetPublicConfigResponses, GetRecordingUrlData, GetRecordingUrlErrors, GetRecordingUrlResponses, GetStatsData, GetStatsErrors, GetStatsResponses, GetTranscriptData, GetTranscriptErrors, GetTranscriptResponses, ListMeetingsData, ListMeetingsErrors, ListMeetingsResponses, ListOpenActionItemsData, ListOpenActionItemsErrors, ListOpenActionItemsResponses, RegenerateNotesData, RegenerateNotesErrors, RegenerateNotesResponses, RemoveAssemblyaiKeyData, RemoveAssemblyaiKeyErrors, RemoveAssemblyaiKeyResponses, RenameSpeakerData, RenameSpeakerErrors, RenameSpeakerResponses, RetryMeetingData, RetryMeetingErrors, RetryMeetingResponses, SaveAssemblyaiKeyData, SaveAssemblyaiKeyErrors, SaveAssemblyaiKeyResponses, SendEventData, SendEventResponses, UpdateActionItemData, UpdateActionItemErrors, UpdateActionItemResponses, UpdateMeetingData, UpdateMeetingErrors, UpdateMeetingResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,18 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Count a visit or click on the website (no sign-in required)
+ */
+export const sendEvent = <ThrowOnError extends boolean = false>(options: Options<SendEventData, ThrowOnError>): RequestResult<SendEventResponses, unknown, ThrowOnError> => (options.client ?? client).post<SendEventResponses, unknown, ThrowOnError>({
+    url: '/v1/public/events',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Public client configuration (no sign-in required)

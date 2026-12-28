@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { user } from "../db/schema.js";
 import { enqueue } from "../jobs/queue.js";
+import { deleteAnalytics } from "../lib/analytics.js";
 import { reportError } from "../lib/error-reports.js";
 import { deleteRecordingsOf } from "../lib/storage.js";
 
@@ -18,8 +19,16 @@ export async function deleteAccount(userId: string) {
   await deleteRecordingsOf(userId).catch((err) => reportError("delete-account", err));
 }
 
-/** Removes audio that was still uploading, or that storage failed to delete. Safe to repeat. */
+/**
+ * Removes audio that was still uploading or that storage failed to delete, and the user's analytics.
+ * Safe to repeat.
+ */
 export async function sweepDeletedAccount(userId: string) {
   const [found] = await db().select({ id: user.id }).from(user).where(eq(user.id, userId));
-  if (!found) await deleteRecordingsOf(userId);
+  if (found) return;
+  await deleteRecordingsOf(userId);
+  await deleteAnalytics(userId).catch((err) => {
+    reportError("delete-analytics", err);
+    throw err;
+  });
 }

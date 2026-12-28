@@ -15,6 +15,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { track } from "@/lib/analytics";
 import { isProcessing } from "@/lib/format";
 
 /** Everything the meeting page loads and changes. It follows the meeting until its notes are ready. */
@@ -30,6 +31,10 @@ export function useMeeting(meetingId: string) {
   const hasTranscript = !!m && ["structuring", "ready"].includes(m.status);
   const transcript = useQuery({ ...getTranscriptOptions(path), enabled: hasTranscript });
   const notes = useQuery({ ...getNotesOptions(path), enabled: m?.status === "ready" });
+  const opened = notes.isSuccess ? meetingId : null;
+  useEffect(() => {
+    if (opened) void track("notes opened");
+  }, [opened]);
   // Drop notes that are being rewritten, or the old ones would be shown again afterwards.
   const rewriting = m?.status === "structuring";
   useEffect(() => {

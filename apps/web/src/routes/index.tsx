@@ -11,6 +11,7 @@ import { Film } from "@/components/home/film";
 import { Hero } from "@/components/home/hero";
 import { InstallGuide } from "@/components/install-guide";
 import { PhoneHandoff } from "@/components/phone-handoff";
+import { track } from "@/lib/analytics";
 import { LINKEDIN_URL, REPO_URL } from "@/lib/config";
 import { detectDevice } from "@/lib/device";
 
@@ -116,7 +117,14 @@ function AddLink({ url, ...props }: { url?: string | null } & ComponentProps<"a"
   return (
     <a
       {...props}
-      {...(url ? { href: url, target: "_blank", rel: "noreferrer" } : { href: "#install" })}
+      {...(url
+        ? {
+            href: url,
+            target: "_blank",
+            rel: "noreferrer",
+            onClick: () => void track("install clicked"),
+          }
+        : { href: "#install" })}
     >
       Add to Chrome
     </a>

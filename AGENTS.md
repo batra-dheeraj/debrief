@@ -30,6 +30,8 @@ where renaming would break installed extensions or local databases. Leave those.
 - **Extension and API ship separately.** Published extensions stay in use for weeks, so never break
   `bridge.ts` messages or the API routes they call.
 - **Errors:** report with `reportError`, using ids only. Meeting content and names never go to Sentry.
+- **Analytics:** count with `track`, using ids, numbers and fixed words only. A new kind of data needs the
+  privacy page updated first.
 - **Consent:** nothing records before the user agrees, and Stop must always work.
 - Before adding a library, check that the platform or an installed one can't do it.
 - Write for users in short, plain words.

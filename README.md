@@ -131,6 +131,10 @@ pnpm --filter @debrief/api script:transcribe ./sample.mp3
   with `BETTER_AUTH_SECRET`, so changing it means users have to add their keys again.
 - Set `SENTRY_DSN` (server) and `SENTRY_WEB_DSN` (website) to get error alerts. Reports leave out meeting
   content and personal details.
+- Set `POSTHOG_KEY`, `POSTHOG_PERSONAL_API_KEY` (scope `person:write`) and `POSTHOG_PROJECT_ID` to count
+  visits, sign-ups, recordings and failures in PostHog. All three are needed, because deleting an account
+  also deletes its analytics. `POSTHOG_REGION` is `eu` unless you set `us`. The events are listed in
+  `apps/api/src/lib/analytics.ts`.
 - Recording laws vary by place. Tell participants before you record.
 - The extension's `zip:store` script points at the maintainer's hosted site. Change its three URLs
   to your own before you build a release, and the preview links in `apps/web/index.html`.

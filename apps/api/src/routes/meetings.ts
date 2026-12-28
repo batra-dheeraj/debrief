@@ -4,6 +4,7 @@ import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "../context.js";
 import { db } from "../db/client.js";
 import { meetingNotes, meetings, recordings, speakers, transcripts } from "../db/schema.js";
+import { track } from "../lib/analytics.js";
 import { deleteObject } from "../lib/storage.js";
 import { assertHasTime, UsageLimitError } from "../services/usage.js";
 import { getOwnedMeeting, iso } from "./helpers.js";
@@ -233,6 +234,7 @@ export const meetingRoutes = new OpenAPIHono<AppEnv>()
       })
       .returning();
     if (!m) throw new Error("Insert failed");
+    track(userId, "recording started");
     const [dto] = await toMeetingDtos([m]);
     return c.json(dto as z.infer<typeof MeetingSchema>, 201);
   })

@@ -16,6 +16,14 @@ const EnvSchema = z.object({
   /** Sentry project addresses, for error alerts. Unset means off. */
   SENTRY_DSN: z.url().optional(),
   SENTRY_WEB_DSN: z.url().optional(),
+  /**
+   * PostHog, for product analytics. Unset means off. The project key sends events; the personal key
+   * (scope: person:write) and project number delete them with the account.
+   */
+  POSTHOG_KEY: z.string().optional(),
+  POSTHOG_PERSONAL_API_KEY: z.string().optional(),
+  POSTHOG_PROJECT_ID: z.string().optional(),
+  POSTHOG_REGION: z.enum(["eu", "us"]).default("eu"),
   /** Set by Railway. Marks which release an error came from. */
   RAILWAY_DEPLOYMENT_ID: z.string().optional(),
   DATABASE_URL: z.string().min(1),
@@ -57,10 +65,16 @@ export type Env = z.infer<typeof EnvSchema>;
 const CheckedEnvSchema = EnvSchema.refine(
   (e) => e.NOTES_LLM_PROVIDER !== "anthropic" || Boolean(e.ANTHROPIC_API_KEY),
   { path: ["ANTHROPIC_API_KEY"], message: "Required when NOTES_LLM_PROVIDER=anthropic" },
-).refine((e) => e.NOTES_LLM_PROVIDER !== "claude-code" || e.NODE_ENV !== "production", {
-  path: ["NOTES_LLM_PROVIDER"],
-  message: "claude-code uses a personal Claude login and is for local use only",
-});
+)
+  .refine((e) => e.NOTES_LLM_PROVIDER !== "claude-code" || e.NODE_ENV !== "production", {
+    path: ["NOTES_LLM_PROVIDER"],
+    message: "claude-code uses a personal Claude login and is for local use only",
+  })
+  .refine((e) => !e.POSTHOG_KEY || (e.POSTHOG_PERSONAL_API_KEY && e.POSTHOG_PROJECT_ID), {
+    path: ["POSTHOG_KEY"],
+    message:
+      "Needs POSTHOG_PERSONAL_API_KEY and POSTHOG_PROJECT_ID too, to delete people's data with their account",
+  });
 
 let cached: Env | undefined;
 

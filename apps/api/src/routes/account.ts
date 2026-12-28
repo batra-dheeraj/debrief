@@ -4,6 +4,7 @@ import { auth } from "../auth.js";
 import type { AppEnv } from "../context.js";
 import { db } from "../db/client.js";
 import { user } from "../db/schema.js";
+import { track } from "../lib/analytics.js";
 import { isKeyAccepted } from "../lib/assemblyai.js";
 import { deleteAccount } from "../services/account.js";
 import { getOwnKey, removeOwnKey, saveOwnKey } from "../services/own-key.js";
@@ -163,6 +164,7 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
     const ctx = await auth().$context;
     const s = await ctx.internalAdapter.createSession(c.get("userId"));
     if (!s) return c.json({ error: "Could not create session" }, 401);
+    track(c.get("userId"), "extension connected");
     return c.json({ token: s.token, expiresAt: s.expiresAt.toISOString() }, 200);
   })
   .openapi(saveKeyRoute, async (c) => {

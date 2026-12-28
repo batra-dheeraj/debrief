@@ -84,6 +84,10 @@
             ],
             "description": "Where the website reports errors. null means off"
           },
+          "analytics": {
+            "type": "boolean",
+            "description": "Whether visits are counted"
+          },
           "release": {
             "type": [
               "string",
@@ -98,6 +102,7 @@
           "extensionDownload",
           "minutesPerUser",
           "sentryDsn",
+          "analytics",
           "release"
         ]
       },
@@ -645,6 +650,74 @@
     "parameters": {}
   },
   "paths": {
+    "/v1/public/events": {
+      "post": {
+        "operationId": "sendEvent",
+        "tags": [
+          "Account"
+        ],
+        "summary": "Count a visit or click on the website (no sign-in required)",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "event": {
+                    "type": "string",
+                    "enum": [
+                      "page viewed",
+                      "install clicked",
+                      "signed in",
+                      "notes opened"
+                    ]
+                  },
+                  "visitorId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Random, and new on every page load"
+                  },
+                  "page": {
+                    "type": "string",
+                    "enum": [
+                      "/",
+                      "/signup",
+                      "/login",
+                      "/help",
+                      "/privacy"
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9._-]{1,100}$",
+                    "description": "The site or campaign that led here, like linkedin.com"
+                  },
+                  "device": {
+                    "type": "string",
+                    "enum": [
+                      "phone",
+                      "chrome",
+                      "other-browser"
+                    ]
+                  }
+                },
+                "required": [
+                  "event",
+                  "visitorId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Counted, or analytics is off"
+          }
+        }
+      }
+    },
     "/v1/public/config": {
       "get": {
         "operationId": "getPublicConfig",
