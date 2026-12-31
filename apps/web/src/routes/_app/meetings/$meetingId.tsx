@@ -40,6 +40,7 @@ import { TranscriptView } from "@/components/meeting/transcript-view";
 import { useMeeting } from "@/components/meeting/use-meeting";
 import { OWN_KEY_HASH } from "@/components/own-key-card";
 import { Page } from "@/components/page";
+import { clicks, track, trackOnce } from "@/lib/analytics";
 import { formatDate, formatDuration, isProcessing, STATUS_LABEL } from "@/lib/format";
 import { suggestedNames } from "@/lib/names";
 
@@ -112,7 +113,12 @@ function MeetingPage() {
     <Page
       nav={<BackLink />}
       actions={
-        <DropdownMenu>
+        <DropdownMenu
+          // It opens on mouse press, so there is no click to count.
+          onOpenChange={(open) => {
+            if (open) void track("clicked", { name: "meeting menu" });
+          }}
+        >
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" aria-label="Meeting actions">
               <EllipsisVertical />
@@ -120,6 +126,7 @@ function MeetingPage() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem
+              {...clicks("copy notes")}
               disabled={m.status !== "ready"}
               onSelect={async () => {
                 await navigator.clipboard.writeText(await getMarkdown());
@@ -129,6 +136,7 @@ function MeetingPage() {
               <Copy /> Copy as Markdown
             </DropdownMenuItem>
             <DropdownMenuItem
+              {...clicks("export notes")}
               disabled={m.status !== "ready"}
               onSelect={async () => {
                 const blob = new Blob([await getMarkdown()], { type: "text/markdown" });
@@ -142,13 +150,18 @@ function MeetingPage() {
               <Download /> Export .md
             </DropdownMenuItem>
             <DropdownMenuItem
+              {...clicks("write notes again")}
               disabled={m.status !== "ready" && m.status !== "failed"}
               onSelect={() => regenerate.mutate(path)}
             >
               <RefreshCw /> Regenerate notes
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
+            <DropdownMenuItem
+              {...clicks("delete meeting")}
+              variant="destructive"
+              onSelect={() => setConfirmDelete(true)}
+            >
               <Trash2 /> Delete meeting
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -181,6 +194,7 @@ function MeetingPage() {
           ) : (
             <h1 className="text-2xl font-semibold tracking-tight text-balance">
               <button
+                {...clicks("rename meeting")}
                 type="button"
                 className="text-left decoration-dashed underline-offset-4 hover:underline"
                 onClick={() => setEditingTitle(true)}
@@ -211,6 +225,7 @@ function MeetingPage() {
             preload="metadata"
             src={audio.data.url}
             className="h-10 w-full"
+            onPlay={() => trackOnce("audio played")}
             // Chrome's recorder leaves the length out of the file. Jumping past the end makes the
             // player work it out; then it goes back to the start.
             onLoadedMetadata={(e) => {
@@ -239,12 +254,16 @@ function MeetingPage() {
               {/* The API says so in the message when a key would help. */}
               {m.error?.includes("own AssemblyAI key") ? (
                 <Button asChild variant="outline">
-                  <Link to="/settings" hash={OWN_KEY_HASH}>
+                  <Link {...clicks("failed meeting key")} to="/settings" hash={OWN_KEY_HASH}>
                     Open key settings
                   </Link>
                 </Button>
               ) : null}
-              <Button onClick={() => retry.mutate(path)} disabled={retry.isPending}>
+              <Button
+                {...clicks("retry meeting")}
+                onClick={() => retry.mutate(path)}
+                disabled={retry.isPending}
+              >
                 <RotateCcw /> Retry
               </Button>
             </div>
@@ -275,8 +294,12 @@ function MeetingPage() {
         {hasTranscript ? (
           <Tabs defaultValue="notes">
             <TabsList variant="line" className="-ml-2">
-              <TabsTrigger value="notes">Notes</TabsTrigger>
-              <TabsTrigger value="transcript">Transcript</TabsTrigger>
+              <TabsTrigger {...clicks("notes tab")} value="notes">
+                Notes
+              </TabsTrigger>
+              <TabsTrigger {...clicks("transcript tab")} value="transcript">
+                Transcript
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="notes" className="mt-6">
               {m.status === "structuring" ? (

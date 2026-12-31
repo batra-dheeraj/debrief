@@ -25,7 +25,7 @@ const EnvSchema = z.object({
   POSTHOG_PERSONAL_API_KEY: z.string().optional(),
   POSTHOG_PROJECT_ID: z.string().optional(),
   POSTHOG_REGION: z.enum(["eu", "us"]).default("eu"),
-  /** Ids of the accounts that may open /admin, separated by commas. */
+  /** Ids of the only accounts that can sign in at /admin/login, separated by commas. */
   ADMIN_USER_IDS: z
     .string()
     .default("")

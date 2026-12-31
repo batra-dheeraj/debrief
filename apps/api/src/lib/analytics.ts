@@ -1,26 +1,28 @@
 import { env } from "../env.js";
+import type { USER_EVENTS, VISITOR_EVENTS } from "./event-names.js";
 
 /** Everything we count. Properties hold numbers and fixed words, never names or meeting content. */
 export type AnalyticsEvent =
-  | "page viewed"
-  | "install clicked"
+  | (typeof VISITOR_EVENTS)[number]
+  | (typeof USER_EVENTS)[number]
   | "account created"
-  | "signed in"
   | "extension connected"
   | "recording started"
   | "recording uploaded"
   | "transcript ready"
   | "notes ready"
   | "meeting failed"
-  | "notes opened"
   | "notes exported"
-  | "to-do ticked";
+  | "to-do ticked"
+  | "key saved"
+  | "key rejected"
+  | "key removed";
 type Properties = Record<string, string | number | boolean | null | undefined>;
 
 const sending = new Set<Promise<void>>();
 
 /** Sends in the background. Analytics may lose an event, but must never break or slow the product. */
-function send(event: string, distinctId: string, properties: Properties) {
+function send(event: string, distinctId: string, properties: Properties, secondsAgo = 0) {
   const { POSTHOG_KEY, POSTHOG_REGION } = env();
   if (!POSTHOG_KEY) return;
   const request = fetch(`https://${POSTHOG_REGION}.i.posthog.com/i/v0/e/`, {
@@ -30,7 +32,7 @@ function send(event: string, distinctId: string, properties: Properties) {
       api_key: POSTHOG_KEY,
       event,
       distinct_id: distinctId,
-      timestamp: new Date().toISOString(),
+      timestamp: new Date(Date.now() - secondsAgo * 1000).toISOString(),
       // The address PostHog sees is our server's, so looking up its place would mislead.
       properties: { ...properties, $geoip_disable: true },
     }),
@@ -45,8 +47,13 @@ function send(event: string, distinctId: string, properties: Properties) {
 }
 
 /** Counts something a signed-in user did, or that happened to their recording. */
-export function track(userId: string, event: AnalyticsEvent, properties: Properties = {}) {
-  send(event, userId, properties);
+export function track(
+  userId: string,
+  event: AnalyticsEvent,
+  properties: Properties = {},
+  secondsAgo = 0,
+) {
+  send(event, userId, properties, secondsAgo);
 }
 
 /** Counts something a visitor did before signing in. `visitorId` lasts until the page is closed. */

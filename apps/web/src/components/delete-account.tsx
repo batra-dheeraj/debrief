@@ -16,6 +16,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
+import { clicks } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 import { SettingsSection } from "./settings-section";
 
@@ -48,7 +49,9 @@ export function DeleteAccount({ email }: { email: string }) {
         }}
       >
         <AlertDialogTrigger asChild>
-          <Button variant="outline">Delete account</Button>
+          <Button {...clicks("delete account")} variant="outline">
+            Delete account
+          </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <form

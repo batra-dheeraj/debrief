@@ -18,6 +18,7 @@ import { Input } from "@debrief/ui/components/input";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, Pencil } from "lucide-react";
 import { useState } from "react";
+import { track } from "@/lib/analytics";
 
 /** One button per voice. Pick a name from the call, or type one. */
 export function SpeakerNames({
@@ -81,6 +82,7 @@ function SpeakerName({
   const rename = useMutation({
     ...renameSpeakerMutation(),
     onSuccess: async () => {
+      void track("speaker named");
       await Promise.all(
         [getTranscriptQueryKey(path), getNotesQueryKey(path), getMeetingQueryKey(path)].map(
           (queryKey) => queryClient.invalidateQueries({ queryKey }),

@@ -5,7 +5,8 @@ import { Skeleton } from "@debrief/ui/components/skeleton";
 import { type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CircleAlert, Loader2, Search } from "lucide-react";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
+import { clicks, trackOnce } from "@/lib/analytics";
 import { formatDuration, formatWhen, groupByDay, isProcessing, STATUS_LABEL } from "@/lib/format";
 import { meetingsQuery } from "@/lib/meetings-query";
 import { LoadError } from "./load-error";
@@ -13,6 +14,9 @@ import { LoadError } from "./load-error";
 export function MeetingsList() {
   const [q, setQ] = useState("");
   const deferredQ = useDeferredValue(q.trim());
+  useEffect(() => {
+    if (deferredQ) trackOnce("searched");
+  }, [deferredQ]);
   const query = useInfiniteQuery(meetingsQuery(deferredQ || undefined));
   const data = query.data as InfiniteData<MeetingList> | undefined;
   const meetings = data?.pages.flatMap((p) => p.items) ?? [];
@@ -69,6 +73,7 @@ export function MeetingsList() {
       {query.hasNextPage ? (
         <div className="text-center">
           <Button
+            {...clicks("older meetings")}
             variant="outline"
             onClick={() => query.fetchNextPage()}
             disabled={query.isFetchingNextPage}
@@ -84,6 +89,7 @@ export function MeetingsList() {
 function MeetingRow({ meeting: m }: { meeting: Meeting }) {
   return (
     <Link
+      {...clicks("open meeting")}
       to="/meetings/$meetingId"
       params={{ meetingId: m.id }}
       className="flex items-start gap-6 rounded-xl p-3 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"

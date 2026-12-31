@@ -11,7 +11,9 @@ import { Input } from "@debrief/ui/components/input";
 import { Skeleton } from "@debrief/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
+import { useEffect } from "react";
 import { toast } from "sonner";
+import { track, trackOnce } from "@/lib/analytics";
 import { SettingsSection } from "./settings-section";
 
 /** Where links to this card point, as in /settings#assemblyai-key. */
@@ -19,6 +21,7 @@ export const OWN_KEY_HASH = "assemblyai-key";
 
 /** AssemblyAI gave new accounts $50 in December 2026, about 215 hours at $0.23 an hour. */
 function KeySteps() {
+  useEffect(() => trackOnce("key steps seen"), []);
   return (
     <ol className="list-decimal space-y-2 pl-5 text-sm">
       <li>
@@ -26,6 +29,7 @@ function KeySteps() {
           href="https://www.assemblyai.com/dashboard/home"
           target="_blank"
           rel="noreferrer"
+          onClick={() => void track("AssemblyAI opened")}
           className="inline-flex items-center gap-1 underline underline-offset-4"
         >
           Open the AssemblyAI dashboard <ExternalLink className="size-3.5" />

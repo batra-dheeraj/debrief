@@ -9,7 +9,8 @@ import { Button } from "@debrief/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { Check, ExternalLink } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { clicks, track, trackOnce } from "@/lib/analytics";
 import { API_URL } from "@/lib/config";
 import { copyLink, detectDevice } from "@/lib/device";
 import { detectExtension, sendTokenToExtension } from "@/lib/extension-bridge";
@@ -19,6 +20,9 @@ import { PageTitle } from "./page";
 import { PhoneHandoff } from "./phone-handoff";
 
 const app = getRouteApi("/_app");
+const NO_ANSWER = "The extension did not respond. Reload this page and try again.";
+type StepName =
+  "step install" | "step connect" | "step record" | "step use a computer" | "step use chrome";
 
 /** Install, connect, record. Each step ticks itself off, and only the next one is open. */
 export function SetupSteps({ title }: { title: string }) {
@@ -40,9 +44,16 @@ export function SetupSteps({ title }: { title: string }) {
     meta: { inlineError: true },
     onSuccess: async (res) => {
       const ok = await sendTokenToExtension(res.token, API_URL);
-      if (!ok) throw new Error("The extension did not respond. Reload this page and try again.");
+      if (!ok) throw new Error(NO_ANSWER);
       localStorage.setItem(connectedKey, "1");
       setConnected(true);
+      void track("connection worked");
+    },
+    onError: (err) => {
+      const extension = errorMessage(err) === NO_ANSWER;
+      void track("connection failed", {
+        reason: extension ? "no answer from extension" : "no answer from debrief",
+      });
     },
   });
 
@@ -50,6 +61,27 @@ export function SetupSteps({ title }: { title: string }) {
   const recorded = (stats.data?.totalMeetings ?? 0) > 0;
   const linked = installed && connected;
   const device = detectDevice();
+
+  useEffect(() => trackOnce("setup opened"), []);
+  const looked = detected.isSuccess;
+  useEffect(() => {
+    if (looked && device !== "phone") {
+      trackOnce(installed ? "extension found" : "extension not found");
+    }
+  }, [looked, installed, device]);
+  useStepCount(
+    device === "phone"
+      ? "step use a computer"
+      : device !== "chrome"
+        ? "step use chrome"
+        : !looked || !stats.data || recorded
+          ? null
+          : !installed
+            ? "step install"
+            : !connected
+              ? "step connect"
+              : "step record",
+  );
 
   if (device === "phone") {
     return (
@@ -60,7 +92,9 @@ export function SetupSteps({ title }: { title: string }) {
         </div>
         {recorded ? (
           <Button asChild size="lg">
-            <Link to="/meetings">See your meetings</Link>
+            <Link {...clicks("see meetings")} to="/meetings">
+              See your meetings
+            </Link>
           </Button>
         ) : null}
         <div className="rounded-panel border">
@@ -93,6 +127,7 @@ export function SetupSteps({ title }: { title: string }) {
           action={
             linked ? (
               <Button
+                {...clicks("reconnect extension")}
                 variant="ghost"
                 size="sm"
                 disabled={connect.isPending}
@@ -104,7 +139,11 @@ export function SetupSteps({ title }: { title: string }) {
           }
         >
           <p className="text-muted-foreground">This lets the extension save recordings for you.</p>
-          <Button disabled={connect.isPending} onClick={() => connect.mutate({})}>
+          <Button
+            {...clicks("connect extension")}
+            disabled={connect.isPending}
+            onClick={() => connect.mutate({})}
+          >
             {connect.isPending ? "Connecting…" : "Connect extension"}
           </Button>
         </Step>
@@ -128,7 +167,12 @@ export function SetupSteps({ title }: { title: string }) {
             </li>
           </ol>
           <Button asChild>
-            <a href="https://meet.new" target="_blank" rel="noreferrer">
+            <a
+              {...clicks("start test call")}
+              href="https://meet.new"
+              target="_blank"
+              rel="noreferrer"
+            >
               Start a test call <ExternalLink />
             </a>
           </Button>
@@ -136,7 +180,9 @@ export function SetupSteps({ title }: { title: string }) {
       </ol>
       {recorded ? (
         <Button asChild>
-          <Link to="/meetings">See your meetings</Link>
+          <Link {...clicks("see meetings")} to="/meetings">
+            See your meetings
+          </Link>
         </Button>
       ) : null}
       <OwnKeyOffer stats={stats.data} />
@@ -147,9 +193,27 @@ export function SetupSteps({ title }: { title: string }) {
   );
 }
 
+const SLOW_MS = 60_000;
+
+/** Counts the step someone is on, and again if they are still on it after a minute of looking. */
+function useStepCount(name: StepName | null) {
+  useEffect(() => {
+    if (!name) return;
+    trackOnce("setup step seen", { name });
+    let looked = 0;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") looked += 1000;
+      if (looked < SLOW_MS) return;
+      trackOnce("setup step slow", { name });
+      clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [name]);
+}
+
 function Install({ config }: { config: PublicConfig | undefined }) {
   const reload = (
-    <Button variant="outline" onClick={() => window.location.reload()}>
+    <Button {...clicks("installed it")} variant="outline" onClick={() => window.location.reload()}>
       I’ve installed it
     </Button>
   );
@@ -170,6 +234,7 @@ function WrongBrowser() {
         account is ready, so just sign in there.
       </p>
       <Button
+        {...clicks("copy setup link")}
         size="sm"
         variant="outline"
         onClick={async () => setCopied(await copyLink(window.location.href))}

@@ -4,9 +4,6 @@ import { env } from "../env.js";
 import { queryAnalytics } from "../lib/analytics.js";
 import { lastDays } from "../lib/local-days.js";
 
-/** Accounts are named by id, because anyone could sign up with an unclaimed email address. */
-export const isAdmin = (userId: string) => env().ADMIN_USER_IDS.includes(userId);
-
 type Range = { days: number; timeZone: string };
 
 /**
@@ -40,7 +37,8 @@ export async function getOverview({ days, timeZone }: Range) {
         (percentile_cont(0.5) within group (
           order by extract(epoch from n.created_at - r.uploaded_at)
         ) filter (where m.started_at >= ${start} and n.created_at > r.uploaded_at))::float8
-          as notes_seconds
+          as notes_seconds,
+        (select count(*) from assemblyai_keys)::int as saved_keys
       from meetings m
       left join recordings r on r.meeting_id = m.id
       left join meeting_notes n on n.meeting_id = m.id
@@ -64,8 +62,12 @@ export async function getOverview({ days, timeZone }: Range) {
   const n = (key: string) => t[key] ?? 0;
   const website = await getWebsite(startOf(shown), startOf(all));
   const perDay = new Map(daily.rows.map((d) => [d.nth, d.meetings]));
-  const opened = new Set(website?.openedNotes);
   const people = newUsers.rows;
+  /** How many of the new accounts did any of these, or null when PostHog can't say. */
+  const newWho = (...events: string[]) => {
+    const did = website?.whoDid(...events);
+    return did ? people.filter((p) => did.has(p.id)).length : null;
+  };
   return {
     accounts: { now: n("accounts"), before: n("accounts_before") },
     active: { now: n("active"), before: n("active_before") },
@@ -76,14 +78,19 @@ export async function getOverview({ days, timeZone }: Range) {
     daily: shown.map(({ day }, i) => ({ day, meetings: perDay.get(i + 1) ?? 0 })),
     newAccounts: {
       total: people.length,
+      // Connecting proves they have it, also for people from before we counted finding it.
+      hasExtension: newWho("extension found", "extension connected"),
+      connected: newWho("extension connected"),
       recorded: people.filter((p) => p.recorded > 0).length,
       gotNotes: people.filter((p) => p.ready > 0).length,
-      openedNotes: website ? people.filter((p) => opened.has(p.id)).length : null,
+      openedNotes: newWho("notes opened"),
       recordedAgain: people.filter((p) => p.recorded > 1).length,
     },
+    savedKeys: n("saved_keys"),
     website: website && {
       visits: website.visits,
       installClicks: website.installClicks,
+      keySteps: website.keySteps,
       sources: website.sources,
     },
   };
@@ -94,12 +101,15 @@ async function getWebsite(start: Date, before: Date) {
   if (!env().POSTHOG_KEY) return null;
   const from = (date: Date) => `toUnixTimestamp(timestamp) >= ${date.getTime() / 1000}`;
   const since = from(start);
+  // Only the website itself. Dashboard pages are counted too, but opening one isn't a visit.
+  const visit =
+    "(event = 'page viewed' and properties.page in ('/', '/signup', '/login', '/help', '/privacy'))";
   try {
-    const [[counts], sources, openers] = await Promise.all([
+    const [[counts], sources, steps, [keys]] = await Promise.all([
       queryAnalytics<[number, number, number]>(`
         select
-          uniqIf(distinct_id, event = 'page viewed' and ${since}),
-          uniqIf(distinct_id, event = 'page viewed' and not ${since}),
+          uniqIf(distinct_id, ${visit} and ${since}),
+          uniqIf(distinct_id, ${visit} and not ${since}),
           uniqIf(distinct_id, event = 'install clicked' and ${since})
         from events
         where event in ('page viewed', 'install clicked')
@@ -109,20 +119,33 @@ async function getWebsite(start: Date, before: Date) {
         select coalesce(source, ''), count() as visits
         from (
           select distinct_id, max(properties.source) as source
-          from events where event = 'page viewed' and ${since}
+          from events where ${visit} and ${since}
           group by distinct_id
         )
         group by source order by visits desc limit 8`),
-      queryAnalytics<[string]>(`
-        select distinct distinct_id from events
-        where event = 'notes opened' and ${since} limit 50000`),
+      queryAnalytics<[string, string]>(`
+        select distinct distinct_id, event from events
+        where event in ('extension found', 'extension connected', 'notes opened')
+          and ${since} limit 50000`),
+      queryAnalytics<[number, number, number, number]>(`
+        select
+          uniqIf(distinct_id, event = 'key offer seen'),
+          uniqIf(distinct_id, event = 'key offer clicked'),
+          uniqIf(distinct_id, event = 'AssemblyAI opened'),
+          uniqIf(distinct_id, event = 'key saved')
+        from events
+        where event in ('key offer seen', 'key offer clicked', 'AssemblyAI opened', 'key saved')
+          and ${since}`),
     ]);
     const [visits, visitsBefore, installClicks] = counts ?? [0, 0, 0];
+    const [offerSeen, offerClicked, assemblyaiOpened, saved] = keys ?? [0, 0, 0, 0];
     return {
+      keySteps: { offerSeen, offerClicked, assemblyaiOpened, saved },
       visits: { now: visits, before: visitsBefore },
       installClicks,
       sources: sources.map(([source, count]) => ({ source: source || null, visits: count })),
-      openedNotes: openers.map(([id]) => id),
+      whoDid: (...events: string[]) =>
+        new Set(steps.filter(([, event]) => events.includes(event)).map(([id]) => id)),
     };
   } catch (err) {
     console.warn("[analytics]", err instanceof Error ? err.message : err);

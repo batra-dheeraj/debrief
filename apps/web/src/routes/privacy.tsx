@@ -12,7 +12,8 @@ const SECTIONS: { title: string; body: string[] }[] = [
       "Meeting details: the Meet code, title, start and end time, and the participant names shown in the call.",
       "Content made from recordings: transcripts, speaker labels and notes.",
       "Your own AssemblyAI key, if you add one. It is stored encrypted and used only to process your meetings. You can remove it in Settings at any time.",
-      "How Debrief is used: the public pages you visit, the site or campaign that led you there, whether you are on a phone or a computer, whether you use Chrome, and steps such as creating an account, making a recording, or opening and exporting notes. For recordings we count the length and whether processing worked, never what was said, titles or names.",
+      "How Debrief is used: the pages you open, the site or campaign that led you here, whether you are on a phone or a computer, whether you use Chrome, which buttons and links you use, and which steps you reach, from creating an account and setting up the extension to recording, using your notes, or adding your own AssemblyAI key. For recordings we count the length and whether processing worked. We never count what was said, titles, names, what you type or search for, which meeting you opened, or the key itself.",
+      "In the extension, steps are counted only after you agree to its notice, and sent only once your account is connected.",
       "Sign-in security data: your IP address and browser type, kept with your login session.",
     ],
   },
@@ -20,7 +21,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     title: "How it is used",
     body: [
       "To record, transcribe and summarise your meetings, show them to you, keep your account secure, and see what works in Debrief so we can improve it.",
-      "Usage is linked to a random account number, not your name or email address. Before you sign in, visits get a random number that is forgotten when you close or reload the page. If you sign in with your email address during that visit, it is joined to your account. We set no analytics cookies, and visits aren’t counted if your browser sends the Global Privacy Control signal.",
+      "Usage is linked to a random account number, not your name or email address. Before you sign in, visits get a random number that is forgotten when you close or reload the page. If you sign in with your email address during that visit, it is joined to your account. We set no analytics cookies, and pages, clicks and extension steps aren’t counted if your browser sends the Global Privacy Control signal.",
       "We do not sell your data, use it for advertising, or use it to judge creditworthiness. We do not read your recordings or notes unless you ask for help with them, or when needed for security or by law.",
       "The use of information received by the Debrief extension adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.",
     ],
@@ -74,7 +75,7 @@ function Privacy() {
         </Link>
         <h1 className="text-3xl font-semibold tracking-tight">Debrief privacy policy</h1>
         <p className="text-sm text-muted-foreground">
-          Applies to the Debrief website and Chrome extension. Last updated 29 December 2026.
+          Applies to the Debrief website and Chrome extension. Last updated 31 December 2026.
         </p>
       </header>
       {SECTIONS.map((s) => (

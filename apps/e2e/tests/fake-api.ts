@@ -108,13 +108,24 @@ export async function fakeApi(
       state.signedIn = true;
       return json(route, { token: "t", user: { id: "u" } });
     }
+    // The admin area has its own session, apart from `signedIn`.
+    if (pathname === "/api/admin-auth/get-session") {
+      const user = { id: "u", name: "Maya Chen", email: "maya@example.com" };
+      return route.fulfill({ json: state.admin ? { session: { id: "s" }, user } : null });
+    }
+    if (pathname === "/api/admin-auth/sign-in/email") {
+      state.admin = route.request().postDataJSON().password === "right-password";
+      return state.admin
+        ? json(route, { token: "t", user: { id: "u" } })
+        : json(route, { message: "No" }, 401);
+    }
+    if (pathname === "/api/admin-auth/sign-out") {
+      state.admin = false;
+      return json(route, { success: true });
+    }
     if (!state.signedIn) return json(route, { error: "Unauthorized" }, 401);
     if (pathname === "/v1/me") {
-      const { admin } = state;
-      return json(route, {
-        ...{ id: "u", name: "Maya Chen", email: "maya@example.com", image: null },
-        admin,
-      });
+      return json(route, { id: "u", name: "Maya Chen", email: "maya@example.com", image: null });
     }
     if (pathname === "/v1/stats") {
       return json(route, {

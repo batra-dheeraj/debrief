@@ -18,6 +18,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { EllipsisVertical, LogOut, Settings } from "lucide-react";
 import { toast } from "sonner";
+import { clicks } from "@/lib/analytics";
 import { authClient } from "@/lib/auth-client";
 
 function initials(name: string) {
@@ -76,12 +77,16 @@ export function NavUser({ user }: { user: User }) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => navigate({ to: "/settings" })}>
+            <DropdownMenuItem
+              {...clicks("menu settings")}
+              onSelect={() => navigate({ to: "/settings" })}
+            >
               <Settings />
               Settings
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
+              {...clicks("log out")}
               onSelect={async () => {
                 const signedOut = await authClient.signOut().then(
                   (res) => !res.error,

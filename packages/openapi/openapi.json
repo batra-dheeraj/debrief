@@ -42,6 +42,11 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "better-auth.session_token"
+      },
+      "adminCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "debrief-admin.session_token"
       }
     },
     "schemas": {
@@ -107,6 +112,243 @@
           "sentryDsn",
           "analytics",
           "release"
+        ]
+      },
+      "Overview": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "object",
+            "properties": {
+              "now": {
+                "type": "integer"
+              },
+              "before": {
+                "type": "integer",
+                "description": "The same number of days before that"
+              }
+            },
+            "required": [
+              "now",
+              "before"
+            ]
+          },
+          "active": {
+            "type": "object",
+            "properties": {
+              "now": {
+                "type": "integer"
+              },
+              "before": {
+                "type": "integer",
+                "description": "The same number of days before that"
+              }
+            },
+            "required": [
+              "now",
+              "before"
+            ],
+            "description": "People who recorded a meeting"
+          },
+          "meetings": {
+            "type": "object",
+            "properties": {
+              "now": {
+                "type": "integer"
+              },
+              "before": {
+                "type": "integer",
+                "description": "The same number of days before that"
+              }
+            },
+            "required": [
+              "now",
+              "before"
+            ]
+          },
+          "ready": {
+            "type": "integer"
+          },
+          "failed": {
+            "type": "integer"
+          },
+          "notesSeconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Median time from upload to notes"
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "meetings": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "day",
+                "meetings"
+              ]
+            }
+          },
+          "newAccounts": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "hasExtension": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "connected": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "recorded": {
+                "type": "integer"
+              },
+              "gotNotes": {
+                "type": "integer"
+              },
+              "openedNotes": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "recordedAgain": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total",
+              "hasExtension",
+              "connected",
+              "recorded",
+              "gotNotes",
+              "openedNotes",
+              "recordedAgain"
+            ],
+            "description": "How far people who signed up in this period have got"
+          },
+          "savedKeys": {
+            "type": "integer",
+            "description": "People with their own AssemblyAI key saved now"
+          },
+          "website": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "visits": {
+                "type": "object",
+                "properties": {
+                  "now": {
+                    "type": "integer"
+                  },
+                  "before": {
+                    "type": "integer",
+                    "description": "The same number of days before that"
+                  }
+                },
+                "required": [
+                  "now",
+                  "before"
+                ]
+              },
+              "installClicks": {
+                "type": "integer"
+              },
+              "keySteps": {
+                "type": "object",
+                "properties": {
+                  "offerSeen": {
+                    "type": "integer"
+                  },
+                  "offerClicked": {
+                    "type": "integer"
+                  },
+                  "assemblyaiOpened": {
+                    "type": "integer"
+                  },
+                  "saved": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "offerSeen",
+                  "offerClicked",
+                  "assemblyaiOpened",
+                  "saved"
+                ],
+                "description": "How many people took each step to adding their own key"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "visits": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "visits"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "visits",
+              "installClicks",
+              "keySteps",
+              "sources"
+            ],
+            "description": "null when PostHog is off or can't be read"
+          }
+        },
+        "required": [
+          "accounts",
+          "active",
+          "meetings",
+          "ready",
+          "failed",
+          "notesSeconds",
+          "daily",
+          "newAccounts",
+          "savedKeys",
+          "website"
+        ]
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
         ]
       },
       "MeetingList": {
@@ -232,17 +474,6 @@
         },
         "required": [
           "name"
-        ]
-      },
-      "ApiError": {
-        "type": "object",
-        "properties": {
-          "error": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "error"
         ]
       },
       "RecordingUpload": {
@@ -576,18 +807,13 @@
               "string",
               "null"
             ]
-          },
-          "admin": {
-            "type": "boolean",
-            "description": "May open the admin page"
           }
         },
         "required": [
           "id",
           "name",
           "email",
-          "image",
-          "admin"
+          "image"
         ]
       },
       "Stats": {
@@ -653,188 +879,6 @@
           "token",
           "expiresAt"
         ]
-      },
-      "Overview": {
-        "type": "object",
-        "properties": {
-          "accounts": {
-            "type": "object",
-            "properties": {
-              "now": {
-                "type": "integer"
-              },
-              "before": {
-                "type": "integer",
-                "description": "The same number of days before that"
-              }
-            },
-            "required": [
-              "now",
-              "before"
-            ]
-          },
-          "active": {
-            "type": "object",
-            "properties": {
-              "now": {
-                "type": "integer"
-              },
-              "before": {
-                "type": "integer",
-                "description": "The same number of days before that"
-              }
-            },
-            "required": [
-              "now",
-              "before"
-            ],
-            "description": "People who recorded a meeting"
-          },
-          "meetings": {
-            "type": "object",
-            "properties": {
-              "now": {
-                "type": "integer"
-              },
-              "before": {
-                "type": "integer",
-                "description": "The same number of days before that"
-              }
-            },
-            "required": [
-              "now",
-              "before"
-            ]
-          },
-          "ready": {
-            "type": "integer"
-          },
-          "failed": {
-            "type": "integer"
-          },
-          "notesSeconds": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "description": "Median time from upload to notes"
-          },
-          "daily": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "day": {
-                  "type": "string",
-                  "format": "date"
-                },
-                "meetings": {
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "day",
-                "meetings"
-              ]
-            }
-          },
-          "newAccounts": {
-            "type": "object",
-            "properties": {
-              "total": {
-                "type": "integer"
-              },
-              "recorded": {
-                "type": "integer"
-              },
-              "gotNotes": {
-                "type": "integer"
-              },
-              "openedNotes": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "recordedAgain": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "total",
-              "recorded",
-              "gotNotes",
-              "openedNotes",
-              "recordedAgain"
-            ],
-            "description": "How far people who signed up in this period have got"
-          },
-          "website": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "visits": {
-                "type": "object",
-                "properties": {
-                  "now": {
-                    "type": "integer"
-                  },
-                  "before": {
-                    "type": "integer",
-                    "description": "The same number of days before that"
-                  }
-                },
-                "required": [
-                  "now",
-                  "before"
-                ]
-              },
-              "installClicks": {
-                "type": "integer"
-              },
-              "sources": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "source": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "visits": {
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "source",
-                    "visits"
-                  ]
-                }
-              }
-            },
-            "required": [
-              "visits",
-              "installClicks",
-              "sources"
-            ],
-            "description": "null when PostHog is off or can't be read"
-          }
-        },
-        "required": [
-          "accounts",
-          "active",
-          "meetings",
-          "ready",
-          "failed",
-          "notesSeconds",
-          "daily",
-          "newAccounts",
-          "website"
-        ]
       }
     },
     "parameters": {}
@@ -846,7 +890,7 @@
         "tags": [
           "Account"
         ],
-        "summary": "Count a visit or click on the website (no sign-in required)",
+        "summary": "Count a step on the website or in the extension (no sign-in required)",
         "security": [],
         "requestBody": {
           "required": true,
@@ -859,9 +903,42 @@
                     "type": "string",
                     "enum": [
                       "page viewed",
+                      "section seen",
+                      "guide step seen",
+                      "clicked",
+                      "demo finished",
                       "install clicked",
+                      "sign-up started",
+                      "sign-up failed",
+                      "sign-in failed",
                       "signed in",
-                      "notes opened"
+                      "setup opened",
+                      "setup step seen",
+                      "setup step slow",
+                      "extension found",
+                      "extension not found",
+                      "connection worked",
+                      "connection failed",
+                      "extension agreed",
+                      "microphone allowed",
+                      "microphone blocked",
+                      "popup opened",
+                      "popup clicked",
+                      "recording refused",
+                      "recording stopped",
+                      "upload failed",
+                      "upload retried",
+                      "upload dismissed",
+                      "notes opened",
+                      "searched",
+                      "audio played",
+                      "meeting renamed",
+                      "speaker named",
+                      "meeting deleted",
+                      "key offer seen",
+                      "key offer clicked",
+                      "key steps seen",
+                      "AssemblyAI opened"
                     ]
                   },
                   "visitorId": {
@@ -876,8 +953,125 @@
                       "/signup",
                       "/login",
                       "/help",
-                      "/privacy"
+                      "/privacy",
+                      "/meetings",
+                      "/meetings/one",
+                      "/settings",
+                      "/extension/connect"
                     ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "enum": [
+                      "top bar how it works",
+                      "top bar demo",
+                      "top bar questions",
+                      "top bar sign in",
+                      "top bar dashboard",
+                      "top bar add to chrome",
+                      "hero add to chrome",
+                      "hero dashboard",
+                      "hero phone setup",
+                      "hero watch demo",
+                      "features",
+                      "questions",
+                      "question",
+                      "install",
+                      "demo",
+                      "guide add",
+                      "guide download",
+                      "guide extensions",
+                      "guide load",
+                      "guide agree",
+                      "guide connect",
+                      "guide record",
+                      "guide copy address",
+                      "phone share link",
+                      "phone email link",
+                      "phone copy link",
+                      "footer help",
+                      "footer privacy",
+                      "footer source code",
+                      "footer github",
+                      "footer linkedin",
+                      "google",
+                      "switch to sign up",
+                      "switch to sign in",
+                      "step install",
+                      "step connect",
+                      "step record",
+                      "step use a computer",
+                      "step use chrome",
+                      "popup connect",
+                      "popup record",
+                      "popup allow microphone",
+                      "installed it",
+                      "connect extension",
+                      "reconnect extension",
+                      "start test call",
+                      "see meetings",
+                      "copy setup link",
+                      "sidebar meetings",
+                      "sidebar extension",
+                      "sidebar settings",
+                      "sidebar help",
+                      "menu settings",
+                      "theme",
+                      "log out",
+                      "open meeting",
+                      "older meetings",
+                      "all to-dos",
+                      "to-do meeting",
+                      "settings connect extension",
+                      "delete account",
+                      "meeting menu",
+                      "copy notes",
+                      "export notes",
+                      "write notes again",
+                      "delete meeting",
+                      "rename meeting",
+                      "retry meeting",
+                      "failed meeting key",
+                      "notes tab",
+                      "transcript tab",
+                      "topic",
+                      "transcript line"
+                    ],
+                    "description": "What was clicked, or which part of a page was seen"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "already has an account",
+                      "wrong email or password",
+                      "no answer from debrief",
+                      "no answer from extension",
+                      "not connected",
+                      "already recording",
+                      "not in a call",
+                      "meeting not created",
+                      "no audio",
+                      "button",
+                      "shortcut",
+                      "left the call",
+                      "disconnected",
+                      "other"
+                    ]
+                  },
+                  "secondsAgo": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2592000,
+                    "description": "For steps kept until the extension was connected"
+                  },
+                  "place": {
+                    "type": "string",
+                    "enum": [
+                      "setup",
+                      "dashboard",
+                      "out of time"
+                    ],
+                    "description": "Which offer to add an AssemblyAI key it was"
                   },
                   "source": {
                     "type": "string",
@@ -923,6 +1117,68 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/overview": {
+      "get": {
+        "operationId": "getOverview",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "How the whole product is doing, in totals. Needs the separate admin sign-in",
+        "security": [
+          {
+            "adminCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "7",
+                "30",
+                "90"
+              ],
+              "default": "30"
+            },
+            "required": false,
+            "name": "days",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "default": "UTC"
+            },
+            "required": false,
+            "name": "timeZone",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Totals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -2302,81 +2558,6 @@
           },
           "401": {
             "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/admin/overview": {
-      "get": {
-        "operationId": "getOverview",
-        "tags": [
-          "Admin"
-        ],
-        "summary": "How the whole product is doing, in totals. Only for admins",
-        "security": [
-          {
-            "cookieAuth": []
-          },
-          {
-            "bearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "7",
-                "30",
-                "90"
-              ],
-              "default": "30"
-            },
-            "required": false,
-            "name": "days",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "maxLength": 64,
-              "default": "UTC"
-            },
-            "required": false,
-            "name": "timeZone",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Totals",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Overview"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not found",
             "content": {
               "application/json": {
                 "schema": {

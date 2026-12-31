@@ -11,9 +11,18 @@ import {
   Folder,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { track } from "@/lib/analytics";
+import { clicks, track, trackOnce } from "@/lib/analytics";
 
-type Slide = { tab: string; title: string; body: ReactNode; picture: ReactNode };
+const STEPS = {
+  Add: "guide add",
+  Download: "guide download",
+  Extensions: "guide extensions",
+  Load: "guide load",
+  Agree: "guide agree",
+  Connect: "guide connect",
+  Record: "guide record",
+} as const;
+type Slide = { tab: keyof typeof STEPS; title: string; body: ReactNode; picture: ReactNode };
 
 /** A screenshot in a browser frame. `spot` is where to click, in % of the picture. */
 function Screen({
@@ -60,6 +69,7 @@ function CopyAddress() {
   const [copied, setCopied] = useState(false);
   return (
     <Button
+      {...clicks("guide copy address")}
       variant="outline"
       onClick={async () => {
         await navigator.clipboard.writeText("chrome://extensions");
@@ -84,6 +94,7 @@ function slidesFor(config: PublicConfig | undefined, part: "all" | "install"): S
               <p>Choose Add to Chrome on the store page, then confirm.</p>
               <Button asChild size="lg">
                 <a
+                  {...clicks("guide add")}
                   href={config.chromeStoreUrl}
                   target="_blank"
                   rel="noreferrer"
@@ -114,6 +125,7 @@ function slidesFor(config: PublicConfig | undefined, part: "all" | "install"): S
               {config?.extensionDownload ? (
                 <Button asChild size="lg">
                   <a
+                    {...clicks("guide download")}
                     href="/downloads/debrief-extension.zip"
                     download
                     onClick={() => void track("install clicked")}
@@ -278,6 +290,12 @@ export function InstallGuide({
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
+
+  // The first step shows by itself, so only the later ones say that someone is reading on.
+  const reached = active > 0 ? slides[active]?.tab : undefined;
+  useEffect(() => {
+    if (reached) trackOnce("guide step seen", { name: STEPS[reached] });
+  }, [reached]);
 
   function go(i: number) {
     const el = track.current;

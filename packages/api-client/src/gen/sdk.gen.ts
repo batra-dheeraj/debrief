@@ -19,7 +19,7 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
- * Count a visit or click on the website (no sign-in required)
+ * Count a step on the website or in the extension (no sign-in required)
  */
 export const sendEvent = <ThrowOnError extends boolean = false>(options: Options<SendEventData, ThrowOnError>): RequestResult<SendEventResponses, unknown, ThrowOnError> => (options.client ?? client).post<SendEventResponses, unknown, ThrowOnError>({
     url: '/v1/public/events',
@@ -34,6 +34,19 @@ export const sendEvent = <ThrowOnError extends boolean = false>(options: Options
  * Public client configuration (no sign-in required)
  */
 export const getPublicConfig = <ThrowOnError extends boolean = false>(options?: Options<GetPublicConfigData, ThrowOnError>): RequestResult<GetPublicConfigResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetPublicConfigResponses, unknown, ThrowOnError>({ url: '/v1/public/config', ...options });
+
+/**
+ * How the whole product is doing, in totals. Needs the separate admin sign-in
+ */
+export const getOverview = <ThrowOnError extends boolean = false>(options?: Options<GetOverviewData, ThrowOnError>): RequestResult<GetOverviewResponses, GetOverviewErrors, ThrowOnError> => (options?.client ?? client).get<GetOverviewResponses, GetOverviewErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'debrief-admin.session_token',
+            type: 'apiKey'
+        }],
+    url: '/v1/admin/overview',
+    ...options
+});
 
 /**
  * List meetings recorded by Debrief
@@ -349,17 +362,4 @@ export const saveAssemblyaiKey = <ThrowOnError extends boolean = false>(options:
         'Content-Type': 'application/json',
         ...options.headers
     }
-});
-
-/**
- * How the whole product is doing, in totals. Only for admins
- */
-export const getOverview = <ThrowOnError extends boolean = false>(options?: Options<GetOverviewData, ThrowOnError>): RequestResult<GetOverviewResponses, GetOverviewErrors, ThrowOnError> => (options?.client ?? client).get<GetOverviewResponses, GetOverviewErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: 'better-auth.session_token',
-            type: 'apiKey'
-        }, { scheme: 'bearer', type: 'http' }],
-    url: '/v1/admin/overview',
-    ...options
 });

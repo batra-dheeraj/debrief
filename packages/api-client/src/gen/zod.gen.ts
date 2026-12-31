@@ -15,6 +15,59 @@ export const zPublicConfig = z.object({
     release: z.string().nullable()
 });
 
+export const zOverview = z.object({
+    accounts: z.object({
+        now: z.int(),
+        before: z.int()
+    }),
+    active: z.object({
+        now: z.int(),
+        before: z.int()
+    }),
+    meetings: z.object({
+        now: z.int(),
+        before: z.int()
+    }),
+    ready: z.int(),
+    failed: z.int(),
+    notesSeconds: z.int().nullable(),
+    daily: z.array(z.object({
+        day: z.iso.date(),
+        meetings: z.int()
+    })),
+    newAccounts: z.object({
+        total: z.int(),
+        hasExtension: z.int().nullable(),
+        connected: z.int().nullable(),
+        recorded: z.int(),
+        gotNotes: z.int(),
+        openedNotes: z.int().nullable(),
+        recordedAgain: z.int()
+    }),
+    savedKeys: z.int(),
+    website: z.object({
+        visits: z.object({
+            now: z.int(),
+            before: z.int()
+        }),
+        installClicks: z.int(),
+        keySteps: z.object({
+            offerSeen: z.int(),
+            offerClicked: z.int(),
+            assemblyaiOpened: z.int(),
+            saved: z.int()
+        }),
+        sources: z.array(z.object({
+            source: z.string().nullable(),
+            visits: z.int()
+        }))
+    }).nullable()
+});
+
+export const zApiError = z.object({
+    error: z.string()
+});
+
 export const zMeetingStatus = z.enum([
     'recording',
     'uploading',
@@ -48,10 +101,6 @@ export const zMeeting = z.object({
 export const zMeetingList = z.object({
     items: z.array(zMeeting),
     nextCursor: z.string().nullable()
-});
-
-export const zApiError = z.object({
-    error: z.string()
 });
 
 export const zRecordingUpload = z.object({
@@ -132,8 +181,7 @@ export const zUser = z.object({
     id: z.string(),
     name: z.string(),
     email: z.string(),
-    image: z.string().nullable(),
-    admin: z.boolean()
+    image: z.string().nullable()
 });
 
 export const zStats = z.object({
@@ -152,52 +200,45 @@ export const zExtensionToken = z.object({
     expiresAt: z.iso.datetime()
 });
 
-export const zOverview = z.object({
-    accounts: z.object({
-        now: z.int(),
-        before: z.int()
-    }),
-    active: z.object({
-        now: z.int(),
-        before: z.int()
-    }),
-    meetings: z.object({
-        now: z.int(),
-        before: z.int()
-    }),
-    ready: z.int(),
-    failed: z.int(),
-    notesSeconds: z.int().nullable(),
-    daily: z.array(z.object({
-        day: z.iso.date(),
-        meetings: z.int()
-    })),
-    newAccounts: z.object({
-        total: z.int(),
-        recorded: z.int(),
-        gotNotes: z.int(),
-        openedNotes: z.int().nullable(),
-        recordedAgain: z.int()
-    }),
-    website: z.object({
-        visits: z.object({
-            now: z.int(),
-            before: z.int()
-        }),
-        installClicks: z.int(),
-        sources: z.array(z.object({
-            source: z.string().nullable(),
-            visits: z.int()
-        }))
-    }).nullable()
-});
-
 export const zSendEventBody = z.object({
     event: z.enum([
         'page viewed',
+        'section seen',
+        'guide step seen',
+        'clicked',
+        'demo finished',
         'install clicked',
+        'sign-up started',
+        'sign-up failed',
+        'sign-in failed',
         'signed in',
-        'notes opened'
+        'setup opened',
+        'setup step seen',
+        'setup step slow',
+        'extension found',
+        'extension not found',
+        'connection worked',
+        'connection failed',
+        'extension agreed',
+        'microphone allowed',
+        'microphone blocked',
+        'popup opened',
+        'popup clicked',
+        'recording refused',
+        'recording stopped',
+        'upload failed',
+        'upload retried',
+        'upload dismissed',
+        'notes opened',
+        'searched',
+        'audio played',
+        'meeting renamed',
+        'speaker named',
+        'meeting deleted',
+        'key offer seen',
+        'key offer clicked',
+        'key steps seen',
+        'AssemblyAI opened'
     ]),
     visitorId: z.uuid(),
     page: z.enum([
@@ -205,7 +246,108 @@ export const zSendEventBody = z.object({
         '/signup',
         '/login',
         '/help',
-        '/privacy'
+        '/privacy',
+        '/meetings',
+        '/meetings/one',
+        '/settings',
+        '/extension/connect'
+    ]).optional(),
+    name: z.enum([
+        'top bar how it works',
+        'top bar demo',
+        'top bar questions',
+        'top bar sign in',
+        'top bar dashboard',
+        'top bar add to chrome',
+        'hero add to chrome',
+        'hero dashboard',
+        'hero phone setup',
+        'hero watch demo',
+        'features',
+        'questions',
+        'question',
+        'install',
+        'demo',
+        'guide add',
+        'guide download',
+        'guide extensions',
+        'guide load',
+        'guide agree',
+        'guide connect',
+        'guide record',
+        'guide copy address',
+        'phone share link',
+        'phone email link',
+        'phone copy link',
+        'footer help',
+        'footer privacy',
+        'footer source code',
+        'footer github',
+        'footer linkedin',
+        'google',
+        'switch to sign up',
+        'switch to sign in',
+        'step install',
+        'step connect',
+        'step record',
+        'step use a computer',
+        'step use chrome',
+        'popup connect',
+        'popup record',
+        'popup allow microphone',
+        'installed it',
+        'connect extension',
+        'reconnect extension',
+        'start test call',
+        'see meetings',
+        'copy setup link',
+        'sidebar meetings',
+        'sidebar extension',
+        'sidebar settings',
+        'sidebar help',
+        'menu settings',
+        'theme',
+        'log out',
+        'open meeting',
+        'older meetings',
+        'all to-dos',
+        'to-do meeting',
+        'settings connect extension',
+        'delete account',
+        'meeting menu',
+        'copy notes',
+        'export notes',
+        'write notes again',
+        'delete meeting',
+        'rename meeting',
+        'retry meeting',
+        'failed meeting key',
+        'notes tab',
+        'transcript tab',
+        'topic',
+        'transcript line'
+    ]).optional(),
+    reason: z.enum([
+        'already has an account',
+        'wrong email or password',
+        'no answer from debrief',
+        'no answer from extension',
+        'not connected',
+        'already recording',
+        'not in a call',
+        'meeting not created',
+        'no audio',
+        'button',
+        'shortcut',
+        'left the call',
+        'disconnected',
+        'other'
+    ]).optional(),
+    secondsAgo: z.int().gte(0).lte(2592000).optional(),
+    place: z.enum([
+        'setup',
+        'dashboard',
+        'out of time'
     ]).optional(),
     source: z.string().regex(/^[a-z0-9._-]{1,100}$/).optional(),
     device: z.enum([
@@ -224,6 +366,20 @@ export const zSendEventResponse = z.void();
  * Config
  */
 export const zGetPublicConfigResponse = zPublicConfig;
+
+export const zGetOverviewQuery = z.object({
+    days: z.enum([
+        '7',
+        '30',
+        '90'
+    ]).optional().default('30'),
+    timeZone: z.string().max(64).optional().default('UTC')
+});
+
+/**
+ * Totals
+ */
+export const zGetOverviewResponse = zOverview;
 
 export const zListMeetingsQuery = z.object({
     q: z.string().optional(),
@@ -433,17 +589,3 @@ export const zSaveAssemblyaiKeyBody = z.object({
  * Saved
  */
 export const zSaveAssemblyaiKeyResponse = z.void();
-
-export const zGetOverviewQuery = z.object({
-    days: z.enum([
-        '7',
-        '30',
-        '90'
-    ]).optional().default('30'),
-    timeZone: z.string().max(64).optional().default('UTC')
-});
-
-/**
- * Totals
- */
-export const zGetOverviewResponse = zOverview;

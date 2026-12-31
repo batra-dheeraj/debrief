@@ -4,7 +4,6 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 import * as schema from "../src/db/schema.js";
 
-vi.stubEnv("ADMIN_USER_IDS", "boss, second");
 vi.stubEnv("POSTHOG_KEY", "phc_test");
 vi.stubEnv("POSTHOG_PERSONAL_API_KEY", "phx_test");
 vi.stubEnv("POSTHOG_PROJECT_ID", "42");
@@ -15,8 +14,9 @@ const database = drizzle(new PGlite(), {
 });
 let userId: string | null = "boss";
 vi.mock("../src/db/client.js", () => ({ db: () => database }));
-vi.mock("../src/auth.js", () => ({
-  auth: () => ({ api: { getSession: async () => userId && { user: { id: userId } } } }),
+vi.mock("../src/admin-auth.js", () => ({
+  isAdmin: (id: string) => ["boss", "second"].includes(id),
+  adminAuth: () => ({ api: { getSession: async () => userId && { user: { id: userId } } } }),
 }));
 vi.mock("../src/jobs/queue.js", () => ({ enqueue: vi.fn() }));
 const { createApp } = await import("../src/app.js");
@@ -47,7 +47,17 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", fetchMock.mockReset());
   fetchMock.mockImplementation(async (_url, init) => {
     const { query } = JSON.parse(String(init.body)).query;
-    if (query.includes("notes opened")) return Response.json({ results: [["new"], ["old"]] });
+    if (query.includes("notes opened")) {
+      return Response.json({
+        results: [
+          ["new", "notes opened"],
+          ["new", "extension connected"],
+          ["idle", "extension found"],
+          ["old", "notes opened"],
+        ],
+      });
+    }
+    if (query.includes("key offer seen")) return Response.json({ results: [[6, 3, 2, 1]] });
     if (query.includes("group by source")) {
       return Response.json({
         results: [
@@ -69,15 +79,10 @@ beforeEach(async () => {
     ]);
 });
 
-it("is hidden from everyone but admins", async () => {
-  userId = "new";
-  expect((await get("/admin/overview")).status).toBe(404);
-  expect(await (await get("/me")).json()).toMatchObject({ admin: false });
-  userId = null;
+it.each([null, "new"])("is closed to %s", async (id) => {
+  userId = id;
   expect((await get("/admin/overview")).status).toBe(401);
   expect(fetchMock).not.toHaveBeenCalled();
-  userId = "boss";
-  expect(await (await get("/me")).json()).toMatchObject({ admin: true });
 });
 
 it("adds up the period and the one before, in the reader's days", async () => {
@@ -93,6 +98,8 @@ it("adds up the period and the one before, in the reader's days", async () => {
   await meeting("new", "2026-12-20T19:00:00Z", "failed"); // 21 December in India.
   await meeting("old", "2026-12-14T18:00:00Z", "ready"); // 14 December: the week before.
 
+  await database.insert(schema.assemblyaiKeys).values({ userId: "old", encrypted: "x" });
+
   asked.length = 0;
   const res = await get("/admin/overview?days=7&timeZone=Asia/Calcutta");
   // Chrome still uses this old name, which the live database doesn't know.
@@ -107,8 +114,18 @@ it("adds up the period and the one before, in the reader's days", async () => {
       day: `2026-12-${d}`,
       meetings: d === 18 || d === 21 ? 1 : 0,
     })),
-    newAccounts: { total: 2, recorded: 1, gotNotes: 1, openedNotes: 1, recordedAgain: 1 },
+    newAccounts: {
+      total: 2,
+      hasExtension: 2,
+      connected: 1,
+      recorded: 1,
+      gotNotes: 1,
+      openedNotes: 1,
+      recordedAgain: 1,
+    },
+    savedKeys: 1,
     website: {
+      keySteps: { offerSeen: 6, offerClicked: 3, assemblyaiOpened: 2, saved: 1 },
       visits: { now: 8, before: 2 },
       installClicks: 4,
       sources: [
@@ -141,7 +158,7 @@ it("still shows our own numbers when PostHog can't be read", async () => {
   expect(await res.json()).toMatchObject({
     accounts: { now: 3 },
     website: null,
-    newAccounts: { openedNotes: null },
+    newAccounts: { hasExtension: null, connected: null, openedNotes: null },
   });
 });
 

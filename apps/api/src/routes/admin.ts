@@ -1,8 +1,7 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "../context.js";
-import { getOverview, isAdmin } from "../services/admin.js";
-import { errorResponses, security } from "./schemas.js";
+import { getOverview } from "../services/admin.js";
+import { errorResponses } from "./schemas.js";
 
 const count = z.number().int();
 const compared = z.object({
@@ -22,16 +21,22 @@ const OverviewSchema = z
     newAccounts: z
       .object({
         total: count,
+        hasExtension: count.nullable(),
+        connected: count.nullable(),
         recorded: count,
         gotNotes: count,
         openedNotes: count.nullable(),
         recordedAgain: count,
       })
       .openapi({ description: "How far people who signed up in this period have got" }),
+    savedKeys: count.openapi({ description: "People with their own AssemblyAI key saved now" }),
     website: z
       .object({
         visits: compared,
         installClicks: count,
+        keySteps: z
+          .object({ offerSeen: count, offerClicked: count, assemblyaiOpened: count, saved: count })
+          .openapi({ description: "How many people took each step to adding their own key" }),
         sources: z.array(z.object({ source: z.string().nullable(), visits: count })),
       })
       .nullable()
@@ -52,8 +57,8 @@ const overviewRoute = createRoute({
   path: "/admin/overview",
   operationId: "getOverview",
   tags: ["Admin"],
-  summary: "How the whole product is doing, in totals. Only for admins",
-  security,
+  summary: "How the whole product is doing, in totals. Needs the separate admin sign-in",
+  security: [{ adminCookie: [] }],
   request: {
     query: z.object({
       days: z.enum(["7", "30", "90"]).default("30"),
@@ -63,13 +68,10 @@ const overviewRoute = createRoute({
   responses: {
     200: { description: "Totals", content: { "application/json": { schema: OverviewSchema } } },
     401: errorResponses[401],
-    404: errorResponses[404],
   },
 });
 
 export const adminRoutes = new OpenAPIHono<AppEnv>().openapi(overviewRoute, async (c) => {
-  // Looks like any unknown address to everyone else.
-  if (!isAdmin(c.get("userId"))) throw new HTTPException(404, { message: "Not found" });
   const { days, timeZone } = c.req.valid("query");
   return c.json(await getOverview({ days: Number(days), timeZone }), 200);
 });

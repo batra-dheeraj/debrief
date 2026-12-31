@@ -1,5 +1,6 @@
 import { createMeeting, deleteMeeting, errorMessage, getMeeting } from "@debrief/api-client";
 import { defineBackground } from "wxt/utils/define-background";
+import { count, countKeptSteps } from "@/lib/analytics";
 import { apiClientFor } from "@/lib/api";
 import { deleteChunks } from "@/lib/chunk-store";
 import { designToken } from "@/lib/design";
@@ -63,12 +64,21 @@ async function startRecording(tabId: number): Promise<Result> {
     return { ok: false, error: "Review and accept the data notice first." };
   }
   const auth = await authItem.getValue();
-  if (!auth) return { ok: false, error: "Connect the extension to your Debrief account first." };
-  if (await recordingItem.getValue()) return { ok: false, error: "Already recording." };
+  if (!auth) {
+    void count("recording refused", "not connected");
+    return { ok: false, error: "Connect the extension to your Debrief account first." };
+  }
+  if (await recordingItem.getValue()) {
+    void count("recording refused", "already recording");
+    return { ok: false, error: "Already recording." };
+  }
 
   const tab = await chrome.tabs.get(tabId);
   const meetCode = meetCodeFromUrl(tab.url);
-  if (!meetCode) return { ok: false, error: "Open a Google Meet call to start recording." };
+  if (!meetCode) {
+    void count("recording refused", "not in a call");
+    return { ok: false, error: "Open a Google Meet call to start recording." };
+  }
 
   // Must run while the user gesture (popup click / shortcut) is still valid.
   const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
@@ -88,6 +98,7 @@ async function startRecording(tabId: number): Promise<Result> {
     });
     meetingId = data.id;
   } catch (err) {
+    void count("recording refused", "meeting not created");
     return { ok: false, error: `Could not create meeting: ${errorMessage(err)}` };
   }
 
@@ -101,6 +112,7 @@ async function startRecording(tabId: number): Promise<Result> {
     captureMic,
   });
   if (!res.ok) {
+    void count("recording refused", "no audio");
     await closeOffscreen();
     return res;
   }
@@ -116,12 +128,15 @@ async function startRecording(tabId: number): Promise<Result> {
   return { ok: true };
 }
 
-async function stopRecording(): Promise<Result> {
+type StopReason = "button" | "shortcut" | "left the call" | "disconnected";
+
+async function stopRecording(reason: StopReason): Promise<Result> {
   const rec = await recordingItem.getValue();
   const auth = await authItem.getValue();
   if (rec?.phase !== "recording") return { ok: false, error: "Not recording." };
   if (!auth) return { ok: false, error: "Not connected." };
   await recordingItem.setValue({ ...rec, phase: "uploading" });
+  void count("recording stopped", reason);
   await setBadge(false);
   await chrome.action.setBadgeText({ text: "…" });
   // Fire and forget: the offscreen doc reports back with offscreen-finished / offscreen-failed.
@@ -182,6 +197,7 @@ async function onOffscreenDone(meetingId: string, failure?: { error: string; sta
   await chrome.action.setBadgeText({ text: "" });
   await closeOffscreen();
   if (failure && failure.stage === "upload") {
+    void count("upload failed");
     const list = await pendingUploadsItem.getValue();
     await pendingUploadsItem.setValue([
       ...list.filter((p) => p.meetingId !== meetingId),
@@ -195,22 +211,25 @@ async function handle(msg: BackgroundMessage, fromTab?: number): Promise<Result>
     case "start-recording":
       return startRecording(msg.tabId);
     case "stop-recording":
-      return stopRecording();
+      return stopRecording("button");
     case "call-left":
       if ((await recordingItem.getValue())?.tabId !== fromTab) {
         return { ok: false, error: "Not recording this tab." };
       }
-      return stopRecording();
+      return stopRecording("left the call");
     case "retry-upload":
+      void count("upload retried");
       return retryUpload(msg.meetingId);
     case "dismiss-upload":
+      void count("upload dismissed");
       return dismissUpload(msg.meetingId);
     case "connect":
       await authItem.setValue({ token: msg.token, apiUrl: msg.apiUrl, webUrl: msg.webUrl });
+      void countKeptSteps();
       return { ok: true };
     case "disconnect":
       // Stopping needs the account, so without this the recording would run on with no way to end it.
-      await stopRecording();
+      await stopRecording("disconnected");
       await authItem.setValue(null);
       return { ok: true };
     case "offscreen-finished":
@@ -243,14 +262,14 @@ export default defineBackground(() => {
   chrome.commands.onCommand.addListener(async (command, tab) => {
     if (command !== "toggle-recording") return;
     const rec = await recordingItem.getValue();
-    if (rec) await stopRecording();
+    if (rec) await stopRecording("shortcut");
     else if (tab?.id) await startRecording(tab.id);
   });
 
   // Stop when the Meet tab closes or leaves the call.
   chrome.tabs.onRemoved.addListener(async (tabId) => {
     const rec = await recordingItem.getValue();
-    if (rec?.tabId === tabId && rec.phase === "recording") await stopRecording();
+    if (rec?.tabId === tabId && rec.phase === "recording") await stopRecording("left the call");
   });
   // Without the "tabs" permission Chrome hides URLs of other sites, so a missing URL means the
   // tab left Meet. Those navigations only show up as a "loading" status.
@@ -262,7 +281,7 @@ export default defineBackground(() => {
       rec.phase === "recording" &&
       meetCodeFromUrl(tab.url) !== rec.meetCode
     ) {
-      await stopRecording();
+      await stopRecording("left the call");
     }
   });
 

@@ -9,6 +9,7 @@ import {
 import { Logo } from "@debrief/ui/components/logo";
 import { CircleStop, ExternalLink, Loader2, Mic, MicOff, RotateCcw, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { count } from "@/lib/analytics";
 import { DEFAULT_WEB_URL } from "@/lib/config";
 import { meetCodeFromUrl } from "@/lib/meet";
 import type { BackgroundMessage } from "@/lib/messages";
@@ -37,6 +38,7 @@ export function Popup() {
   const webUrl = auth?.webUrl ?? DEFAULT_WEB_URL;
 
   useEffect(() => {
+    void count("popup opened");
     chrome.tabs.query({ active: true, currentWindow: true }).then(([t]) => setTab(t));
   }, []);
   const meetCode = meetCodeFromUrl(tab?.url);
@@ -80,7 +82,13 @@ export function Popup() {
             <CardDescription>Sign in to Debrief and link this extension.</CardDescription>
           </CardHeader>
           <CardContent className="px-4">
-            <Button className="w-full" onClick={() => openTab(`${webUrl}/extension/connect`)}>
+            <Button
+              className="w-full"
+              onClick={() => {
+                void count("popup clicked", undefined, "popup connect");
+                openTab(`${webUrl}/extension/connect`);
+              }}
+            >
               Connect
             </Button>
           </CardContent>
@@ -134,7 +142,10 @@ export function Popup() {
             <Button
               className="w-full"
               disabled={!meetCode || !tab?.id || busy}
-              onClick={() => tab?.id && run({ type: "start-recording", tabId: tab.id })}
+              onClick={() => {
+                void count("popup clicked", undefined, "popup record");
+                if (tab?.id) void run({ type: "start-recording", tabId: tab.id });
+              }}
             >
               {busy ? (
                 <Loader2 className="animate-spin" />
@@ -148,7 +159,10 @@ export function Popup() {
                 variant="outline"
                 size="sm"
                 className="w-full"
-                onClick={() => openTab(chrome.runtime.getURL("/permissions.html"))}
+                onClick={() => {
+                  void count("popup clicked", undefined, "popup allow microphone");
+                  openTab(chrome.runtime.getURL("/permissions.html"));
+                }}
               >
                 <Mic /> Allow microphone (to capture your voice)
               </Button>

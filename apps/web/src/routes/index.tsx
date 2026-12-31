@@ -11,7 +11,7 @@ import { Film } from "@/components/home/film";
 import { Hero } from "@/components/home/hero";
 import { InstallGuide } from "@/components/install-guide";
 import { PhoneHandoff } from "@/components/phone-handoff";
-import { track } from "@/lib/analytics";
+import { clicks, seenRef, track } from "@/lib/analytics";
 import { LINKEDIN_URL, REPO_URL } from "@/lib/config";
 import { detectDevice } from "@/lib/device";
 
@@ -35,6 +35,7 @@ function Home() {
         <Trust />
         <section
           id="install"
+          ref={seenRef("install")}
           className="scroll-mt-12 overflow-hidden bg-brand pt-20 text-on-brand md:pt-28"
         >
           <h2 className="text-title mx-auto max-w-3xl px-5 text-center text-balance">
@@ -62,16 +63,17 @@ function Home() {
         <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-7 gap-y-3 px-5 py-8 text-sm">
           <span className="mr-auto">© 2026 Debrief. Made by Dheeraj Batra.</span>
           <div className="flex items-center gap-x-7">
-            <Link to="/help" className="hover:text-white">
+            <Link {...clicks("footer help")} to="/help" className="hover:text-white">
               Help
             </Link>
-            <Link to="/privacy" className="hover:text-white">
+            <Link {...clicks("footer privacy")} to="/privacy" className="hover:text-white">
               Privacy
             </Link>
-            <a href={REPO_URL} className="hover:text-white">
+            <a {...clicks("footer source code")} href={REPO_URL} className="hover:text-white">
               Source code
             </a>
             <a
+              {...clicks("footer github")}
               href="https://github.com/batra-dheeraj"
               target="_blank"
               rel="noreferrer"
@@ -81,6 +83,7 @@ function Home() {
               <GitHubMark />
             </a>
             <a
+              {...clicks("footer linkedin")}
               href={LINKEDIN_URL}
               target="_blank"
               rel="noreferrer"
@@ -154,27 +157,37 @@ function Nav() {
         <a href="#top" aria-label="Debrief home" className="mr-auto">
           <Logo />
         </a>
-        <a href="#notes" className="hidden hover:underline md:inline">
+        <a
+          {...clicks("top bar how it works")}
+          href="#notes"
+          className="hidden hover:underline md:inline"
+        >
           How it works
         </a>
-        <a href="#film" className="hidden hover:underline md:inline">
+        <a {...clicks("top bar demo")} href="#film" className="hidden hover:underline md:inline">
           Demo
         </a>
-        <a href="#questions" className="hidden hover:underline md:inline">
+        <a
+          {...clicks("top bar questions")}
+          href="#questions"
+          className="hidden hover:underline md:inline"
+        >
           Questions
         </a>
         {signedIn ? (
           <Button asChild size="sm" variant={onIndigo ? "brand" : "default"}>
-            <Link to="/meetings">Dashboard</Link>
+            <Link {...clicks("top bar dashboard")} to="/meetings">
+              Dashboard
+            </Link>
           </Button>
         ) : (
           <>
-            <Link to="/login" className="hover:underline">
+            <Link {...clicks("top bar sign in")} to="/login" className="hover:underline">
               Sign in
             </Link>
             {phone ? null : (
               <Button asChild size="sm" variant={onIndigo ? "brand" : "default"}>
-                <AddLink url={config?.chromeStoreUrl} />
+                <AddLink {...clicks("top bar add to chrome")} url={config?.chromeStoreUrl} />
               </Button>
             )}
           </>
@@ -192,19 +205,23 @@ function Actions() {
   if (signedIn) {
     main = (
       <Button asChild size="xl" variant="brand">
-        <Link to="/meetings">Open dashboard</Link>
+        <Link {...clicks("hero dashboard")} to="/meetings">
+          Open dashboard
+        </Link>
       </Button>
     );
   } else if (phone) {
     main = (
       <Button asChild size="xl" variant="brand">
-        <a href="#install">Set up on my computer</a>
+        <a {...clicks("hero phone setup")} href="#install">
+          Set up on my computer
+        </a>
       </Button>
     );
   } else {
     main = (
       <Button asChild size="xl" variant="brand">
-        <AddLink url={config?.chromeStoreUrl} />
+        <AddLink {...clicks("hero add to chrome")} url={config?.chromeStoreUrl} />
       </Button>
     );
   }
@@ -212,7 +229,9 @@ function Actions() {
     <div className="flex flex-wrap justify-center gap-3">
       {main}
       <Button asChild size="xl" variant="brand-outline">
-        <a href="#film">Watch demo</a>
+        <a {...clicks("hero watch demo")} href="#film">
+          Watch demo
+        </a>
       </Button>
     </div>
   );
@@ -268,6 +287,7 @@ function Trust() {
   return (
     <section
       id="questions"
+      ref={seenRef("questions")}
       className="mx-auto grid max-w-page scroll-mt-8 gap-10 px-5 pb-20 md:pb-32 lg:grid-cols-2 lg:gap-20"
     >
       <div>
@@ -280,7 +300,10 @@ function Trust() {
       <div className="divide-y">
         {QUESTIONS.map((x, i) => (
           <details key={x.q} open={i === 0} className="group py-5 first:pt-0">
-            <summary className="flex cursor-pointer list-none items-center gap-4 text-lg font-medium [&::-webkit-details-marker]:hidden">
+            <summary
+              {...clicks("question")}
+              className="flex cursor-pointer list-none items-center gap-4 text-lg font-medium [&::-webkit-details-marker]:hidden"
+            >
               <span className="flex-1">{x.q}</span>
               <Plus className="size-5 shrink-0 text-primary transition-transform duration-300 group-open:rotate-45" />
             </summary>

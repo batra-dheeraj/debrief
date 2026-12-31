@@ -11,6 +11,7 @@ import { Skeleton } from "@debrief/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { clicks } from "@/lib/analytics";
 
 const SHOWN = 8;
 
@@ -96,6 +97,7 @@ export function OpenTodos() {
                       {[x.owner, x.due ? `Due ${x.due}` : null].filter(Boolean).join(" · ")}
                       {x.owner || x.due ? " · " : null}
                       <Link
+                        {...clicks("to-do meeting")}
                         to="/meetings/$meetingId"
                         params={{ meetingId: x.meetingId }}
                         className="hover:text-foreground hover:underline"
@@ -109,7 +111,13 @@ export function OpenTodos() {
             })}
           </ul>
           {!all && items.length > SHOWN ? (
-            <Button size="sm" variant="ghost" className="mt-3 -ml-3" onClick={() => setAll(true)}>
+            <Button
+              {...clicks("all to-dos")}
+              size="sm"
+              variant="ghost"
+              className="mt-3 -ml-3"
+              onClick={() => setAll(true)}
+            >
               Show all {items.length}
             </Button>
           ) : null}

@@ -1,6 +1,7 @@
 import { Button } from "@debrief/ui/components/button";
 import { Check, Copy, Mail, Share2 } from "lucide-react";
 import { useState } from "react";
+import { clicks } from "@/lib/analytics";
 import { copyLink, shareLink } from "@/lib/device";
 
 /** Phones can't run Chrome extensions, so this carries people over to their computer. */
@@ -24,6 +25,7 @@ export function PhoneHandoff({ path = "", signedIn }: { path?: string; signedIn?
       <div className="mt-5 grid grid-cols-2 gap-2">
         {"share" in navigator ? (
           <Button
+            {...clicks("phone share link")}
             size="lg"
             className="col-span-2"
             onClick={async () => {
@@ -34,11 +36,12 @@ export function PhoneHandoff({ path = "", signedIn }: { path?: string; signedIn?
           </Button>
         ) : null}
         <Button asChild size="lg" variant="outline">
-          <a href={mail}>
+          <a {...clicks("phone email link")} href={mail}>
             <Mail /> Email it
           </a>
         </Button>
         <Button
+          {...clicks("phone copy link")}
           size="lg"
           variant="outline"
           onClick={async () => {

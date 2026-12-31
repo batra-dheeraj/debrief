@@ -16,8 +16,9 @@ import { Route as HelpRouteImport } from './routes/help'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignupRouteImport } from './routes/signup'
-import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AppExtensionConnectRouteImport } from './routes/_app/extension.connect'
 import { Route as AppMeetingsIndexRouteImport } from './routes/_app/meetings/index'
 import { Route as AppMeetingsMeetingIdRouteImport } from './routes/_app/meetings/$meetingId'
@@ -56,15 +57,20 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAdminRoute = AppAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AppRoute,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminLoginRoute = AdminLoginRouteImport.update({
+  id: '/admin/login',
+  path: '/admin/login',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppExtensionConnectRoute = AppExtensionConnectRouteImport.update({
   id: '/extension/connect',
@@ -89,8 +95,9 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
-  '/admin': typeof AppAdminRoute
   '/settings': typeof AppSettingsRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/': typeof AdminIndexRoute
   '/extension/connect': typeof AppExtensionConnectRoute
   '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/meetings/': typeof AppMeetingsIndexRoute
@@ -102,8 +109,9 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
-  '/admin': typeof AppAdminRoute
   '/settings': typeof AppSettingsRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin': typeof AdminIndexRoute
   '/extension/connect': typeof AppExtensionConnectRoute
   '/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/meetings': typeof AppMeetingsIndexRoute
@@ -117,8 +125,9 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/privacy': typeof PrivacyRoute
   '/signup': typeof SignupRoute
-  '/_app/admin': typeof AppAdminRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/admin/login': typeof AdminLoginRoute
+  '/admin/': typeof AdminIndexRoute
   '/_app/extension/connect': typeof AppExtensionConnectRoute
   '/_app/meetings/$meetingId': typeof AppMeetingsMeetingIdRoute
   '/_app/meetings/': typeof AppMeetingsIndexRoute
@@ -132,8 +141,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/privacy'
     | '/signup'
-    | '/admin'
     | '/settings'
+    | '/admin/login'
+    | '/admin/'
     | '/extension/connect'
     | '/meetings/$meetingId'
     | '/meetings/'
@@ -145,8 +155,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/privacy'
     | '/signup'
-    | '/admin'
     | '/settings'
+    | '/admin/login'
+    | '/admin'
     | '/extension/connect'
     | '/meetings/$meetingId'
     | '/meetings'
@@ -159,8 +170,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/privacy'
     | '/signup'
-    | '/_app/admin'
     | '/_app/settings'
+    | '/admin/login'
+    | '/admin/'
     | '/_app/extension/connect'
     | '/_app/meetings/$meetingId'
     | '/_app/meetings/'
@@ -174,6 +186,8 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   PrivacyRoute: typeof PrivacyRoute
   SignupRoute: typeof SignupRoute
+  AdminLoginRoute: typeof AdminLoginRoute
+  AdminIndexRoute: typeof AdminIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -227,19 +241,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/admin': {
-      id: '/_app/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AppAdminRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/login': {
+      id: '/admin/login'
+      path: '/admin/login'
+      fullPath: '/admin/login'
+      preLoaderRoute: typeof AdminLoginRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/extension/connect': {
       id: '/_app/extension/connect'
@@ -266,7 +287,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
-  AppAdminRoute: typeof AppAdminRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppExtensionConnectRoute: typeof AppExtensionConnectRoute
   AppMeetingsMeetingIdRoute: typeof AppMeetingsMeetingIdRoute
@@ -274,7 +294,6 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppAdminRoute: AppAdminRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppExtensionConnectRoute: AppExtensionConnectRoute,
   AppMeetingsMeetingIdRoute: AppMeetingsMeetingIdRoute,
@@ -291,6 +310,8 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   PrivacyRoute: PrivacyRoute,
   SignupRoute: SignupRoute,
+  AdminLoginRoute: AdminLoginRoute,
+  AdminIndexRoute: AdminIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

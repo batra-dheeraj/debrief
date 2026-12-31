@@ -7,7 +7,8 @@ import {
 } from "@debrief/ui/components/dialog";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { trackOnce } from "@/lib/analytics";
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
@@ -39,6 +40,7 @@ export function Film() {
 function Player() {
   const video = useRef<HTMLVideoElement>(null);
   const [speed, setSpeed] = useState(1);
+  useEffect(() => trackOnce("section seen", { name: "demo" }), []);
 
   function changeSpeed(next: number) {
     setSpeed(next);
@@ -58,6 +60,7 @@ function Player() {
         poster="/explainer-poster.jpg"
         aria-label="Debrief demo with on-screen text"
         autoPlay
+        onEnded={() => trackOnce("demo finished")}
         controls
         playsInline
         onRateChange={(e) => setSpeed(e.currentTarget.playbackRate)}

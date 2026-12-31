@@ -5,11 +5,12 @@ import type { Context } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
+import { adminAuth } from "./admin-auth.js";
 import { auth } from "./auth.js";
 import type { AppEnv } from "./context.js";
 import { env } from "./env.js";
 import { reportError } from "./lib/error-reports.js";
-import { requireAuth } from "./middleware.js";
+import { requireAdmin, requireAuth } from "./middleware.js";
 import { accountRoutes } from "./routes/account.js";
 import { adminRoutes } from "./routes/admin.js";
 import { contentRoutes } from "./routes/content.js";
@@ -59,14 +60,21 @@ export function createApiRoutes() {
     in: "cookie",
     name: "better-auth.session_token",
   });
+  v1.openAPIRegistry.registerComponent("securitySchemes", "adminCookie", {
+    type: "apiKey",
+    in: "cookie",
+    name: "debrief-admin.session_token",
+  });
   // Public routes are registered before the auth middleware so they answer without a session.
   v1.route("/", publicRoutes);
+  // So are the admin routes, which have a sign-in of their own.
+  v1.use("/admin/*", requireAdmin);
+  v1.route("/", adminRoutes);
   v1.use("*", requireAuth);
   v1.route("/", meetingRoutes);
   v1.route("/", recordingRoutes);
   v1.route("/", contentRoutes);
   v1.route("/", accountRoutes);
-  v1.route("/", adminRoutes);
   return v1;
 }
 
@@ -101,6 +109,7 @@ export function createApp() {
 
   app.get("/health", (c) => c.json({ ok: true }));
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth().handler(c.req.raw));
+  app.on(["GET", "POST"], "/api/admin-auth/*", (c) => adminAuth().handler(c.req.raw));
   app.route("/webhooks", webhookRoutes);
   app.route("/v1", createApiRoutes());
   app.get("/openapi.json", (c) => c.json(getOpenApiDocument(e.PUBLIC_API_URL)));

@@ -13,6 +13,7 @@ import {
 } from "@debrief/ui/components/sidebar";
 import { ChevronsUpDown, Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import { clicks } from "@/lib/analytics";
 
 const SYSTEM = { value: "system", label: "System", icon: Monitor };
 const THEMES = [
@@ -49,7 +50,7 @@ export function ThemeSwitch() {
           >
             <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
               {THEMES.map((t) => (
-                <DropdownMenuRadioItem key={t.value} value={t.value}>
+                <DropdownMenuRadioItem {...clicks("theme")} key={t.value} value={t.value}>
                   <t.icon /> {t.label}
                 </DropdownMenuRadioItem>
               ))}

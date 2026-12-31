@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type BrowserContext, test as base, chromium, expect, type Worker } from "@playwright/test";
-import { fakeApi, ID, meeting } from "./fake-api";
+import { config, fakeApi, ID, meeting } from "./fake-api";
 
 const EXTENSION = join(import.meta.dirname, "../../extension/.output/chrome-mv3");
 const CALL = "https://meet.google.com/abc-defg-hij";
@@ -63,7 +63,18 @@ test("stops when the call is left or the account disconnected, but not on reload
   chrome: c,
 }) => {
   const { context, worker } = c;
-  await fakeApi(context, { signedIn: true });
+  const stopped: string[] = [];
+  await fakeApi(context, {
+    signedIn: true,
+    replies: {
+      "POST /v1/public/events": (route) => {
+        const { event, reason } = route.request().postDataJSON();
+        if (event === "recording stopped") stopped.push(reason);
+        return route.fulfill({ status: 204 }).then(() => undefined);
+      },
+    },
+  });
+  await set(worker, { consent: true });
   const call = await context.newPage();
   await call.goto(CALL);
   const tabId = await worker.evaluate(
@@ -97,6 +108,7 @@ test("stops when the call is left or the account disconnected, but not on reload
   await popup.evaluate(() => chrome.runtime.sendMessage({ type: "disconnect" }));
   await expect.poll(phase).not.toBe("recording");
   expect(await get(worker, "auth")).toBeFalsy();
+  await expect.poll(() => stopped).toEqual(["left the call", "left the call", "disconnected"]);
 });
 
 test("stops on the screen Meet shows after leaving", async ({ chrome: { context, worker } }) => {
@@ -202,3 +214,76 @@ for (const status of ["recording", "ready"] as const) {
     api.close();
   });
 }
+
+test("steps are counted only after agreeing, and sent once connected", async ({ chrome: c }) => {
+  const sent: { event: string; secondsAgo: number }[] = [];
+  const server = createServer(async (req, res) => {
+    let body = "";
+    for await (const part of req) body += part;
+    if (req.url?.endsWith("/public/events")) sent.push(JSON.parse(body));
+    res.writeHead(204).end();
+  });
+  await new Promise<void>((done) => server.listen(0, done));
+  const apiUrl = `http://localhost:${(server.address() as AddressInfo).port}`;
+
+  const page = await c.context.newPage();
+  await page.goto(`chrome-extension://${c.id}/popup.html`);
+  await expect(page.getByText("Review and agree")).toBeVisible();
+  expect(await get(c.worker, "steps")).toBeUndefined();
+  await page.goto(`chrome-extension://${c.id}/permissions.html`);
+  await page.getByText("I agree").click();
+  await expect.poll(() => get(c.worker, "steps")).toMatchObject([{ event: "extension agreed" }]);
+  expect(sent).toEqual([]);
+
+  await page.evaluate((a) => chrome.runtime.sendMessage({ type: "connect", ...a }), {
+    ...AUTH,
+    apiUrl,
+  });
+  await expect.poll(() => sent).toMatchObject([{ event: "extension agreed" }]);
+  expect(await get(c.worker, "steps")).toEqual([]);
+  await page.goto(`chrome-extension://${c.id}/popup.html`);
+  await expect.poll(() => sent.map((e) => e.event)).toEqual(["extension agreed", "popup opened"]);
+  server.close();
+});
+
+test("each part of connecting is counted, also when it fails", async ({ chrome: c }) => {
+  const events: { event: string; name?: string; reason?: string }[] = [];
+  let working = false;
+  await fakeApi(c.context, {
+    signedIn: true,
+    replies: {
+      "/v1/public/config": config({ analytics: true }),
+      "POST /v1/public/events": async (route) => {
+        const { event, name, reason } = route.request().postDataJSON();
+        events.push({ event, name, reason });
+        await route.fulfill({ status: 204 });
+      },
+      "POST /v1/extension/token": async (route) => {
+        if (working) return { token: "t", expiresAt: "2030-01-01T00:00:00.000Z" };
+        await route.fulfill({ status: 500, json: { error: "Down" } });
+      },
+    },
+  });
+  const page = await c.context.newPage();
+  await page.goto("/extension/connect");
+  const connect = page.getByRole("button", { name: "Connect extension" });
+  await connect.click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  working = true;
+  await connect.click();
+  await expect(page.getByRole("link", { name: "Start a test call" })).toBeVisible();
+  const steps = [
+    { event: "extension found" },
+    { event: "setup step seen", name: "step connect" },
+    { event: "clicked", name: "connect extension" },
+    { event: "connection failed", reason: "no answer from debrief" },
+    { event: "clicked", name: "connect extension" },
+    { event: "connection worked" },
+    { event: "setup step seen", name: "step record" },
+  ];
+  await expect
+    .poll(() =>
+      events.filter((e) => !["page viewed", "setup opened", "key offer seen"].includes(e.event)),
+    )
+    .toEqual(steps);
+});

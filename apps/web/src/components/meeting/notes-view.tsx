@@ -11,6 +11,7 @@ import { Checkbox } from "@debrief/ui/components/checkbox";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
+import { clicks } from "@/lib/analytics";
 import { formatTimestamp } from "@/lib/format";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -101,7 +102,13 @@ export function NotesView({
               “I’ll send it by Friday”. If you did agree something, check it’s in the transcript,
               then try again.
             </p>
-            <Button variant="outline" size="sm" disabled={regenerating} onClick={onRegenerate}>
+            <Button
+              {...clicks("write notes again")}
+              variant="outline"
+              size="sm"
+              disabled={regenerating}
+              onClick={onRegenerate}
+            >
               <RefreshCw /> {regenerating ? "Starting…" : "Write the notes again"}
             </Button>
           </div>
@@ -172,6 +179,7 @@ export function NotesView({
               {notes.topics.map((t) => (
                 <li key={`${t.startMs}-${t.title}`}>
                   <button
+                    {...clicks("topic")}
                     type="button"
                     onClick={() => onSeek(t.startMs)}
                     className="flex w-full gap-4 rounded-xl px-3 py-2 text-left transition-colors hover:bg-muted"

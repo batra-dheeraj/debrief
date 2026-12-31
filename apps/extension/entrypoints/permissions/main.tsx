@@ -10,6 +10,7 @@ import {
 import { CheckCircle2, Mic, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
+import { count } from "@/lib/analytics";
 import { DEFAULT_WEB_URL } from "@/lib/config";
 import { consentItem, micGrantedItem } from "@/lib/state";
 import { useStorageItem } from "@/lib/use-storage";
@@ -37,9 +38,19 @@ function Consent() {
             When recording stops, this is uploaded to your Debrief account. AssemblyAI processes the
             audio to create the transcript and notes.
           </li>
+          <li>
+            Debrief counts the steps you take in it, such as opening it or stopping a recording, to
+            find out what needs fixing. It never counts what is said, or any names.
+          </li>
           <li>You must tell everyone in the call, and get their consent, before you record.</li>
         </ul>
-        <Button className="w-full" onClick={() => consentItem.setValue(true)}>
+        <Button
+          className="w-full"
+          onClick={async () => {
+            await consentItem.setValue(true);
+            await count("extension agreed");
+          }}
+        >
           I agree
         </Button>
         <p className="text-center text-xs text-muted-foreground">
@@ -70,9 +81,11 @@ function Microphone() {
       for (const t of stream.getTracks()) t.stop();
       await micGrantedItem.setValue(true);
       setState("granted");
+      void count("microphone allowed");
     } catch {
       await micGrantedItem.setValue(false);
       setState("denied");
+      void count("microphone blocked");
     }
   }
   const connect = (

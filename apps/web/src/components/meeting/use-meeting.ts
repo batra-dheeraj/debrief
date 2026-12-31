@@ -57,7 +57,10 @@ export function useMeeting(meetingId: string) {
   };
   const update = useMutation({
     ...updateMeetingMutation(),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      void track("meeting renamed");
+      invalidate();
+    },
   });
   const regenerate = useMutation({
     ...regenerateNotesMutation(),
@@ -81,6 +84,7 @@ export function useMeeting(meetingId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries();
       toast.success("Meeting deleted");
+      void track("meeting deleted");
     },
   });
 

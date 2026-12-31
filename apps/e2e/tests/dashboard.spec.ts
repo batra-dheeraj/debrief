@@ -1,5 +1,5 @@
 import type { Meeting } from "@debrief/api-client";
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Page, type Route, test } from "@playwright/test";
 import {
   config,
   expectNoSidewaysScroll,
@@ -332,12 +332,20 @@ test("visits are counted without cookies or meeting details", async ({ page, con
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("Welcome, Maya")).toBeVisible();
   await expect
-    .poll(() => events.map((e) => [e.event, e.page, e.source]))
+    .poll(() =>
+      events
+        .filter((e) => !/^clicked|section seen|setup step|extension/.test(String(e.event)))
+        .map((e) => [e.event, e.page, e.source]),
+    )
     .toEqual([
       ["page viewed", "/", "linkedin"],
       ["page viewed", "/login", undefined],
       ["page viewed", "/signup", undefined],
+      ["sign-up started", undefined, undefined],
       ["signed in", undefined, undefined],
+      ["page viewed", "/meetings", undefined],
+      ["setup opened", undefined, undefined],
+      ["key offer seen", undefined, undefined],
     ]);
   expect(new Set(events.map((e) => e.visitorId)).size).toBe(1);
 
@@ -636,4 +644,105 @@ test("a key is offered from the first day until one is saved", async ({ page, co
     await expect(offer).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Needs your attention" })).toHaveCount(0);
   }
+});
+
+/** Answers the event route, and keeps what was sent without the random id. */
+function countEvents() {
+  const events: Record<string, unknown>[] = [];
+  const reply = async (route: Route) => {
+    const { visitorId, device, ...event } = route.request().postDataJSON();
+    events.push(event);
+    await route.fulfill({ status: 204 });
+  };
+  return { events, reply };
+}
+
+test("each step to adding a key is counted once", async ({ page, context }) => {
+  const { events, reply } = countEvents();
+  await context.route("https://www.assemblyai.com/**", (route) => route.fulfill({ body: "" }));
+  await fakeApi(context, {
+    signedIn: true,
+    meetings: 1,
+    replies: {
+      "/v1/public/config": config({ analytics: true }),
+      "POST /v1/public/events": reply,
+    },
+  });
+  const seen = (event: string) => expect.poll(() => events.map((e) => e.event)).toContain(event);
+  await page.goto("/meetings");
+  await seen("key offer seen");
+  await page.getByRole("link", { name: /Add your own AssemblyAI key/ }).click();
+  await page.getByRole("link", { name: "Open the AssemblyAI dashboard" }).click();
+  await seen("AssemblyAI opened");
+  expect(events.filter((e) => e.event !== "page viewed")).toEqual([
+    { event: "key offer seen", place: "dashboard" },
+    { event: "key offer clicked", place: "dashboard" },
+    { event: "key steps seen" },
+    { event: "AssemblyAI opened" },
+  ]);
+});
+
+test("clicks and sections are counted by fixed names", async ({ page, context }) => {
+  const { events, reply } = countEvents();
+  await fakeApi(context, {
+    signedIn: true,
+    meetings: 1,
+    replies: {
+      "/v1/public/config": config({ analytics: true }),
+      "POST /v1/public/events": reply,
+      "/v1/meetings": { items: [meeting()], nextCursor: null },
+      [PAGE]: meeting(),
+      [`${PAGE}/transcript`]: transcript({ A: "Maya" }),
+      [`${PAGE}/notes`]: notes(),
+    },
+  });
+  await page.goto("/");
+  await page.locator("#questions").scrollIntoViewIfNeeded();
+  await page.getByText("What does it cost?").click();
+  await page.goto("/meetings");
+  await page.getByLabel("Search meetings").fill("secret merger");
+  await page.getByRole("link", { name: /Website launch/ }).click();
+  await page.getByRole("tab", { name: "Transcript" }).click();
+  await page.getByRole("button", { name: "Meeting actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete meeting" }).click();
+  await expect
+    .poll(() => events)
+    .toEqual(
+      expect.arrayContaining([
+        { event: "section seen", name: "questions" },
+        { event: "clicked", name: "question" },
+        { event: "page viewed", page: "/meetings" },
+        { event: "searched" },
+        { event: "clicked", name: "open meeting" },
+        { event: "page viewed", page: "/meetings/one" },
+        { event: "clicked", name: "transcript tab" },
+        { event: "clicked", name: "meeting menu" },
+        { event: "clicked", name: "delete meeting" },
+      ]),
+    );
+  expect(JSON.stringify(events)).not.toMatch(/secret|merger|Maya|1111-|Website launch/);
+});
+
+test("setup says which step someone is stuck on", async ({ page, context }) => {
+  const { events, reply } = countEvents();
+  await page.clock.install();
+  await fakeApi(context, {
+    signedIn: true,
+    replies: {
+      "/v1/public/config": config({ analytics: true }),
+      "POST /v1/public/events": reply,
+    },
+  });
+  await page.goto("/extension/connect");
+  await expect(page.getByText("Looking for the extension")).toBeVisible();
+  await page.clock.runFor(2000);
+  const setup = () => events.filter((e) => /setup step|extension/.test(String(e.event)));
+  await expect
+    .poll(setup)
+    .toEqual([
+      { event: "extension not found" },
+      { event: "setup step seen", name: "step install" },
+    ]);
+  await page.clock.runFor(61_000);
+  await expect.poll(setup).toContainEqual({ event: "setup step slow", name: "step install" });
 });

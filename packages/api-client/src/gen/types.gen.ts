@@ -32,6 +32,89 @@ export type PublicConfig = {
     release: string | null;
 };
 
+export type Overview = {
+    accounts: {
+        now: number;
+        /**
+         * The same number of days before that
+         */
+        before: number;
+    };
+    /**
+     * People who recorded a meeting
+     */
+    active: {
+        now: number;
+        /**
+         * The same number of days before that
+         */
+        before: number;
+    };
+    meetings: {
+        now: number;
+        /**
+         * The same number of days before that
+         */
+        before: number;
+    };
+    ready: number;
+    failed: number;
+    /**
+     * Median time from upload to notes
+     */
+    notesSeconds: number | null;
+    daily: Array<{
+        day: string;
+        meetings: number;
+    }>;
+    /**
+     * How far people who signed up in this period have got
+     */
+    newAccounts: {
+        total: number;
+        hasExtension: number | null;
+        connected: number | null;
+        recorded: number;
+        gotNotes: number;
+        openedNotes: number | null;
+        recordedAgain: number;
+    };
+    /**
+     * People with their own AssemblyAI key saved now
+     */
+    savedKeys: number;
+    /**
+     * null when PostHog is off or can't be read
+     */
+    website: {
+        visits: {
+            now: number;
+            /**
+             * The same number of days before that
+             */
+            before: number;
+        };
+        installClicks: number;
+        /**
+         * How many people took each step to adding their own key
+         */
+        keySteps: {
+            offerSeen: number;
+            offerClicked: number;
+            assemblyaiOpened: number;
+            saved: number;
+        };
+        sources: Array<{
+            source: string | null;
+            visits: number;
+        }>;
+    } | null;
+};
+
+export type ApiError = {
+    error: string;
+};
+
 export type MeetingList = {
     items: Array<Meeting>;
     nextCursor: string | null;
@@ -57,10 +140,6 @@ export type MeetingStatus = 'recording' | 'uploading' | 'queued' | 'transcribing
 
 export type Participant = {
     name: string;
-};
-
-export type ApiError = {
-    error: string;
 };
 
 export type RecordingUpload = {
@@ -147,10 +226,6 @@ export type User = {
     name: string;
     email: string;
     image: string | null;
-    /**
-     * May open the admin page
-     */
-    admin: boolean;
 };
 
 export type Stats = {
@@ -178,78 +253,27 @@ export type ExtensionToken = {
     expiresAt: string;
 };
 
-export type Overview = {
-    accounts: {
-        now: number;
-        /**
-         * The same number of days before that
-         */
-        before: number;
-    };
-    /**
-     * People who recorded a meeting
-     */
-    active: {
-        now: number;
-        /**
-         * The same number of days before that
-         */
-        before: number;
-    };
-    meetings: {
-        now: number;
-        /**
-         * The same number of days before that
-         */
-        before: number;
-    };
-    ready: number;
-    failed: number;
-    /**
-     * Median time from upload to notes
-     */
-    notesSeconds: number | null;
-    daily: Array<{
-        day: string;
-        meetings: number;
-    }>;
-    /**
-     * How far people who signed up in this period have got
-     */
-    newAccounts: {
-        total: number;
-        recorded: number;
-        gotNotes: number;
-        openedNotes: number | null;
-        recordedAgain: number;
-    };
-    /**
-     * null when PostHog is off or can't be read
-     */
-    website: {
-        visits: {
-            now: number;
-            /**
-             * The same number of days before that
-             */
-            before: number;
-        };
-        installClicks: number;
-        sources: Array<{
-            source: string | null;
-            visits: number;
-        }>;
-    } | null;
-};
-
 export type SendEventData = {
     body: {
-        event: 'page viewed' | 'install clicked' | 'signed in' | 'notes opened';
+        event: 'page viewed' | 'section seen' | 'guide step seen' | 'clicked' | 'demo finished' | 'install clicked' | 'sign-up started' | 'sign-up failed' | 'sign-in failed' | 'signed in' | 'setup opened' | 'setup step seen' | 'setup step slow' | 'extension found' | 'extension not found' | 'connection worked' | 'connection failed' | 'extension agreed' | 'microphone allowed' | 'microphone blocked' | 'popup opened' | 'popup clicked' | 'recording refused' | 'recording stopped' | 'upload failed' | 'upload retried' | 'upload dismissed' | 'notes opened' | 'searched' | 'audio played' | 'meeting renamed' | 'speaker named' | 'meeting deleted' | 'key offer seen' | 'key offer clicked' | 'key steps seen' | 'AssemblyAI opened';
         /**
          * Random, and new on every page load
          */
         visitorId: string;
-        page?: '/' | '/signup' | '/login' | '/help' | '/privacy';
+        page?: '/' | '/signup' | '/login' | '/help' | '/privacy' | '/meetings' | '/meetings/one' | '/settings' | '/extension/connect';
+        /**
+         * What was clicked, or which part of a page was seen
+         */
+        name?: 'top bar how it works' | 'top bar demo' | 'top bar questions' | 'top bar sign in' | 'top bar dashboard' | 'top bar add to chrome' | 'hero add to chrome' | 'hero dashboard' | 'hero phone setup' | 'hero watch demo' | 'features' | 'questions' | 'question' | 'install' | 'demo' | 'guide add' | 'guide download' | 'guide extensions' | 'guide load' | 'guide agree' | 'guide connect' | 'guide record' | 'guide copy address' | 'phone share link' | 'phone email link' | 'phone copy link' | 'footer help' | 'footer privacy' | 'footer source code' | 'footer github' | 'footer linkedin' | 'google' | 'switch to sign up' | 'switch to sign in' | 'step install' | 'step connect' | 'step record' | 'step use a computer' | 'step use chrome' | 'popup connect' | 'popup record' | 'popup allow microphone' | 'installed it' | 'connect extension' | 'reconnect extension' | 'start test call' | 'see meetings' | 'copy setup link' | 'sidebar meetings' | 'sidebar extension' | 'sidebar settings' | 'sidebar help' | 'menu settings' | 'theme' | 'log out' | 'open meeting' | 'older meetings' | 'all to-dos' | 'to-do meeting' | 'settings connect extension' | 'delete account' | 'meeting menu' | 'copy notes' | 'export notes' | 'write notes again' | 'delete meeting' | 'rename meeting' | 'retry meeting' | 'failed meeting key' | 'notes tab' | 'transcript tab' | 'topic' | 'transcript line';
+        reason?: 'already has an account' | 'wrong email or password' | 'no answer from debrief' | 'no answer from extension' | 'not connected' | 'already recording' | 'not in a call' | 'meeting not created' | 'no audio' | 'button' | 'shortcut' | 'left the call' | 'disconnected' | 'other';
+        /**
+         * For steps kept until the extension was connected
+         */
+        secondsAgo?: number;
+        /**
+         * Which offer to add an AssemblyAI key it was
+         */
+        place?: 'setup' | 'dashboard' | 'out of time';
         /**
          * The site or campaign that led here, like linkedin.com
          */
@@ -285,6 +309,34 @@ export type GetPublicConfigResponses = {
 };
 
 export type GetPublicConfigResponse = GetPublicConfigResponses[keyof GetPublicConfigResponses];
+
+export type GetOverviewData = {
+    body?: never;
+    path?: never;
+    query?: {
+        days?: '7' | '30' | '90';
+        timeZone?: string;
+    };
+    url: '/v1/admin/overview';
+};
+
+export type GetOverviewErrors = {
+    /**
+     * Not signed in
+     */
+    401: ApiError;
+};
+
+export type GetOverviewError = GetOverviewErrors[keyof GetOverviewErrors];
+
+export type GetOverviewResponses = {
+    /**
+     * Totals
+     */
+    200: Overview;
+};
+
+export type GetOverviewResponse = GetOverviewResponses[keyof GetOverviewResponses];
 
 export type ListMeetingsData = {
     body?: never;
@@ -970,35 +1022,3 @@ export type SaveAssemblyaiKeyResponses = {
 };
 
 export type SaveAssemblyaiKeyResponse = SaveAssemblyaiKeyResponses[keyof SaveAssemblyaiKeyResponses];
-
-export type GetOverviewData = {
-    body?: never;
-    path?: never;
-    query?: {
-        days?: '7' | '30' | '90';
-        timeZone?: string;
-    };
-    url: '/v1/admin/overview';
-};
-
-export type GetOverviewErrors = {
-    /**
-     * Not signed in
-     */
-    401: ApiError;
-    /**
-     * Not found
-     */
-    404: ApiError;
-};
-
-export type GetOverviewError = GetOverviewErrors[keyof GetOverviewErrors];
-
-export type GetOverviewResponses = {
-    /**
-     * Totals
-     */
-    200: Overview;
-};
-
-export type GetOverviewResponse = GetOverviewResponses[keyof GetOverviewResponses];

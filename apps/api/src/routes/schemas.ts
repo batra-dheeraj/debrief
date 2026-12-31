@@ -84,7 +84,6 @@ export const UserSchema = z
     name: z.string(),
     email: z.string(),
     image: z.string().nullable(),
-    admin: z.boolean().openapi({ description: "May open the admin page" }),
   })
   .openapi("User");
 

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { sourceOf } from "./analytics";
+import { pageOf, sourceOf } from "./analytics";
 
 it.each([
   ["a named link", "?utm_source=LinkedIn", "https://www.google.com/", "linkedin"],
@@ -10,4 +10,14 @@ it.each([
   ["anything that isn't a plain name", "?utm_source=maya@example.com", "", undefined],
 ])("the source is right for %s", (_, search, referrer, expected) => {
   expect(sourceOf(search, referrer, "debrief.test")).toBe(expected);
+});
+
+it.each([
+  ["/", "/"],
+  ["/settings", "/settings"],
+  ["/meetings/11111111-1111-4111-8111-111111111111", "/meetings/one"],
+  ["/admin", undefined],
+  ["/meetings/a/b", undefined],
+])("%s is counted as %s", (path, expected) => {
+  expect(pageOf(path)).toBe(expected);
 });

@@ -138,7 +138,9 @@ pnpm --filter @debrief/api script:transcribe ./sample.mp3
   also deletes its analytics. `POSTHOG_REGION` is `eu` unless you set `us`. The events are listed in
   `apps/api/src/lib/analytics.ts`.
 - Set `ADMIN_USER_IDS` to your own account id to see how the whole product is doing at `/admin`. It shows
-  totals only, never people or meetings.
+  totals only, never people or meetings. It has its own sign-in at `/admin/login`, which only those
+  accounts can use. For Google sign-in there, add
+  `<PUBLIC_API_URL>/api/admin-auth/callback/google` to the redirect addresses of your Google client.
 - Recording laws vary by place. Tell participants before you record.
 - The extension's `zip:store` script points at the maintainer's hosted site. Change its three URLs
   to your own before you build a release, and the preview links in `apps/web/index.html`.

@@ -3,6 +3,7 @@ import { Panel } from "@debrief/ui/components/panel";
 import { reducedMotion } from "@debrief/ui/lib/wave";
 import { Search } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { seenRef } from "@/lib/analytics";
 import { useSeen } from "@/lib/use-seen";
 import { Face } from "./face";
 import { MeetingDemo } from "./meeting-demo";
@@ -36,7 +37,11 @@ const MEETINGS = [
 /** One meeting followed through time: during, just after, and weeks later. */
 export function Features() {
   return (
-    <section id="notes" className="mx-auto max-w-page scroll-mt-16 px-4 py-20 md:py-32">
+    <section
+      id="notes"
+      ref={seenRef("features")}
+      className="mx-auto max-w-page scroll-mt-16 px-4 py-20 md:py-32"
+    >
       <h2 className="text-title mx-auto max-w-4xl text-center text-balance">
         One meeting. Nothing to remember.
       </h2>

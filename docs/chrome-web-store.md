@@ -53,7 +53,7 @@ meeting notes in their Debrief account.
 - `tabCapture`: Captures the audio of the Google Meet tab after the user presses Record.
 - `offscreen`: Runs the audio recorder in the background, because a service worker cannot record audio.
 - `storage`: Stores the account connection, the user's consent, and the state of the current recording
-  and unfinished uploads.
+  and unfinished uploads. Also keeps setup steps until the account is connected.
 - Host `meet.google.com`: Detects the call, reads its title and participant names for the notes, and
   shows the recording indicator and Stop button.
 - Host `debrief-notes.up.railway.app`: Connects the extension to the user's Debrief account and
@@ -64,7 +64,7 @@ meeting notes in their Debrief account.
 **Remote code:** No, the extension does not use remote code.
 
 **Data collected (tick these):** Personally identifiable information, Authentication information,
-Personal communications, Website content.
+Personal communications, Website content, User activity (steps taken in the extension).
 
 **Certifications:** Tick all three only after the AssemblyAI opt-out above is done.
 

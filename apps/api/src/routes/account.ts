@@ -7,7 +7,6 @@ import { user } from "../db/schema.js";
 import { track } from "../lib/analytics.js";
 import { isKeyAccepted } from "../lib/assemblyai.js";
 import { deleteAccount } from "../services/account.js";
-import { isAdmin } from "../services/admin.js";
 import { getOwnKey, removeOwnKey, saveOwnKey } from "../services/own-key.js";
 import { usageLimitMs, usedMs } from "../services/usage.js";
 import { ErrorSchema, errorResponses, StatsSchema, security, UserSchema } from "./schemas.js";
@@ -119,7 +118,7 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
       .where(eq(user.id, c.get("userId")));
     if (!u) return c.json({ error: "Unauthorized" }, 401);
     const { id, name, email, image } = u;
-    return c.json({ id, name, email, image, admin: isAdmin(id) }, 200);
+    return c.json({ id, name, email, image }, 200);
   })
   .openapi(deleteRoute, async (c) => {
     await deleteAccount(c.get("userId"));
@@ -173,18 +172,22 @@ export const accountRoutes = new OpenAPIHono<AppEnv>()
     const { key } = c.req.valid("json");
     const accepted = await isKeyAccepted(key).catch(() => null);
     if (accepted === null) {
+      track(c.get("userId"), "key rejected", { reason: "no answer" });
       return c.json({ error: "AssemblyAI isn't answering. Try again in a minute." }, 502);
     }
     if (!accepted) {
+      track(c.get("userId"), "key rejected", { reason: "not accepted" });
       return c.json(
         { error: "AssemblyAI didn't accept this key. Copy the whole key and try again." },
         400,
       );
     }
     await saveOwnKey(c.get("userId"), key);
+    track(c.get("userId"), "key saved");
     return c.body(null, 204);
   })
   .openapi(removeKeyRoute, async (c) => {
     await removeOwnKey(c.get("userId"));
+    track(c.get("userId"), "key removed");
     return c.body(null, 204);
   });

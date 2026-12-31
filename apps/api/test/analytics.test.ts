@@ -97,9 +97,52 @@ it.each([
   { event: "page viewed", visitorId: VISITOR, page: "/meetings/secret" },
   { event: "page viewed", visitorId: VISITOR, source: "maya@example.com" },
   { event: "made up", visitorId: VISITOR },
+  { event: "clicked", visitorId: VISITOR, name: "Priya resigns" },
+  { event: "recording refused", visitorId: VISITOR, reason: "Priya resigns" },
+  { event: "popup opened", visitorId: VISITOR, secondsAgo: -5 },
+  { event: "key saved", visitorId: VISITOR },
+  { event: "key offer seen", visitorId: VISITOR, place: "my-secret-key" },
 ])("turns away anything unexpected: %o", async (body) => {
   expect((await post("/public/events", body)).status).toBe(400);
   expect(await sent()).toEqual([]);
+});
+
+it("dates a step that waited for the extension to be connected", async () => {
+  await post("/public/events", { event: "extension agreed", visitorId: VISITOR, secondsAgo: 600 });
+  const [event] = await sent();
+  expect(event).toMatchObject({ event: "extension agreed", distinct_id: "u" });
+  expect(event.properties).toEqual({ $geoip_disable: true });
+  const age = Date.now() - Date.parse(event.timestamp);
+  expect(age).toBeGreaterThanOrEqual(600_000);
+  expect(age).toBeLessThan(610_000);
+});
+
+it("counts each step to adding a key, but never sends the key", async () => {
+  const save = (key: string) =>
+    createApp().request("/v1/me/assemblyai-key", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ key }),
+    });
+  await post("/public/events", { event: "key offer seen", visitorId: VISITOR, place: "setup" });
+  fetchMock.mockImplementationOnce(async () => new Response("no", { status: 401 }));
+  expect((await save("wrong-key")).status).toBe(400);
+  fetchMock.mockImplementationOnce(async () => new Response("down", { status: 500 }));
+  expect((await save("other-key")).status).toBe(502);
+  expect((await save("right-key")).status).toBe(204);
+  await createApp().request("/v1/me/assemblyai-key", { method: "DELETE" });
+  await stopAnalytics();
+  const events = fetchMock.mock.calls
+    .filter(([url]) => url.includes("posthog"))
+    .map(([, init]) => JSON.parse(String(init.body)));
+  expect(events).toMatchObject([
+    { event: "key offer seen", distinct_id: "u", properties: { place: "setup" } },
+    { event: "key rejected", properties: { reason: "not accepted" } },
+    { event: "key rejected", properties: { reason: "no answer" } },
+    { event: "key saved", distinct_id: "u" },
+    { event: "key removed" },
+  ]);
+  expect(JSON.stringify(events)).not.toMatch(/(wrong|other|right)-key/);
 });
 
 it("keeps working when PostHog is down", async () => {

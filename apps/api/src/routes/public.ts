@@ -4,6 +4,7 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { auth } from "../auth.js";
 import { env } from "../env.js";
 import { linkVisitor, track, trackVisitor } from "../lib/analytics.js";
+import { NAMES, PAGES, REASONS, USER_EVENTS, VISITOR_EVENTS } from "../lib/event-names.js";
 
 const configRoute = createRoute({
   method: "get",
@@ -45,7 +46,7 @@ const eventRoute = createRoute({
   path: "/public/events",
   operationId: "sendEvent",
   tags: ["Account"],
-  summary: "Count a visit or click on the website (no sign-in required)",
+  summary: "Count a step on the website or in the extension (no sign-in required)",
   security: [],
   request: {
     body: {
@@ -53,9 +54,24 @@ const eventRoute = createRoute({
       content: {
         "application/json": {
           schema: z.object({
-            event: z.enum(["page viewed", "install clicked", "signed in", "notes opened"]),
+            event: z.enum([...VISITOR_EVENTS, ...USER_EVENTS]),
             visitorId: z.uuid().openapi({ description: "Random, and new on every page load" }),
-            page: z.enum(["/", "/signup", "/login", "/help", "/privacy"]).optional(),
+            page: z.enum(PAGES).optional(),
+            name: z
+              .enum(NAMES)
+              .optional()
+              .openapi({ description: "What was clicked, or which part of a page was seen" }),
+            reason: z.enum(REASONS).optional(),
+            secondsAgo: z
+              .int()
+              .min(0)
+              .max(30 * 86_400)
+              .optional()
+              .openapi({ description: "For steps kept until the extension was connected" }),
+            place: z
+              .enum(["setup", "dashboard", "out of time"])
+              .optional()
+              .openapi({ description: "Which offer to add an AssemblyAI key it was" }),
             source: z
               .string()
               .regex(/^[a-z0-9._-]{1,100}$/)
@@ -70,15 +86,18 @@ const eventRoute = createRoute({
   responses: { 204: { description: "Counted, or analytics is off" } },
 });
 
+const isVisitorEvent = (event: string): event is (typeof VISITOR_EVENTS)[number] =>
+  (VISITOR_EVENTS as readonly string[]).includes(event);
+
 export const publicRoutes = new OpenAPIHono()
   .openapi(eventRoute, async (c) => {
     if (!env().POSTHOG_KEY) return c.body(null, 204);
-    const { event, visitorId, ...properties } = c.req.valid("json");
+    const { event, visitorId, secondsAgo, ...properties } = c.req.valid("json");
     const session = await auth().api.getSession({ headers: c.req.raw.headers });
     if (session) {
       if (event === "signed in") linkVisitor(visitorId, session.user.id);
-      track(session.user.id, event, properties);
-    } else if (event === "page viewed" || event === "install clicked") {
+      track(session.user.id, event, properties, secondsAgo);
+    } else if (isVisitorEvent(event)) {
       trackVisitor(visitorId, event, properties);
     }
     return c.body(null, 204);

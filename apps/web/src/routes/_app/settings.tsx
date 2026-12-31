@@ -4,6 +4,7 @@ import { DeleteAccount } from "@/components/delete-account";
 import { OwnKeyCard } from "@/components/own-key-card";
 import { Page, PageTitle } from "@/components/page";
 import { SettingsSection } from "@/components/settings-section";
+import { clicks } from "@/lib/analytics";
 
 export const Route = createFileRoute("/_app/settings")({
   component: Settings,
@@ -24,7 +25,9 @@ function Settings() {
           description="Record Google Meet calls straight into Debrief."
         >
           <Button asChild variant="outline">
-            <Link to="/extension/connect">Connect extension</Link>
+            <Link {...clicks("settings connect extension")} to="/extension/connect">
+              Connect extension
+            </Link>
           </Button>
         </SettingsSection>
         <DeleteAccount email={me.email} />

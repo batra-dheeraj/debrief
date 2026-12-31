@@ -1,6 +1,7 @@
 import type { Transcript } from "@debrief/api-client";
 import { cn } from "@debrief/ui/lib/utils";
 import { useMemo } from "react";
+import { clicks } from "@/lib/analytics";
 import { formatTimestamp } from "@/lib/format";
 
 const COLORS = [
@@ -37,6 +38,7 @@ export function TranscriptView({
           const active = currentMs >= u.startMs && currentMs < u.endMs;
           return (
             <button
+              {...clicks("transcript line")}
               type="button"
               key={u.id}
               onClick={() => onSeek(u.startMs)}
