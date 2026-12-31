@@ -1,5 +1,15 @@
-import { expect, test } from "@playwright/test";
-import { config, fakeApi, ID, meeting, notes, task, transcript } from "./fake-api";
+import type { Meeting } from "@debrief/api-client";
+import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import {
+  config,
+  expectNoSidewaysScroll,
+  fakeApi,
+  ID,
+  meeting,
+  notes,
+  task,
+  transcript,
+} from "./fake-api";
 
 const PAGE = `/v1/meetings/${ID}`;
 
@@ -223,7 +233,7 @@ test("someone out of minutes can add their own AssemblyAI key", async ({ page, c
     },
   });
   await page.goto("/meetings");
-  await expect(page.getByRole("link", { name: "Add your own key" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /out of recording time/ })).toBeVisible();
   await page.goto(`/meetings/${ID}`);
   await page.getByRole("link", { name: "Open key settings" }).click();
   await expect(page).toHaveURL("/settings#assemblyai-key");
@@ -492,4 +502,110 @@ test("an account is deleted only after typing its email", async ({ page, context
   await expect(page).toHaveURL("/");
   await page.goto("/meetings");
   await expect(page).toHaveURL(/\/login\?/);
+});
+
+test.describe("things that need attention", () => {
+  const cut = { id: "24cdd9d8-50d2-4814-a01c-6e0e694fc2a6", title: "Weekly planning" };
+  const CUT = `/v1/meetings/${cut.id}`;
+
+  /** Someone out of time, whose cut notes are ready again. */
+  async function open(context: BrowserContext, page: Page) {
+    const state = { status: "ready" as Meeting["status"], ownKeyEnd: null as string | null };
+    const current = () => meeting({ ...cut, status: state.status });
+    await fakeApi(context, {
+      signedIn: true,
+      replies: {
+        "/v1/meetings": () => ({ items: [current()], nextCursor: null }),
+        [CUT]: current,
+        [`${CUT}/transcript`]: transcript({ A: "Speaker A" }),
+        [`${CUT}/notes`]: notes({ actionItems: [task("Send the plan")] }),
+        "/v1/stats": () => ({
+          ...{ totalMeetings: 1, totalDurationMs: 0, meetingsThisWeek: 1, openActionItems: 0 },
+          ...{ processing: 0, usedMs: 4_320_000, limitMs: 3_600_000 },
+          ownKeyEnd: state.ownKeyEnd,
+        }),
+        "PUT /v1/me/assemblyai-key": (route) => {
+          state.ownKeyEnd = "3456";
+          return route.fulfill({ status: 204 }).then(() => undefined);
+        },
+      },
+    });
+    await page.goto("/meetings");
+    const panel = page.getByRole("region", { name: "Needs your attention" });
+    return { state, panel, rows: panel.getByRole("listitem") };
+  }
+
+  test("each leaves once it is dealt with", async ({ page, context }) => {
+    const { panel, rows } = await open(context, page);
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toContainText("Sorry, we missed the end of “Weekly planning”");
+
+    await panel.getByRole("link", { name: /Your full notes/ }).click();
+    await expect(page).toHaveURL(`/meetings/${cut.id}`);
+    await expect(page.getByText("Send the plan")).toBeVisible();
+    await page.getByRole("link", { name: "Meetings" }).first().click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText("out of recording time");
+
+    await panel.getByRole("link", { name: /out of recording time/ }).click();
+    await expect(page).toHaveURL("/settings#assemblyai-key");
+    await expect(page.getByLabel("API key")).toBeInViewport();
+    await page.getByLabel("API key").fill("abcdef123456");
+    await page.getByRole("button", { name: "Save key" }).click();
+    await expect(page.getByText("Saved key ending in 3456")).toBeVisible();
+    await page.getByRole("link", { name: "Meetings" }).first().click();
+    await expect(page.getByPlaceholder("Search titles")).toBeVisible();
+    await expect(panel).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByText("Weekly planning")).toBeVisible();
+    await expect(panel).toHaveCount(0);
+  });
+
+  test("notes opened from the list count too, but not before they are ready", async ({
+    page,
+    context,
+  }) => {
+    const { state, panel, rows } = await open(context, page);
+    state.status = "transcribing";
+    await page.reload();
+    await expect(rows.first()).toContainText("We’re writing your full notes");
+    await expect(panel.getByRole("link", { name: /Your full notes/ })).toHaveCount(0);
+    await page.goto(`/meetings/${cut.id}`);
+    await page.goto("/meetings");
+    await expect(rows).toHaveCount(2);
+
+    state.status = "ready";
+    await page.reload();
+    await page.getByRole("link", { name: /^Weekly planning/ }).click();
+    await expect(page.getByText("Send the plan")).toBeVisible();
+    await page.goto("/meetings");
+    await expect(rows).toHaveCount(1);
+  });
+
+  test("the rows work from the keyboard and fit a phone", async ({ page, context }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const { panel } = await open(context, page);
+    const read = panel.getByRole("link", { name: /Your full notes/ });
+    await expect(read).toBeInViewport({ ratio: 1 });
+    await expectNoSidewaysScroll(page);
+    await read.focus();
+    await page.keyboard.press("Tab");
+    await expect(panel.getByRole("link", { name: /out of recording time/ })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL("/settings#assemblyai-key");
+    await page.goBack();
+    await read.press("Enter");
+    await expect(page).toHaveURL(`/meetings/${cut.id}`);
+  });
+});
+
+test("everyone else sees no notices", async ({ page, context }) => {
+  await fakeApi(context, {
+    signedIn: true,
+    meetings: 1,
+    replies: { "/v1/meetings": { items: [meeting()], nextCursor: null } },
+  });
+  await page.goto("/meetings");
+  await expect(page.getByText(meeting().title)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Needs your attention" })).toHaveCount(0);
 });

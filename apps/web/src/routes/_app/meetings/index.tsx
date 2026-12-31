@@ -2,8 +2,8 @@ import { getStatsOptions } from "@debrief/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { MeetingsList } from "@/components/meetings-list";
+import { Notices } from "@/components/notices";
 import { OpenTodos } from "@/components/open-todos";
-import { OutOfTime } from "@/components/out-of-time";
 import { Page, PageTitle } from "@/components/page";
 import { SetupSteps } from "@/components/setup-steps";
 
@@ -31,7 +31,7 @@ function Dashboard() {
       <PageTitle>Meetings</PageTitle>
       <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="min-w-0 space-y-6">
-          {stats.data ? <OutOfTime stats={stats.data} /> : null}
+          <Notices stats={stats.data} />
           <MeetingsList />
         </div>
         <aside className="min-w-0 lg:sticky lg:top-6">

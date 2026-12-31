@@ -1,0 +1,96 @@
+import type { Meeting, MeetingList, Stats } from "@debrief/api-client";
+import { Panel } from "@debrief/ui/components/panel";
+import { type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
+import { Link, type LinkProps } from "@tanstack/react-router";
+import { ChevronRight, FileText, Loader2, type LucideIcon, Mic } from "lucide-react";
+import { OWN_KEY_HASH } from "@/components/own-key-card";
+import { CUT_MEETING_ID, cutNotesOpened } from "@/lib/cut-notes";
+import { isProcessing } from "@/lib/format";
+import { meetingsQuery } from "@/lib/meetings-query";
+
+type Notice = {
+  id: string;
+  title: string;
+  detail: string;
+  icon: LucideIcon;
+  /** Where the row leads. Without it there is nothing to do but wait. */
+  to?: Pick<LinkProps, "to" | "params" | "hash">;
+};
+
+/**
+ * The one place for things that need the reader's attention, most important first. Add new kinds
+ * here instead of putting another card on the page. The whole row is the button, and there is no
+ * close button: a row leaves once it is dealt with, and the panel leaves with the last one.
+ */
+export function Notices({ stats }: { stats?: Stats }) {
+  const notices = [useCutNotes(), outOfTime(stats)].filter((n) => n !== null);
+  if (notices.length === 0) return null;
+  return (
+    <Panel role="region" aria-label="Needs your attention">
+      <ul>
+        {notices.map((n) => (
+          <li key={n.id} className="group">
+            {n.to ? (
+              <Link
+                {...n.to}
+                className="flex items-center gap-4 pl-5 outline-none transition-colors hover:bg-secondary focus-visible:bg-secondary"
+              >
+                <Row notice={n} />
+              </Link>
+            ) : (
+              <div className="flex items-center gap-4 pl-5">
+                <Row notice={n} />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+function Row({ notice: { icon: Icon, title, detail, to } }: { notice: Notice }) {
+  return (
+    <>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-primary">
+        <Icon className={to ? "size-5" : "size-5 motion-safe:animate-spin"} aria-hidden />
+      </span>
+      {/* The line starts at the text, so the rows read as one list. */}
+      <span className="flex min-w-0 flex-1 items-center gap-3 border-b py-4 pr-5 group-last:border-b-0">
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{title}</span>
+          <span className="block text-sm text-muted-foreground">{detail}</span>
+        </span>
+        {to ? <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden /> : null}
+      </span>
+    </>
+  );
+}
+
+/** Only for someone who can't record any more. Nobody else needs to know there is a limit. */
+function outOfTime(stats?: Stats): Notice | null {
+  if (stats?.limitMs == null || stats.usedMs < stats.limitMs || stats.ownKeyEnd) return null;
+  return {
+    id: "out-of-time",
+    title: "You’re out of recording time",
+    detail: "Add your own AssemblyAI key to keep going.",
+    icon: Mic,
+    to: { to: "/settings", hash: OWN_KEY_HASH },
+  };
+}
+
+/** Says sorry to the one person it happened to, until they have opened the full notes. */
+function useCutNotes(): Notice | null {
+  const { data } = useInfiniteQuery(meetingsQuery());
+  const meetings = (data as InfiniteData<MeetingList> | undefined)?.pages.flatMap((p) => p.items);
+  const m: Meeting | undefined = meetings?.find(({ id }) => id === CUT_MEETING_ID);
+  if (cutNotesOpened() || !m || (m.status !== "ready" && !isProcessing(m.status))) return null;
+  const ready = m.status === "ready";
+  return {
+    id: "cut-notes",
+    title: ready ? "Your full notes are ready" : "We’re writing your full notes",
+    detail: `Sorry, we missed the end of “${m.title}” the first time.`,
+    icon: ready ? FileText : Loader2,
+    to: ready ? { to: "/meetings/$meetingId", params: { meetingId: m.id } } : undefined,
+  };
+}

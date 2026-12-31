@@ -1,4 +1,4 @@
-import { listMeetingsInfiniteOptions, type Meeting, type MeetingList } from "@debrief/api-client";
+import type { Meeting, MeetingList } from "@debrief/api-client";
 import { Button } from "@debrief/ui/components/button";
 import { Input } from "@debrief/ui/components/input";
 import { Skeleton } from "@debrief/ui/components/skeleton";
@@ -7,22 +7,13 @@ import { Link } from "@tanstack/react-router";
 import { CircleAlert, Loader2, Search } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { formatDuration, formatWhen, groupByDay, isProcessing, STATUS_LABEL } from "@/lib/format";
+import { meetingsQuery } from "@/lib/meetings-query";
 import { LoadError } from "./load-error";
 
 export function MeetingsList() {
   const [q, setQ] = useState("");
   const deferredQ = useDeferredValue(q.trim());
-  const query = useInfiniteQuery({
-    ...listMeetingsInfiniteOptions({ query: { q: deferredQ || undefined, limit: 20 } }),
-    initialPageParam: undefined as unknown as string,
-    getNextPageParam: (last: MeetingList) => last.nextCursor ?? undefined,
-    refetchInterval: (q) =>
-      (q.state.data as InfiniteData<MeetingList> | undefined)?.pages.some((p) =>
-        p.items.some((m) => isProcessing(m.status)),
-      )
-        ? 4000
-        : false,
-  });
+  const query = useInfiniteQuery(meetingsQuery(deferredQ || undefined));
   const data = query.data as InfiniteData<MeetingList> | undefined;
   const meetings = data?.pages.flatMap((p) => p.items) ?? [];
 
