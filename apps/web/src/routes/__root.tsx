@@ -5,14 +5,18 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  component: () => (
+  component: Root,
+  notFoundComponent: NotFound,
+});
+
+function Root() {
+  return (
     <>
       <Outlet />
       <Toaster richColors />
     </>
-  ),
-  notFoundComponent: NotFound,
-});
+  );
+}
 
 function NotFound() {
   return (
