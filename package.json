@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @debrief/api --filter @debrief/web dev",
+    "local": "(command -v pnpm || corepack enable --install-directory node_modules/.bin pnpm) && docker compose up -d --wait && pnpm db:migrate && pnpm --filter @debrief/extension exec wxt build && pnpm dev",
     "dev:extension": "pnpm --filter @debrief/extension dev",
     "build": "pnpm gen && pnpm -r --filter=./apps/* build",
     "gen": "pnpm --filter @debrief/api openapi:export && pnpm --filter @debrief/api-client gen",

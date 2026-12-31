@@ -82,6 +82,10 @@ pnpm dev                             # API on http://localhost:8787 (docs at /do
 pnpm --filter @debrief/extension build
 ```
 
+Afterwards, `pnpm local` starts all of it in one go (`corepack pnpm local` if pnpm isn't installed). This is where testing belongs: accounts and
+recordings stay on your computer, away from the live site, and nothing is counted. The extension is
+called **Debrief TEST** here.
+
 Load the extension: go to `chrome://extensions`, turn on Developer mode, click **Load unpacked**,
 and pick `apps/extension/.output/chrome-mv3`. Allow the microphone when asked. Then sign up in
 the dashboard and open **Chrome extension → Connect extension**.
