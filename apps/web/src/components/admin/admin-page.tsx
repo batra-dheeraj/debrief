@@ -5,12 +5,14 @@ import { Link, redirect, useNavigate } from "@tanstack/react-router";
 import { LogOut as LogOutIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
+import { stopCountingThisBrowser } from "@/lib/analytics";
 import { adminAuthClient } from "@/lib/auth-client";
 
 /** Admin has its own sign-in, apart from the dashboard. */
 export async function requireAdmin() {
   const { data } = await adminAuthClient.getSession();
   if (!data) throw redirect({ to: "/admin/login" });
+  stopCountingThisBrowser();
   return { email: data.user.email };
 }
 

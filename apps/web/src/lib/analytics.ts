@@ -30,10 +30,14 @@ export function sourceOf(search: string, referrer: string, ownHost: string): str
   return /^[a-z0-9._-]{1,100}$/.test(source) ? source : undefined;
 }
 
+const OWN_BROWSER = "debrief:own-browser";
+/** Called in the admin area: whoever runs Debrief isn't a visitor. */
+export const stopCountingThisBrowser = () => localStorage.setItem(OWN_BROWSER, "1");
+
 /** Counts something through our own API, which passes it on without the visitor's address. */
 export async function track(event: Event["event"], details: Details = {}) {
   try {
-    if (!(await enabled)) return;
+    if (!(await enabled) || localStorage.getItem(OWN_BROWSER)) return;
     // Missing in browsers from before 2022, which then go uncounted.
     visitorId ??= crypto.randomUUID();
     await sendEvent({

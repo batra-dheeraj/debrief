@@ -32,6 +32,10 @@ export type PublicConfig = {
     release: string | null;
 };
 
+export type ApiError = {
+    error: string;
+};
+
 export type Person = {
     id: string;
     name: string;
@@ -50,10 +54,10 @@ export type Person = {
      * Has their own AssemblyAI key saved
      */
     ownKey: boolean;
-};
-
-export type ApiError = {
-    error: string;
+    /**
+     * Can't be deleted here, and isn't counted
+     */
+    isAdmin: boolean;
 };
 
 export type Overview = {
@@ -368,6 +372,37 @@ export type GetPublicConfigResponses = {
 };
 
 export type GetPublicConfigResponse = GetPublicConfigResponses[keyof GetPublicConfigResponses];
+
+export type DeletePersonData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/people/{id}';
+};
+
+export type DeletePersonErrors = {
+    /**
+     * Not signed in
+     */
+    401: ApiError;
+    /**
+     * An admin account
+     */
+    409: ApiError;
+};
+
+export type DeletePersonError = DeletePersonErrors[keyof DeletePersonErrors];
+
+export type DeletePersonResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeletePersonResponse = DeletePersonResponses[keyof DeletePersonResponses];
 
 export type GetPeopleData = {
     body?: never;

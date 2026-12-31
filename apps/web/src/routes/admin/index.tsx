@@ -198,8 +198,9 @@ function Numbers({ data }: { data: Overview }) {
       </div>
       <p className="text-sm text-muted-foreground">
         Active means they recorded a meeting, or used the dashboard or extension. Most steps are
-        counted from 31 December 2026; before that, active means recorded. Deleted accounts and
-        meetings aren’t counted.
+        counted from 31 December 2026; before that, active means recorded. Visits are counted from 1
+        January 2027. Your own account, browsers that have opened this page, and deleted accounts
+        and meetings aren’t counted.
       </p>
     </div>
   );

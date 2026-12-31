@@ -114,6 +114,17 @@
           "release"
         ]
       },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
       "Person": {
         "type": "object",
         "properties": {
@@ -148,6 +159,10 @@
           "ownKey": {
             "type": "boolean",
             "description": "Has their own AssemblyAI key saved"
+          },
+          "isAdmin": {
+            "type": "boolean",
+            "description": "Can't be deleted here, and isn't counted"
           }
         },
         "required": [
@@ -158,18 +173,8 @@
           "recorded",
           "ready",
           "lastRecordedAt",
-          "ownKey"
-        ]
-      },
-      "ApiError": {
-        "type": "object",
-        "properties": {
-          "error": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "error"
+          "ownKey",
+          "isAdmin"
         ]
       },
       "Overview": {
@@ -1261,6 +1266,56 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/people/{id}": {
+      "delete": {
+        "operationId": "deletePerson",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Permanently delete an account and everything in it",
+        "security": [
+          {
+            "adminCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An admin account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }

@@ -15,6 +15,10 @@ export const zPublicConfig = z.object({
     release: z.string().nullable()
 });
 
+export const zApiError = z.object({
+    error: z.string()
+});
+
 export const zPerson = z.object({
     id: z.string(),
     name: z.string(),
@@ -23,11 +27,8 @@ export const zPerson = z.object({
     recorded: z.int(),
     ready: z.int(),
     lastRecordedAt: z.iso.datetime().nullable(),
-    ownKey: z.boolean()
-});
-
-export const zApiError = z.object({
-    error: z.string()
+    ownKey: z.boolean(),
+    isAdmin: z.boolean()
 });
 
 export const zOverview = z.object({
@@ -389,6 +390,15 @@ export const zSendEventResponse = z.void();
  * Config
  */
 export const zGetPublicConfigResponse = zPublicConfig;
+
+export const zDeletePersonPath = z.object({
+    id: z.string().max(64)
+});
+
+/**
+ * Deleted
+ */
+export const zDeletePersonResponse = z.void();
 
 /**
  * People

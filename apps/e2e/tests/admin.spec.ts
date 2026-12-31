@@ -1,6 +1,6 @@
 import type { Overview } from "@debrief/api-client";
 import { expect, type Route, test } from "@playwright/test";
-import { expectNoSidewaysScroll, fakeApi } from "./fake-api";
+import { config, expectNoSidewaysScroll, fakeApi } from "./fake-api";
 
 const overview = (days: number): Overview => ({
   active: {
@@ -114,6 +114,7 @@ const person = (name: string, recorded: number, ready: number, ownKey = false) =
   ...{ id: name, name, email: `${name.split(" ")[0]?.toLowerCase()}@example.com` },
   ...{ joinedAt: "2026-12-28T09:00:00.000Z", recorded, ready, ownKey },
   lastRecordedAt: recorded ? "2026-12-30T09:00:00.000Z" : null,
+  isAdmin: false,
 });
 const items = [
   person("Priya Nair", 0, 0),
@@ -156,4 +157,62 @@ test("the list of people is closed without the admin sign-in", async ({ page, co
   await fakeApi(context, { signedIn: true, replies: { "/v1/admin/people": () => ({ items }) } });
   await page.goto("/admin/people");
   await expect(page).toHaveURL("/admin/login");
+});
+
+test("picked accounts are deleted after asking, and the admin's own can't be", async ({
+  page,
+  context,
+}) => {
+  let people = [...items, { ...person("Maya Chen", 2, 2), isAdmin: true }];
+  const deleted: string[] = [];
+  const counted: unknown[] = [];
+  const remove = (route: Route) => {
+    const id = decodeURIComponent(new URL(route.request().url()).pathname.split("/").at(-1) ?? "");
+    deleted.push(id);
+    people = people.filter((p) => p.id !== id);
+    return route.fulfill({ status: 204 }).then(() => undefined);
+  };
+  await fakeApi(context, {
+    admin: true,
+    replies: {
+      ...replies,
+      "/v1/public/config": config({ analytics: true }),
+      "/v1/admin/people": () => ({ items: people }),
+      ...Object.fromEntries(
+        people.map((p) => [`DELETE /v1/admin/people/${encodeURIComponent(p.id)}`, remove]),
+      ),
+      "POST /v1/public/events": (route) => {
+        counted.push(route.request().postDataJSON());
+        return route.fulfill({ status: 204 }).then(() => undefined);
+      },
+    },
+  });
+  await page.goto("/admin/people");
+  const rows = page.getByRole("table", { name: "People" }).getByRole("row");
+  await expect(rows).toHaveCount(6);
+  await expect(page.getByLabel("Pick maya@example.com")).toHaveCount(0);
+  await page.getByLabel("Pick everyone shown").click();
+  await page.getByLabel("Pick leo@example.com").click();
+  // Hidden by the search, so not deleted even though it is picked.
+  await page.getByLabel("Search people").fill("a");
+  await page.getByLabel("Search people").fill("priya");
+  await page.getByRole("button", { name: "Delete 1 account" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("priya@example.com");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  expect(deleted).toEqual([]);
+  await page.getByLabel("Search people").fill("");
+  await page.getByRole("button", { name: "Delete 3 accounts" }).click();
+  await expect(page.getByRole("list", { name: "To be deleted" }).getByRole("listitem")).toHaveCount(
+    3,
+  );
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete 3 accounts" }).click();
+  await expect(page.getByText("Deleted 3 accounts")).toBeVisible();
+  await expect(rows).toHaveCount(3);
+  expect(deleted.sort()).toEqual(["Anika Rao", "Priya Nair", "Sam Ortiz"]);
+
+  // A browser that has opened the admin area is ours, so its visits aren't counted.
+  await page.goto("/");
+  await page.getByRole("link", { name: "Watch demo" }).click();
+  await page.waitForTimeout(500);
+  expect(counted).toEqual([]);
 });

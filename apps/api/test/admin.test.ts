@@ -7,6 +7,8 @@ import * as schema from "../src/db/schema.js";
 vi.stubEnv("POSTHOG_KEY", "phc_test");
 vi.stubEnv("POSTHOG_PERSONAL_API_KEY", "phx_test");
 vi.stubEnv("POSTHOG_PROJECT_ID", "42");
+vi.stubEnv("ADMIN_USER_IDS", "boss,second");
+const RECENT = Date.parse("2027-01-02T00:00:00Z") / 1000;
 const asked: unknown[] = [];
 const database = drizzle(new PGlite(), {
   schema,
@@ -18,7 +20,13 @@ vi.mock("../src/admin-auth.js", () => ({
   isAdmin: (id: string) => ["boss", "second"].includes(id),
   adminAuth: () => ({ api: { getSession: async () => userId && { user: { id: userId } } } }),
 }));
-vi.mock("../src/jobs/queue.js", () => ({ enqueue: vi.fn() }));
+const enqueue = vi.fn();
+vi.mock("../src/jobs/queue.js", () => ({ enqueue }));
+const deleteRecordingsOf = vi.fn(async () => {});
+vi.mock("../src/lib/storage.js", async (original) => ({
+  ...(await original<object>()),
+  deleteRecordingsOf,
+}));
 type Overview = Awaited<ReturnType<typeof import("../src/services/admin.js").getOverview>>;
 const { createApp } = await import("../src/app.js");
 
@@ -51,9 +59,12 @@ beforeEach(async () => {
     if (query.includes("as did")) {
       return Response.json({
         results: [
-          ["visitor-1", ["page /", "page /signup", "sign-up started"], "linkedin"],
-          ["visitor-2", ["page /", "install clicked"], "linkedin"],
-          ["visitor-3", ["page /signup"], null],
+          ["visitor-1", ["page /", "page /signup", "sign-up started"], "linkedin", RECENT],
+          ["visitor-2", ["page /", "install clicked"], "linkedin", RECENT],
+          ["visitor-3", ["page /signup"], null, RECENT],
+          // Our own testing, from before visits counted.
+          ["visitor-0", ["page /"], null, RECENT - 7 * 86_400],
+          ["boss", ["page /", "page /signup"], null, RECENT],
           // Signed in already, so neither is a visit.
           ["new", ["page /", "setup opened", "extension connected", "notes opened"], null],
           ["idle", ["setup opened", "extension found", "key offer seen", "key saved"], null],
@@ -73,8 +84,9 @@ beforeEach(async () => {
     }
     return Response.json({
       results: [
-        ["microphone blocked", "", 2],
-        ["connection failed", "no answer from extension", 1],
+        ["microphone blocked", "", ["new", "visitor-1", "boss"]],
+        ["connection failed", "no answer from extension", ["old"]],
+        ["upload failed", "", ["boss"]],
       ],
     });
   });
@@ -109,7 +121,12 @@ it("adds up the period and the one before, in the reader's days", async () => {
   await meeting("new", "2026-12-20T19:00:00Z", "failed"); // 21 December in India.
   await meeting("old", "2026-12-14T18:00:00Z", "ready"); // 14 December: the week before.
 
-  await database.insert(schema.assemblyaiKeys).values({ userId: "old", encrypted: "x" });
+  await database.insert(schema.assemblyaiKeys).values([
+    { userId: "old", encrypted: "x" },
+    { userId: "boss", encrypted: "x" },
+  ]);
+  // The admin's own recording counts nowhere.
+  await meeting("boss", "2026-12-20T19:00:00Z", "ready");
 
   asked.length = 0;
   const res = await get("/admin/overview?days=7&timeZone=Asia/Calcutta");
@@ -170,8 +187,8 @@ it("adds up the period and the one before, in the reader's days", async () => {
 
 it("starts each day at local midnight when the clocks change", async () => {
   vi.setSystemTime("2026-11-03T12:00:00Z"); // New York left summer time on 1 November.
-  await meeting("boss", "2026-10-31T03:59:00Z", "ready"); // Still the 30th.
-  await meeting("boss", "2026-11-02T04:30:00Z", "ready"); // Still the 1st.
+  await meeting("old", "2026-10-31T03:59:00Z", "ready"); // Still the 30th.
+  await meeting("old", "2026-11-02T04:30:00Z", "ready"); // Still the 1st.
   const body = await (await get("/admin/overview?days=7&timeZone=America/New_York")).json();
   const { daily } = body as { daily: { day: string; meetings: number }[] };
   expect(daily.filter((d) => d.meetings).map((d) => d.day)).toEqual(["2026-10-30", "2026-11-01"]);
@@ -218,11 +235,42 @@ it("lists everyone who signed up, newest first, with nothing from their meetings
   );
   expect(items[1]).toEqual({
     ...{ id: "new", name: "Name of new", email: "new@example.com" },
-    ...{ joinedAt: "2026-12-18T00:00:00.000Z", recorded: 2, ready: 1, ownKey: false },
+    ...{
+      joinedAt: "2026-12-18T00:00:00.000Z",
+      recorded: 2,
+      ready: 1,
+      ownKey: false,
+      isAdmin: false,
+    },
     lastRecordedAt: "2026-12-20T19:00:00.000Z",
   });
   expect(items[2]).toMatchObject({ recorded: 0, lastRecordedAt: null, ownKey: true });
   expect(JSON.stringify(items)).not.toMatch(/Secret|sealed/);
   expect(res.headers.get("cache-control")).toBe("no-store");
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("deletes an account for good, but never an admin's", async () => {
+  const id = await meeting("old", "2026-12-14T18:00:00Z", "ready");
+  const remove = (who: string) =>
+    createApp().request(`/v1/admin/people/${who}`, { method: "DELETE" });
+  const left = async () => (await database.select().from(schema.user)).map((u) => u.id).sort();
+
+  userId = "new"; // Signed in, but not an admin.
+  expect((await remove("old")).status).toBe(401);
+  userId = "boss";
+  expect((await remove("boss")).status).toBe(409);
+  expect((await remove("second")).status).toBe(409);
+  expect(await left()).toEqual(["boss", "idle", "new", "old"]);
+
+  expect((await remove("old")).status).toBe(204);
+  expect(await left()).toEqual(["boss", "idle", "new"]);
+  expect((await database.select().from(schema.meetings)).map((m) => m.id)).not.toContain(id);
+  expect(deleteRecordingsOf).toHaveBeenCalledExactlyOnceWith("old");
+  // Clears late uploads and their PostHog history.
+  expect(enqueue).toHaveBeenCalledWith(
+    "sweep-deleted-account",
+    { userId: "old" },
+    { startAfter: 7200 },
+  );
 });

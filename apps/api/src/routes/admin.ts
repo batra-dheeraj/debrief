@@ -1,7 +1,9 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { isAdmin } from "../admin-auth.js";
 import type { AppEnv } from "../context.js";
+import { deleteAccount } from "../services/account.js";
 import { getOverview, getPeople } from "../services/admin.js";
-import { errorResponses } from "./schemas.js";
+import { errorResponse, errorResponses } from "./schemas.js";
 
 const count = z.number().int();
 const compared = z.object({
@@ -107,6 +109,7 @@ const PersonSchema = z
     ready: count.openapi({ description: "Of those, how many have notes" }),
     lastRecordedAt: z.iso.datetime().nullable(),
     ownKey: z.boolean().openapi({ description: "Has their own AssemblyAI key saved" }),
+    isAdmin: z.boolean().openapi({ description: "Can't be deleted here, and isn't counted" }),
   })
   .openapi("Person");
 
@@ -126,7 +129,28 @@ const peopleRoute = createRoute({
   },
 });
 
+const deletePersonRoute = createRoute({
+  method: "delete",
+  path: "/admin/people/{id}",
+  operationId: "deletePerson",
+  tags: ["Admin"],
+  summary: "Permanently delete an account and everything in it",
+  security: [{ adminCookie: [] }],
+  request: { params: z.object({ id: z.string().max(64) }) },
+  responses: {
+    204: { description: "Deleted" },
+    401: errorResponses[401],
+    409: errorResponse("An admin account"),
+  },
+});
+
 export const adminRoutes = new OpenAPIHono<AppEnv>()
+  .openapi(deletePersonRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    if (isAdmin(id)) return c.json({ error: "An admin account can’t be deleted here" }, 409);
+    await deleteAccount(id);
+    return c.body(null, 204);
+  })
   .openapi(peopleRoute, async (c) => {
     c.header("Cache-Control", "no-store");
     return c.json({ items: await getPeople() }, 200);

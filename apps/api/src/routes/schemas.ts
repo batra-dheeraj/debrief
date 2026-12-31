@@ -87,7 +87,7 @@ export const UserSchema = z
   })
   .openapi("User");
 
-const errorResponse = (description: string) => ({
+export const errorResponse = (description: string) => ({
   description,
   content: { "application/json": { schema: ErrorSchema } },
 });
