@@ -191,6 +191,35 @@ export async function getOverview({ days, timeZone }: Range) {
 }
 
 /**
+ * Everyone with an account, newest first, and how far they got. Names and emails only: nothing from
+ * their meetings. Emails stay in our own database and never go to PostHog.
+ */
+export async function getPeople() {
+  const { rows } = await db().execute<{
+    id: string;
+    name: string;
+    email: string;
+    joined: Date | string;
+    recorded: number;
+    ready: number;
+    last: Date | string | null;
+    key: boolean;
+  }>(sql`
+    select u.id, u.name, u.email, u.created_at as joined, count(m.id)::int as recorded,
+      count(m.id) filter (where m.status = 'ready')::int as ready, max(m.started_at) as last,
+      exists (select 1 from assemblyai_keys k where k.user_id = u.id) as key
+    from "user" u left join meetings m on m.user_id = u.id
+    group by u.id order by u.created_at desc, u.id
+  `);
+  return rows.map(({ id, name, email, joined, recorded, ready, last, key }) => ({
+    ...{ id, name, email, recorded, ready },
+    joinedAt: new Date(joined).toISOString(),
+    lastRecordedAt: last && new Date(last).toISOString(),
+    ownKey: key,
+  }));
+}
+
+/**
  * For the people who joined in each of the last weeks, how many were active again: the next day,
  * then in each later week. Only people for whom that time has fully passed are counted.
  */

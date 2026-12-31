@@ -92,6 +92,7 @@ beforeEach(async () => {
 it.each([null, "new"])("is closed to %s", async (id) => {
   userId = id;
   expect((await get("/admin/overview")).status).toBe(401);
+  expect((await get("/admin/people")).status).toBe(401);
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
@@ -204,4 +205,24 @@ it("still shows our own numbers when PostHog can't be read", async () => {
 
 it.each(["days=5", "timeZone=Mars/Base", "timeZone=UTC'--"])("turns away %s", async (query) => {
   expect((await get(`/admin/overview?${query}`)).status).toBe(400);
+});
+
+it("lists everyone who signed up, newest first, with nothing from their meetings", async () => {
+  await meeting("new", "2026-12-18T10:00:00Z", "ready");
+  await meeting("new", "2026-12-20T19:00:00Z", "failed");
+  await database.insert(schema.assemblyaiKeys).values({ userId: "old", encrypted: "sealed" });
+  const res = await get("/admin/people");
+  const { items } = (await res.json()) as { items: { email: string }[] };
+  expect(items.map((p) => p.email)).toEqual(
+    ["idle", "new", "old", "boss"].map((id) => `${id}@example.com`),
+  );
+  expect(items[1]).toEqual({
+    ...{ id: "new", name: "Name of new", email: "new@example.com" },
+    ...{ joinedAt: "2026-12-18T00:00:00.000Z", recorded: 2, ready: 1, ownKey: false },
+    lastRecordedAt: "2026-12-20T19:00:00.000Z",
+  });
+  expect(items[2]).toMatchObject({ recorded: 0, lastRecordedAt: null, ownKey: true });
+  expect(JSON.stringify(items)).not.toMatch(/Secret|sealed/);
+  expect(res.headers.get("cache-control")).toBe("no-store");
+  expect(fetchMock).not.toHaveBeenCalled();
 });

@@ -109,3 +109,51 @@ test("being signed in to Debrief opens nothing in the admin area", async ({ page
   await page.goto("/admin");
   await expect(page).toHaveURL("/admin/login");
 });
+
+const person = (name: string, recorded: number, ready: number, ownKey = false) => ({
+  ...{ id: name, name, email: `${name.split(" ")[0]?.toLowerCase()}@example.com` },
+  ...{ joinedAt: "2026-12-28T09:00:00.000Z", recorded, ready, ownKey },
+  lastRecordedAt: recorded ? "2026-12-30T09:00:00.000Z" : null,
+});
+const items = [
+  person("Priya Nair", 0, 0),
+  person("Leo Park", 4, 4, true),
+  person("Sam Ortiz", 1, 0),
+  person("Anika Rao", 0, 0),
+];
+
+test("everyone who signed up is listed, and their emails can be copied", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await fakeApi(context, {
+    admin: true,
+    replies: { ...replies, "/v1/admin/people": () => ({ items }) },
+  });
+  await page.goto("/admin");
+  await page.getByRole("link", { name: "People" }).click();
+  await expect(page).toHaveURL("/admin/people");
+  const rows = page.getByRole("table", { name: "People" }).getByRole("row");
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(2)).toContainText("leo@example.com");
+  await expect(rows.nth(2)).toContainText("Got notes");
+  await page.getByRole("tab", { name: "Never recorded" }).click();
+  await page.getByRole("button", { name: "Copy 2 emails" }).click();
+  await expect(page.getByText("Copied 2 emails")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "priya@example.com, anika@example.com",
+  );
+  await page.getByLabel("Search people").fill("nobody");
+  await expect(page.getByText("Nobody matches.")).toBeVisible();
+  await page.getByLabel("Search people").fill("ANIKA");
+  await expect(rows).toHaveCount(2);
+  await page.setViewportSize({ width: 375, height: 800 });
+  await expectNoSidewaysScroll(page);
+});
+
+test("the list of people is closed without the admin sign-in", async ({ page, context }) => {
+  await fakeApi(context, { signedIn: true, replies: { "/v1/admin/people": () => ({ items }) } });
+  await page.goto("/admin/people");
+  await expect(page).toHaveURL("/admin/login");
+});

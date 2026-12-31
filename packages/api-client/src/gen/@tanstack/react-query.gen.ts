@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { completeRecording, createExtensionToken, createMeeting, createRecordingUploadUrl, deleteAccount, deleteMeeting, exportMeeting, getMe, getMeeting, getNotes, getOverview, getPublicConfig, getRecordingUrl, getStats, getTranscript, listMeetings, listOpenActionItems, type Options, regenerateNotes, removeAssemblyaiKey, renameSpeaker, retryMeeting, saveAssemblyaiKey, sendEvent, updateActionItem, updateMeeting } from '../sdk.gen';
-import type { CompleteRecordingData, CompleteRecordingError, CompleteRecordingResponse, CreateExtensionTokenData, CreateExtensionTokenError, CreateExtensionTokenResponse, CreateMeetingData, CreateMeetingError, CreateMeetingResponse, CreateRecordingUploadUrlData, CreateRecordingUploadUrlError, CreateRecordingUploadUrlResponse, DeleteAccountData, DeleteAccountError, DeleteAccountResponse, DeleteMeetingData, DeleteMeetingError, DeleteMeetingResponse, ExportMeetingData, ExportMeetingError, ExportMeetingResponse, GetMeData, GetMeError, GetMeetingData, GetMeetingError, GetMeetingResponse, GetMeResponse, GetNotesData, GetNotesError, GetNotesResponse, GetOverviewData, GetOverviewError, GetOverviewResponse, GetPublicConfigData, GetPublicConfigResponse, GetRecordingUrlData, GetRecordingUrlError, GetRecordingUrlResponse, GetStatsData, GetStatsError, GetStatsResponse, GetTranscriptData, GetTranscriptError, GetTranscriptResponse, ListMeetingsData, ListMeetingsError, ListMeetingsResponse, ListOpenActionItemsData, ListOpenActionItemsError, ListOpenActionItemsResponse, RegenerateNotesData, RegenerateNotesError, RemoveAssemblyaiKeyData, RemoveAssemblyaiKeyError, RemoveAssemblyaiKeyResponse, RenameSpeakerData, RenameSpeakerError, RenameSpeakerResponse, RetryMeetingData, RetryMeetingError, RetryMeetingResponse, SaveAssemblyaiKeyData, SaveAssemblyaiKeyError, SaveAssemblyaiKeyResponse, SendEventData, SendEventResponse, UpdateActionItemData, UpdateActionItemError, UpdateActionItemResponse, UpdateMeetingData, UpdateMeetingError, UpdateMeetingResponse } from '../types.gen';
+import { completeRecording, createExtensionToken, createMeeting, createRecordingUploadUrl, deleteAccount, deleteMeeting, exportMeeting, getMe, getMeeting, getNotes, getOverview, getPeople, getPublicConfig, getRecordingUrl, getStats, getTranscript, listMeetings, listOpenActionItems, type Options, regenerateNotes, removeAssemblyaiKey, renameSpeaker, retryMeeting, saveAssemblyaiKey, sendEvent, updateActionItem, updateMeeting } from '../sdk.gen';
+import type { CompleteRecordingData, CompleteRecordingError, CompleteRecordingResponse, CreateExtensionTokenData, CreateExtensionTokenError, CreateExtensionTokenResponse, CreateMeetingData, CreateMeetingError, CreateMeetingResponse, CreateRecordingUploadUrlData, CreateRecordingUploadUrlError, CreateRecordingUploadUrlResponse, DeleteAccountData, DeleteAccountError, DeleteAccountResponse, DeleteMeetingData, DeleteMeetingError, DeleteMeetingResponse, ExportMeetingData, ExportMeetingError, ExportMeetingResponse, GetMeData, GetMeError, GetMeetingData, GetMeetingError, GetMeetingResponse, GetMeResponse, GetNotesData, GetNotesError, GetNotesResponse, GetOverviewData, GetOverviewError, GetOverviewResponse, GetPeopleData, GetPeopleError, GetPeopleResponse, GetPublicConfigData, GetPublicConfigResponse, GetRecordingUrlData, GetRecordingUrlError, GetRecordingUrlResponse, GetStatsData, GetStatsError, GetStatsResponse, GetTranscriptData, GetTranscriptError, GetTranscriptResponse, ListMeetingsData, ListMeetingsError, ListMeetingsResponse, ListOpenActionItemsData, ListOpenActionItemsError, ListOpenActionItemsResponse, RegenerateNotesData, RegenerateNotesError, RemoveAssemblyaiKeyData, RemoveAssemblyaiKeyError, RemoveAssemblyaiKeyResponse, RenameSpeakerData, RenameSpeakerError, RenameSpeakerResponse, RetryMeetingData, RetryMeetingError, RetryMeetingResponse, SaveAssemblyaiKeyData, SaveAssemblyaiKeyError, SaveAssemblyaiKeyResponse, SendEventData, SendEventResponse, UpdateActionItemData, UpdateActionItemError, UpdateActionItemResponse, UpdateMeetingData, UpdateMeetingError, UpdateMeetingResponse } from '../types.gen';
 
 /**
  * Count a step on the website or in the extension (no sign-in required)
@@ -72,6 +72,24 @@ export const getPublicConfigOptions = (options?: Options<GetPublicConfigData>) =
         return data;
     },
     queryKey: getPublicConfigQueryKey(options)
+});
+
+export const getPeopleQueryKey = (options?: Options<GetPeopleData>) => createQueryKey('getPeople', options);
+
+/**
+ * Everyone with an account, newest first. Needs the separate admin sign-in
+ */
+export const getPeopleOptions = (options?: Options<GetPeopleData>) => queryOptions<GetPeopleResponse, GetPeopleError, GetPeopleResponse, ReturnType<typeof getPeopleQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getPeople({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getPeopleQueryKey(options)
 });
 
 export const getOverviewQueryKey = (options?: Options<GetOverviewData>) => createQueryKey('getOverview', options);

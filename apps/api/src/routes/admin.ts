@@ -1,6 +1,6 @@
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { AppEnv } from "../context.js";
-import { getOverview } from "../services/admin.js";
+import { getOverview, getPeople } from "../services/admin.js";
 import { errorResponses } from "./schemas.js";
 
 const count = z.number().int();
@@ -97,7 +97,41 @@ const overviewRoute = createRoute({
   },
 });
 
-export const adminRoutes = new OpenAPIHono<AppEnv>().openapi(overviewRoute, async (c) => {
-  const { days, timeZone } = c.req.valid("query");
-  return c.json(await getOverview({ days: Number(days), timeZone }), 200);
+const PersonSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    email: z.string(),
+    joinedAt: z.iso.datetime(),
+    recorded: count.openapi({ description: "Meetings they have now" }),
+    ready: count.openapi({ description: "Of those, how many have notes" }),
+    lastRecordedAt: z.iso.datetime().nullable(),
+    ownKey: z.boolean().openapi({ description: "Has their own AssemblyAI key saved" }),
+  })
+  .openapi("Person");
+
+const peopleRoute = createRoute({
+  method: "get",
+  path: "/admin/people",
+  operationId: "getPeople",
+  tags: ["Admin"],
+  summary: "Everyone with an account, newest first. Needs the separate admin sign-in",
+  security: [{ adminCookie: [] }],
+  responses: {
+    200: {
+      description: "People",
+      content: { "application/json": { schema: z.object({ items: z.array(PersonSchema) }) } },
+    },
+    401: errorResponses[401],
+  },
 });
+
+export const adminRoutes = new OpenAPIHono<AppEnv>()
+  .openapi(peopleRoute, async (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json({ items: await getPeople() }, 200);
+  })
+  .openapi(overviewRoute, async (c) => {
+    const { days, timeZone } = c.req.valid("query");
+    return c.json(await getOverview({ days: Number(days), timeZone }), 200);
+  });

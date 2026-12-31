@@ -114,6 +114,64 @@
           "release"
         ]
       },
+      "Person": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recorded": {
+            "type": "integer",
+            "description": "Meetings they have now"
+          },
+          "ready": {
+            "type": "integer",
+            "description": "Of those, how many have notes"
+          },
+          "lastRecordedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "ownKey": {
+            "type": "boolean",
+            "description": "Has their own AssemblyAI key saved"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "joinedAt",
+          "recorded",
+          "ready",
+          "lastRecordedAt",
+          "ownKey"
+        ]
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
       "Overview": {
         "type": "object",
         "properties": {
@@ -435,17 +493,6 @@
           "failed",
           "notesSeconds",
           "website"
-        ]
-      },
-      "ApiError": {
-        "type": "object",
-        "properties": {
-          "error": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "error"
         ]
       },
       "MeetingList": {
@@ -1214,6 +1261,53 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicConfig"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/people": {
+      "get": {
+        "operationId": "getPeople",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Everyone with an account, newest first. Needs the separate admin sign-in",
+        "security": [
+          {
+            "adminCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "People",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Person"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }

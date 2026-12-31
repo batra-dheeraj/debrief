@@ -15,6 +15,21 @@ export const zPublicConfig = z.object({
     release: z.string().nullable()
 });
 
+export const zPerson = z.object({
+    id: z.string(),
+    name: z.string(),
+    email: z.string(),
+    joinedAt: z.iso.datetime(),
+    recorded: z.int(),
+    ready: z.int(),
+    lastRecordedAt: z.iso.datetime().nullable(),
+    ownKey: z.boolean()
+});
+
+export const zApiError = z.object({
+    error: z.string()
+});
+
 export const zOverview = z.object({
     active: z.object({
         day: z.object({
@@ -74,10 +89,6 @@ export const zOverview = z.object({
             visits: z.int()
         }))
     }).nullable()
-});
-
-export const zApiError = z.object({
-    error: z.string()
 });
 
 export const zMeetingStatus = z.enum([
@@ -378,6 +389,13 @@ export const zSendEventResponse = z.void();
  * Config
  */
 export const zGetPublicConfigResponse = zPublicConfig;
+
+/**
+ * People
+ */
+export const zGetPeopleResponse = z.object({
+    items: z.array(zPerson)
+});
 
 export const zGetOverviewQuery = z.object({
     days: z.enum([

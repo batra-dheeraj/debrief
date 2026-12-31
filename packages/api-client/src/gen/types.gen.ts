@@ -32,6 +32,30 @@ export type PublicConfig = {
     release: string | null;
 };
 
+export type Person = {
+    id: string;
+    name: string;
+    email: string;
+    joinedAt: string;
+    /**
+     * Meetings they have now
+     */
+    recorded: number;
+    /**
+     * Of those, how many have notes
+     */
+    ready: number;
+    lastRecordedAt: string | null;
+    /**
+     * Has their own AssemblyAI key saved
+     */
+    ownKey: boolean;
+};
+
+export type ApiError = {
+    error: string;
+};
+
 export type Overview = {
     /**
      * Different people who used Debrief in the last 1, 7 and 30 days
@@ -148,10 +172,6 @@ export type Overview = {
             visits: number;
         }>;
     } | null;
-};
-
-export type ApiError = {
-    error: string;
 };
 
 export type MeetingList = {
@@ -348,6 +368,33 @@ export type GetPublicConfigResponses = {
 };
 
 export type GetPublicConfigResponse = GetPublicConfigResponses[keyof GetPublicConfigResponses];
+
+export type GetPeopleData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/people';
+};
+
+export type GetPeopleErrors = {
+    /**
+     * Not signed in
+     */
+    401: ApiError;
+};
+
+export type GetPeopleError = GetPeopleErrors[keyof GetPeopleErrors];
+
+export type GetPeopleResponses = {
+    /**
+     * People
+     */
+    200: {
+        items: Array<Person>;
+    };
+};
+
+export type GetPeopleResponse = GetPeopleResponses[keyof GetPeopleResponses];
 
 export type GetOverviewData = {
     body?: never;

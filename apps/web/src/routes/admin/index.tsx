@@ -1,13 +1,10 @@
-import { getOverviewOptions, getOverviewQueryKey, type Overview } from "@debrief/api-client";
-import { Button } from "@debrief/ui/components/button";
-import { Logo } from "@debrief/ui/components/logo";
+import { getOverviewOptions, type Overview } from "@debrief/api-client";
 import { Skeleton } from "@debrief/ui/components/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@debrief/ui/components/tabs";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { LogOut as LogOutIcon } from "lucide-react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { toast } from "sonner";
+import { AdminPage, requireAdmin } from "@/components/admin/admin-page";
 import {
   Activity,
   Bars,
@@ -20,7 +17,6 @@ import {
 } from "@/components/admin/figures";
 import { LoadError } from "@/components/load-error";
 import { PageTitle } from "@/components/page";
-import { adminAuthClient } from "@/lib/auth-client";
 import { formatWait } from "@/lib/format";
 
 const RANGES = ["7", "30", "90"] as const;
@@ -28,42 +24,9 @@ type Range = (typeof RANGES)[number];
 
 /** How the whole product is doing, in totals. It has its own sign-in, apart from the dashboard. */
 export const Route = createFileRoute("/admin/")({
-  beforeLoad: async () => {
-    const { data } = await adminAuthClient.getSession();
-    if (!data) throw redirect({ to: "/admin/login" });
-    return { email: data.user.email };
-  },
+  beforeLoad: requireAdmin,
   component: Admin,
 });
-
-function LogOut() {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [pending, setPending] = useState(false);
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      disabled={pending}
-      onClick={async () => {
-        setPending(true);
-        const signedOut = await adminAuthClient.signOut().then(
-          (res) => !res.error,
-          () => false,
-        );
-        setPending(false);
-        if (!signedOut) {
-          toast.error("Couldn’t log you out. You’re still signed in. Please try again.");
-          return;
-        }
-        queryClient.removeQueries({ queryKey: getOverviewQueryKey() });
-        navigate({ to: "/admin/login" });
-      }}
-    >
-      <LogOutIcon /> Log out
-    </Button>
-  );
-}
 
 function Admin() {
   const { email } = Route.useRouteContext();
@@ -74,48 +37,34 @@ function Admin() {
     placeholderData: keepPreviousData,
   });
   return (
-    <div className="min-h-svh bg-background">
-      <header className="border-b">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-5 lg:px-10">
-          <Logo />
-          <span className="text-sm text-muted-foreground">Admin</span>
-          <span className="ml-auto hidden truncate text-sm text-muted-foreground sm:block">
-            {email}
-          </span>
-          <div className="ml-auto sm:ml-0">
-            <LogOut />
+    <AdminPage email={email}>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <PageTitle>Overview</PageTitle>
+        <Tabs value={days} onValueChange={(v) => setDays(v as Range)}>
+          <TabsList aria-label="Period">
+            {RANGES.map((range) => (
+              <TabsTrigger key={range} value={range}>
+                {range} days
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
+      <div className="mt-6">
+        {overview.isPending ? (
+          <div className="space-y-4" role="status" aria-label="Loading numbers">
+            <Skeleton className="h-28 w-full rounded-panel" />
+            <Skeleton className="h-72 w-full rounded-panel" />
           </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-5 pt-6 pb-20 lg:px-10">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <PageTitle>Overview</PageTitle>
-          <Tabs value={days} onValueChange={(v) => setDays(v as Range)}>
-            <TabsList aria-label="Period">
-              {RANGES.map((range) => (
-                <TabsTrigger key={range} value={range}>
-                  {range} days
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </div>
-        <div className="mt-6">
-          {overview.isPending ? (
-            <div className="space-y-4" role="status" aria-label="Loading numbers">
-              <Skeleton className="h-28 w-full rounded-panel" />
-              <Skeleton className="h-72 w-full rounded-panel" />
-            </div>
-          ) : overview.isError ? (
-            <LoadError what="numbers" onRetry={() => overview.refetch()} />
-          ) : (
-            <div className={overview.isPlaceholderData ? "opacity-60" : undefined}>
-              <Numbers data={overview.data} />
-            </div>
-          )}
-        </div>
-      </main>
-    </div>
+        ) : overview.isError ? (
+          <LoadError what="numbers" onRetry={() => overview.refetch()} />
+        ) : (
+          <div className={overview.isPlaceholderData ? "opacity-60" : undefined}>
+            <Numbers data={overview.data} />
+          </div>
+        )}
+      </div>
+    </AdminPage>
   );
 }
 
