@@ -1,10 +1,12 @@
-import { and, asc, eq, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lt, notExists, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import {
+  assemblyaiKeys,
   meetingNotes,
   meetings,
   recordings,
   speakers,
+  transcriptionUsage,
   transcripts,
   utterances,
 } from "../db/schema.js";
@@ -18,7 +20,13 @@ import { toMeetingNotes } from "../lib/notes-schema.js";
 import { getObjectStream } from "../lib/storage.js";
 import { getOwnKey } from "./own-key.js";
 import { NOTES_SYSTEM_PROMPT, renderTranscriptForPrompt } from "./prompt.js";
-import { refundTime, refundTranscript, reserveTime, UsageLimitError } from "./usage.js";
+import {
+  MAX_OVERRUN_MEETING_MS,
+  refundTime,
+  refundTranscript,
+  reserveTime,
+  UsageLimitError,
+} from "./usage.js";
 
 /** Allowance for the reported length being slightly shorter than the audio. */
 const END_GRACE_MS = 5_000;
@@ -294,6 +302,61 @@ export async function restartStuckNotes(enqueue: Enqueue) {
     )
     .returning({ id: meetings.id });
   for (const m of stuck) await enqueue("structure", { meetingId: m.id });
+}
+
+/**
+ * Transcribes meetings again that were cut where the user's time ran out, which happened until
+ * January 2027. Left alone: named speakers, because a new transcript can swap them, and people with
+ * their own key, because it would be charged.
+ */
+export async function finishCutMeetings(enqueue: Enqueue) {
+  const cut = await db()
+    .select({ id: meetings.id, userId: meetings.userId, reservedMs: transcripts.reservedMs })
+    .from(meetings)
+    .innerJoin(transcripts, eq(transcripts.meetingId, meetings.id))
+    .innerJoin(recordings, eq(recordings.meetingId, meetings.id))
+    .where(
+      and(
+        eq(meetings.status, "ready"),
+        eq(transcripts.ownKey, false),
+        isNotNull(transcripts.completedAt),
+        lt(
+          transcripts.reservedMs,
+          sql`least(${meetings.durationMs}, ${MAX_OVERRUN_MEETING_MS}::int) - ${END_GRACE_MS}::int`,
+        ),
+        notExists(
+          db().select().from(assemblyaiKeys).where(eq(assemblyaiKeys.userId, meetings.userId)),
+        ),
+        notExists(
+          db()
+            .select()
+            .from(speakers)
+            .where(
+              and(
+                eq(speakers.meetingId, meetings.id),
+                sql`${speakers.displayName} <> 'Speaker ' || ${speakers.label}`,
+              ),
+            ),
+        ),
+      ),
+    );
+  for (const m of cut) {
+    // One transaction, so the time is given back once, and only if the new try is queued.
+    await db().transaction(async (tx) => {
+      const [claimed] = await tx
+        .update(meetings)
+        .set({ status: "queued" })
+        .where(and(eq(meetings.id, m.id), eq(meetings.status, "ready")))
+        .returning({ id: meetings.id });
+      if (!claimed) return;
+      await tx.update(transcripts).set({ reservedMs: null }).where(eq(transcripts.meetingId, m.id));
+      await tx
+        .update(transcriptionUsage)
+        .set({ usedMs: sql`greatest(0, ${transcriptionUsage.usedMs} - ${m.reservedMs ?? 0}::int)` })
+        .where(eq(transcriptionUsage.userId, m.userId));
+      await enqueue("transcribe", { meetingId: m.id });
+    });
+  }
 }
 
 /** Writes notes with the key that made the transcript, then with the other one if it can't pay. */

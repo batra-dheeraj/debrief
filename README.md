@@ -127,7 +127,8 @@ pnpm --filter @debrief/api script:transcribe ./sample.mp3
 - If you use headphones, your microphone won't pick up the other speakers a second time.
   Without headphones, echo cancellation reduces the doubled audio but may not remove it.
 - Set `MAX_MINUTES_PER_USER` to cap how much recording time each user can spend on your
-  AssemblyAI account. After that, users can add their own AssemblyAI key in Settings. Keys are encrypted
+  AssemblyAI account. A meeting started before the time runs out is still transcribed in full, up to
+  4 hours. After that, users can add their own AssemblyAI key in Settings. Keys are encrypted
   with `BETTER_AUTH_SECRET`, so changing it means users have to add their keys again.
 - Set `SENTRY_DSN` (server) and `SENTRY_WEB_DSN` (website) to get error alerts. Reports leave out meeting
   content and personal details.

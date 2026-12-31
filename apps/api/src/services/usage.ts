@@ -13,6 +13,9 @@ import { getOwnKey } from "./own-key.js";
 /** Every transcription costs at least this much, so under-reported lengths gain nothing. */
 const MIN_CHARGE_MS = 10_000;
 
+/** The most one meeting can take past the allowance, so a forgotten recording has a known cost. */
+export const MAX_OVERRUN_MEETING_MS = 4 * 60 * 60_000;
+
 export class UsageLimitError extends ExpectedError {}
 
 /** The allowance in ms, or null when unlimited. */
@@ -43,13 +46,14 @@ export async function assertHasTime(userId: string) {
 }
 
 /**
- * Takes up to `wantedMs` from the allowance and returns what was granted (null = unlimited).
- * With `allOrNothing` it throws when that isn't enough, instead of granting a part.
+ * Takes `wantedMs` from the allowance and returns what was granted (null = unlimited). While any
+ * time is left, the whole meeting is granted: notes that silently stop partway are worse than going
+ * over once. With `withinLimit` it throws instead of going over.
  */
 export async function reserveTime(
   userId: string,
   wantedMs: number,
-  allOrNothing = false,
+  withinLimit = false,
 ): Promise<number | null> {
   const limit = usageLimitMs();
   if (limit === null) return null;
@@ -63,8 +67,8 @@ export async function reserveTime(
       .for("update");
     const left = limit - (row?.usedMs ?? 0);
     const wanted = Math.max(Math.round(wantedMs), MIN_CHARGE_MS);
-    if (left <= 0 || (allOrNothing && left < wanted)) throw limitError();
-    const granted = Math.min(left, wanted);
+    if (left <= 0 || (withinLimit && left < wanted)) throw limitError();
+    const granted = Math.min(wanted, Math.max(left, MAX_OVERRUN_MEETING_MS));
     await tx
       .update(transcriptionUsage)
       .set({ usedMs: sql`${transcriptionUsage.usedMs} + ${granted}` })

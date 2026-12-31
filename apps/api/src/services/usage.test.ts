@@ -19,7 +19,7 @@ vi.mock("../lib/assemblyai.js", async (original) => ({
   getTranscript,
 }));
 
-const { startTranscription, ingestTranscript } = await import("./pipeline.js");
+const { finishCutMeetings, startTranscription, ingestTranscript } = await import("./pipeline.js");
 const { assertHasTime, reserveTime, UsageLimitError, usedMs } = await import("./usage.js");
 
 beforeAll(async () => {
@@ -49,13 +49,14 @@ async function record(durationMs: number) {
 }
 
 describe("recording limit", () => {
-  it("stops transcription at the time left, then refuses more", async () => {
+  it("transcribes all of the meeting that runs past the limit, then refuses more", async () => {
     await record(50 * MIN);
     await record(30 * MIN);
     expect(submitTranscript.mock.calls.map(([o]) => o.endAtMs)).toEqual([
       50 * MIN + 5000,
-      10 * MIN + 5000,
+      30 * MIN + 5000,
     ]);
+    expect(await usedMs("u")).toBe(80 * MIN);
     const third = await record(MIN);
     expect(third).toMatchObject({
       status: "failed",
@@ -63,6 +64,12 @@ describe("recording limit", () => {
     });
     expect(submitTranscript).toHaveBeenCalledTimes(2);
     await expect(assertHasTime("u")).rejects.toThrow(UsageLimitError);
+  });
+
+  it("stops a recording that was left running", async () => {
+    await record(9 * 60 * MIN);
+    expect(submitTranscript.mock.calls[0]?.[0].endAtMs).toBe(4 * 60 * MIN + 5000);
+    expect(await usedMs("u")).toBe(4 * 60 * MIN);
   });
 
   it("keeps the time spent when the meeting is deleted", async () => {
@@ -77,9 +84,10 @@ describe("recording limit", () => {
     expect(await usedMs("u")).toBe(10_000);
   });
 
-  it("shares one allowance between simultaneous recordings", async () => {
-    const granted = await Promise.all([1, 2].map(() => reserveTime("u", 45 * MIN)));
-    expect(granted.sort((a, b) => Number(a) - Number(b))).toEqual([15 * MIN, 45 * MIN]);
+  it("lets only one of several simultaneous recordings run past the limit", async () => {
+    const results = await Promise.allSettled([1, 2, 3].map(() => reserveTime("u", 70 * MIN)));
+    expect(results.filter((r) => r.status === "fulfilled").map((r) => r.value)).toEqual([70 * MIN]);
+    expect(await usedMs("u")).toBe(70 * MIN);
   });
 
   it("refunds once when submitting or transcribing fails", async () => {
@@ -92,6 +100,68 @@ describe("recording limit", () => {
     await ingestTranscript(`t${n}`, vi.fn());
     await ingestTranscript(`t${n}`, vi.fn());
     expect(await usedMs("u")).toBe(0);
+  });
+});
+
+describe("meetings cut short by the old limit", () => {
+  /** A 72-minute meeting with notes for only the 50 minutes that were left. */
+  async function cutMeeting() {
+    await database.insert(schema.transcriptionUsage).values({ userId: "u", usedMs: 60 * MIN });
+    const [m] = await database
+      .insert(schema.meetings)
+      .values({
+        ...{ userId: "u", title: "M", status: "ready" },
+        ...{ startedAt: new Date(), durationMs: 72 * MIN },
+      })
+      .returning();
+    const meetingId = m?.id ?? "";
+    await database
+      .insert(schema.recordings)
+      .values({ meetingId, storageKey: "k", mimeType: "audio/webm" });
+    await database
+      .insert(schema.transcripts)
+      .values({ meetingId, assemblyaiId: "cut", reservedMs: 50 * MIN, completedAt: new Date() });
+    await database
+      .insert(schema.speakers)
+      .values({ meetingId, label: "A", displayName: "Speaker A" });
+    return meetingId;
+  }
+
+  it("transcribes them again in full, once", async () => {
+    const meetingId = await cutMeeting();
+    const enqueue = vi.fn();
+    await finishCutMeetings(enqueue);
+    await finishCutMeetings(enqueue);
+    expect(enqueue.mock.calls).toEqual([["transcribe", { meetingId }]]);
+
+    await startTranscription(meetingId);
+    expect(submitTranscript.mock.calls[0]?.[0].endAtMs).toBe(72 * MIN + 5000);
+    expect(await usedMs("u")).toBe(82 * MIN);
+
+    await database.update(schema.meetings).set({ status: "ready" });
+    await database.update(schema.transcripts).set({ completedAt: new Date() });
+    await finishCutMeetings(enqueue);
+    expect(enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it("changes nothing when the job can't be queued", async () => {
+    await cutMeeting();
+    await expect(
+      finishCutMeetings(vi.fn().mockRejectedValue(new Error("queue down"))),
+    ).rejects.toThrow("queue down");
+    expect(await usedMs("u")).toBe(60 * MIN);
+    expect((await database.select().from(schema.meetings))[0]?.status).toBe("ready");
+  });
+
+  it("leaves meetings with named speakers, and people with their own key, alone", async () => {
+    await cutMeeting();
+    const enqueue = vi.fn();
+    await database.update(schema.speakers).set({ displayName: "Asha" });
+    await finishCutMeetings(enqueue);
+    await database.update(schema.speakers).set({ displayName: "Speaker A" });
+    await database.insert(schema.assemblyaiKeys).values({ userId: "u", encrypted: "x" });
+    await finishCutMeetings(enqueue);
+    expect(enqueue).not.toHaveBeenCalled();
   });
 });
 
