@@ -3,27 +3,44 @@ import { expect, type Route, test } from "@playwright/test";
 import { expectNoSidewaysScroll, fakeApi } from "./fake-api";
 
 const overview = (days: number): Overview => ({
-  accounts: { now: 24, before: 11 },
-  active: { now: 13, before: 6 },
-  meetings: { now: 58, before: 21 },
-  ...{ ready: 54, failed: 4, notesSeconds: 74 },
+  active: {
+    day: { now: 9, before: 7 },
+    week: { now: 21, before: 16 },
+    month: { now: 38, before: 19 },
+  },
+  accounts: { now: 48, before: 22 },
   daily: Array.from({ length: days }, (_, i) => ({
     day: new Date(Date.UTC(2026, 11, 29 - days + 1 + i)).toISOString().slice(0, 10),
+    day1: 2 + ((i * 7) % 5) + Math.floor((i / days) * 4),
+    day7: 9 + Math.floor((i / days) * 12),
+    day30: 19 + Math.floor((i / days) * 19),
     meetings: (i * 7) % 5,
   })),
-  newAccounts: {
-    total: 24,
-    hasExtension: 19,
-    connected: 16,
-    recorded: 13,
-    gotNotes: 12,
-    openedNotes: 9,
-    recordedAgain: 6,
+  funnels: {
+    overall: [412, 48, 26, 24],
+    recording: [64, 61, 58, 54],
+    website: [412, 96, 61, 48],
+    setup: [45, 31, 27, 22, 20],
+    notes: [28, 25, 17, 11],
+    key: [40, 14, 12, 7, 3],
   },
-  savedKeys: 3,
+  retention: Array.from({ length: 8 }, (_, w) => ({
+    week: new Date(Date.UTC(2026, 10, 4 + 7 * w)).toISOString().slice(0, 10),
+    people: 4 + w,
+    returned: Array.from({ length: 8 }, (_, i) => {
+      const of = i + w < 8 ? 4 + w : 0;
+      return { of, back: Math.round(of * (0.7 - i * 0.07)) };
+    }),
+  })),
+  stuck: [
+    { event: "setup step slow", detail: "step install", people: 11 },
+    { event: "microphone blocked", detail: null, people: 6 },
+    { event: "connection failed", detail: "no answer from extension", people: 3 },
+    { event: "recording refused", detail: "not in a call", people: 2 },
+  ],
+  ...{ savedKeys: 3, ready: 54, failed: 4, notesSeconds: 74 },
   website: {
-    keySteps: { offerSeen: 21, offerClicked: 9, assemblyaiOpened: 5, saved: 2 },
-    visits: { now: 412, before: 0 },
+    visits: 412,
     installClicks: 57,
     sources: [
       { source: "linkedin", visits: 280 },
@@ -49,13 +66,21 @@ test("the admin area has its own sign-in", async ({ page, context }) => {
   await page.getByLabel("Password").fill("right-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL("/admin");
-  await expect(page.getByText("412")).toBeVisible();
-  await expect(page.getByText("93%")).toBeVisible();
+  await expect(page.getByText("Visit to notes").locator("..")).toContainText("5.8%");
+  await expect(page.getByText("93%", { exact: true }).last()).toBeVisible();
   await expect(page.getByText("linkedin")).toBeVisible();
   await expect(page.getByText("People with a key saved now: 3")).toBeVisible();
-  await expect(page.getByRole("row")).toHaveCount(30);
+  await expect(page.getByText("Over a minute installing the extension")).toBeVisible();
+  // Only the step that loses the most people is marked.
+  const setup = page.getByRole("list", { name: "Setting up" });
+  await expect(setup.getByText(/ lost$/)).toHaveText("14 lost");
+  await expect(page.getByRole("table", { name: "Who came back" }).getByRole("row")).toHaveCount(10);
+  const each = page.getByRole("table", { name: "Activity each day" });
+  await expect(each.getByRole("row")).toHaveCount(30);
   await page.getByRole("tab", { name: "7 days" }).click();
-  await expect(page.getByRole("row")).toHaveCount(7);
+  await expect(each.getByRole("row")).toHaveCount(7);
+  await page.getByRole("tab", { name: "Monthly" }).click();
+  await expect(each.getByRole("row").first()).toContainText("19");
   await page.setViewportSize({ width: 375, height: 800 });
   await expectNoSidewaysScroll(page);
   await page.getByRole("button", { name: "Log out" }).click();

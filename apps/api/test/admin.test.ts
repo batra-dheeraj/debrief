@@ -19,6 +19,7 @@ vi.mock("../src/admin-auth.js", () => ({
   adminAuth: () => ({ api: { getSession: async () => userId && { user: { id: userId } } } }),
 }));
 vi.mock("../src/jobs/queue.js", () => ({ enqueue: vi.fn() }));
+type Overview = Awaited<ReturnType<typeof import("../src/services/admin.js").getOverview>>;
 const { createApp } = await import("../src/app.js");
 
 const NOW = new Date("2026-12-20T20:00:00Z"); // Already the 21st in India.
@@ -47,26 +48,35 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", fetchMock.mockReset());
   fetchMock.mockImplementation(async (_url, init) => {
     const { query } = JSON.parse(String(init.body)).query;
-    if (query.includes("notes opened")) {
+    if (query.includes("as did")) {
       return Response.json({
         results: [
-          ["new", "notes opened"],
-          ["new", "extension connected"],
-          ["idle", "extension found"],
-          ["old", "notes opened"],
+          ["visitor-1", ["page /", "page /signup", "sign-up started"], "linkedin"],
+          ["visitor-2", ["page /", "install clicked"], "linkedin"],
+          ["visitor-3", ["page /signup"], null],
+          // Signed in already, so neither is a visit.
+          ["new", ["page /", "setup opened", "extension connected", "notes opened"], null],
+          ["idle", ["setup opened", "extension found", "key offer seen", "key saved"], null],
+          ["old", ["notes opened", "searched", "key offer seen", "key offer clicked"], null],
         ],
       });
     }
-    if (query.includes("key offer seen")) return Response.json({ results: [[6, 3, 2, 1]] });
-    if (query.includes("group by source")) {
+    if (query.includes("as days")) {
+      const today = Number(query.match(/\[([^\]]*)\]/)?.[1]?.split(", ").length) - 1;
       return Response.json({
         results: [
-          ["linkedin", 5],
-          ["", 3],
+          ["visitor-1", [today]],
+          ["idle", [today - 1, today]],
+          ["old", [today - 9]],
         ],
       });
     }
-    return Response.json({ results: [[8, 2, 4]] });
+    return Response.json({
+      results: [
+        ["microphone blocked", "", 2],
+        ["connection failed", "no answer from extension", 1],
+      ],
+    });
   });
   await database.delete(schema.user);
   await database
@@ -105,35 +115,52 @@ it("adds up the period and the one before, in the reader's days", async () => {
   // Chrome still uses this old name, which the live database doesn't know.
   expect(JSON.stringify(asked)).not.toContain("Calcutta");
   const body = await res.json();
-  expect(body).toEqual({
-    accounts: { now: 2, before: 1 },
-    active: { now: 1, before: 1 },
-    meetings: { now: 2, before: 1 },
-    ...{ ready: 1, failed: 1, notesSeconds: 90 },
-    daily: [15, 16, 17, 18, 19, 20, 21].map((d) => ({
-      day: `2026-12-${d}`,
-      meetings: d === 18 || d === 21 ? 1 : 0,
-    })),
-    newAccounts: {
-      total: 2,
-      hasExtension: 2,
-      connected: 1,
-      recorded: 1,
-      gotNotes: 1,
-      openedNotes: 1,
-      recordedAgain: 1,
+  expect(body).toMatchObject({
+    // Today: "new" recorded and "idle" opened Debrief. Yesterday: only "idle".
+    active: {
+      day: { now: 2, before: 1 },
+      week: { now: 2, before: 1 },
+      month: { now: 3, before: 0 },
     },
-    savedKeys: 1,
+    accounts: { now: 2, before: 1 },
+    ...{ ready: 1, failed: 1, notesSeconds: 90, savedKeys: 1 },
+    funnels: {
+      overall: [3, 2, 1, 1],
+      recording: [2, 1, 0, 0],
+      website: [3, 2, 1, 2],
+      setup: [2, 2, 1, 1, 1],
+      // "old" got notes the week before, so only "new" counts.
+      notes: [1, 1, 0, 0],
+      // "idle" saved a key without clicking the offer, so they aren't in the last step.
+      key: [2, 1, 0, 0, 0],
+    },
+    stuck: [
+      { event: "microphone blocked", detail: null, people: 2 },
+      { event: "connection failed", detail: "no answer from extension", people: 1 },
+    ],
     website: {
-      keySteps: { offerSeen: 6, offerClicked: 3, assemblyaiOpened: 2, saved: 1 },
-      visits: { now: 8, before: 2 },
-      installClicks: 4,
+      visits: 3,
+      installClicks: 1,
       sources: [
-        { source: "linkedin", visits: 5 },
-        { source: null, visits: 3 },
+        { source: "linkedin", visits: 2 },
+        { source: null, visits: 1 },
       ],
     },
   });
+  const { daily, retention } = body as Overview;
+  expect(daily.map((d) => d.day)).toEqual([15, 16, 17, 18, 19, 20, 21].map((d) => `2026-12-${d}`));
+  expect(daily.map((d) => d.day1)).toEqual([0, 0, 0, 1, 0, 1, 2]);
+  expect(daily.map((d) => d.meetings)).toEqual([0, 0, 0, 1, 0, 0, 1]);
+  // "old" joined on the 10th and came back on the 12th, not the 11th. Their week 1 runs
+  // until the 23rd, so it isn't counted yet.
+  expect(retention.at(-2)).toMatchObject({ week: "2026-12-08", people: 1 });
+  expect(retention.at(-2)?.returned.slice(0, 2)).toEqual([
+    { of: 1, back: 0 },
+    { of: 0, back: 0 },
+  ]);
+  // "new" and "idle" joined on the 18th and 19th; only "idle" was here the day after.
+  expect(retention.at(-1)).toMatchObject({ week: "2026-12-15", people: 2 });
+  expect(retention.at(-1)?.returned[0]).toEqual({ of: 2, back: 1 });
   expect(JSON.stringify(body)).not.toMatch(/Secret|Name of|example\.com/);
   // Midnight on 15 December in India.
   const since = Date.parse("2026-12-14T18:30:00Z") / 1000;
@@ -151,6 +178,18 @@ it("starts each day at local midnight when the clocks change", async () => {
   vi.setSystemTime(NOW);
 });
 
+it("counts someone who came back in the week after joining", async () => {
+  await database.insert(schema.user).values(person("back", "2026-12-01T06:00:00Z"));
+  await meeting("back", "2026-12-09T06:00:00Z", "ready"); // Day 8.
+  const { retention } = (await (await get("/admin/overview?days=7")).json()) as Overview;
+  const week = retention.find((w) => w.people && w.returned[1]?.of);
+  expect(week?.returned.slice(0, 3)).toEqual([
+    { of: 1, back: 0 },
+    { of: 1, back: 1 },
+    { of: 0, back: 0 },
+  ]);
+});
+
 it("still shows our own numbers when PostHog can't be read", async () => {
   fetchMock.mockImplementation(async () => new Response("no", { status: 403 }));
   const res = await get("/admin/overview");
@@ -158,7 +197,8 @@ it("still shows our own numbers when PostHog can't be read", async () => {
   expect(await res.json()).toMatchObject({
     accounts: { now: 3 },
     website: null,
-    newAccounts: { hasExtension: null, connected: null, openedNotes: null },
+    stuck: null,
+    funnels: { overall: [null, 3, 0, 0], website: null, setup: null, notes: null, key: null },
   });
 });
 

@@ -16,47 +16,59 @@ export const zPublicConfig = z.object({
 });
 
 export const zOverview = z.object({
+    active: z.object({
+        day: z.object({
+            now: z.int(),
+            before: z.int()
+        }),
+        week: z.object({
+            now: z.int(),
+            before: z.int()
+        }),
+        month: z.object({
+            now: z.int(),
+            before: z.int()
+        })
+    }),
     accounts: z.object({
         now: z.int(),
         before: z.int()
     }),
-    active: z.object({
-        now: z.int(),
-        before: z.int()
+    daily: z.array(z.object({
+        day: z.iso.date(),
+        day1: z.int(),
+        day7: z.int(),
+        day30: z.int(),
+        meetings: z.int()
+    })),
+    funnels: z.object({
+        overall: z.array(z.int().nullable()),
+        recording: z.array(z.int()),
+        website: z.array(z.int()).nullable(),
+        setup: z.array(z.int()).nullable(),
+        notes: z.array(z.int()).nullable(),
+        key: z.array(z.int()).nullable()
     }),
-    meetings: z.object({
-        now: z.int(),
-        before: z.int()
-    }),
+    retention: z.array(z.object({
+        week: z.iso.date(),
+        people: z.int(),
+        returned: z.array(z.object({
+            of: z.int(),
+            back: z.int()
+        }))
+    })),
+    stuck: z.array(z.object({
+        event: z.string(),
+        detail: z.string().nullable(),
+        people: z.int()
+    })).nullable(),
+    savedKeys: z.int(),
     ready: z.int(),
     failed: z.int(),
     notesSeconds: z.int().nullable(),
-    daily: z.array(z.object({
-        day: z.iso.date(),
-        meetings: z.int()
-    })),
-    newAccounts: z.object({
-        total: z.int(),
-        hasExtension: z.int().nullable(),
-        connected: z.int().nullable(),
-        recorded: z.int(),
-        gotNotes: z.int(),
-        openedNotes: z.int().nullable(),
-        recordedAgain: z.int()
-    }),
-    savedKeys: z.int(),
     website: z.object({
-        visits: z.object({
-            now: z.int(),
-            before: z.int()
-        }),
+        visits: z.int(),
         installClicks: z.int(),
-        keySteps: z.object({
-            offerSeen: z.int(),
-            offerClicked: z.int(),
-            assemblyaiOpened: z.int(),
-            saved: z.int()
-        }),
         sources: z.array(z.object({
             source: z.string().nullable(),
             visits: z.int()

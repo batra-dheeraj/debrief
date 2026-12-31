@@ -9,34 +9,60 @@ const compared = z.object({
   before: count.openapi({ description: "The same number of days before that" }),
 });
 
+const steps = z.array(count);
+
 const OverviewSchema = z
   .object({
+    active: z
+      .object({ day: compared, week: compared, month: compared })
+      .openapi({ description: "Different people who used Debrief in the last 1, 7 and 30 days" }),
     accounts: compared,
-    active: compared.openapi({ description: "People who recorded a meeting" }),
-    meetings: compared,
+    daily: z
+      .array(
+        z.object({ day: z.iso.date(), day1: count, day7: count, day30: count, meetings: count }),
+      )
+      .openapi({ description: "Active people in the 1, 7 and 30 days ending on each day" }),
+    funnels: z
+      .object({
+        overall: z
+          .array(count.nullable())
+          .openapi({ description: "visited, signed up, recorded, got notes" }),
+        recording: steps.openapi({ description: "started, uploaded, transcribed, notes ready" }),
+        website: steps
+          .nullable()
+          .openapi({ description: "visited, opened sign-up, started it, signed up" }),
+        setup: steps.nullable().openapi({
+          description: "opened setup, has the extension, connected it, recorded, got notes",
+        }),
+        notes: steps
+          .nullable()
+          .openapi({ description: "got notes, opened them, used them, recorded again" }),
+        key: steps.nullable().openapi({
+          description: "saw the offer, clicked it, saw the steps, opened AssemblyAI, saved a key",
+        }),
+      })
+      .openapi({ description: "How many took each step. null when PostHog can't be read" }),
+    retention: z
+      .array(
+        z.object({
+          week: z.iso.date().openapi({ description: "First day of the week they joined in" }),
+          people: count,
+          returned: z.array(z.object({ of: count, back: count })),
+        }),
+      )
+      .openapi({ description: "Active again the next day, then in each week after joining" }),
+    stuck: z
+      .array(z.object({ event: z.string(), detail: z.string().nullable(), people: count }))
+      .nullable()
+      .openapi({ description: "What stopped people, most common first" }),
+    savedKeys: count.openapi({ description: "People with their own AssemblyAI key saved now" }),
     ready: count,
     failed: count,
     notesSeconds: count.nullable().openapi({ description: "Median time from upload to notes" }),
-    daily: z.array(z.object({ day: z.iso.date(), meetings: count })),
-    newAccounts: z
-      .object({
-        total: count,
-        hasExtension: count.nullable(),
-        connected: count.nullable(),
-        recorded: count,
-        gotNotes: count,
-        openedNotes: count.nullable(),
-        recordedAgain: count,
-      })
-      .openapi({ description: "How far people who signed up in this period have got" }),
-    savedKeys: count.openapi({ description: "People with their own AssemblyAI key saved now" }),
     website: z
       .object({
-        visits: compared,
+        visits: count,
         installClicks: count,
-        keySteps: z
-          .object({ offerSeen: count, offerClicked: count, assemblyaiOpened: count, saved: count })
-          .openapi({ description: "How many people took each step to adding their own key" }),
         sources: z.array(z.object({ source: z.string().nullable(), visits: count })),
       })
       .nullable()

@@ -117,6 +117,65 @@
       "Overview": {
         "type": "object",
         "properties": {
+          "active": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "object",
+                "properties": {
+                  "now": {
+                    "type": "integer"
+                  },
+                  "before": {
+                    "type": "integer",
+                    "description": "The same number of days before that"
+                  }
+                },
+                "required": [
+                  "now",
+                  "before"
+                ]
+              },
+              "week": {
+                "type": "object",
+                "properties": {
+                  "now": {
+                    "type": "integer"
+                  },
+                  "before": {
+                    "type": "integer",
+                    "description": "The same number of days before that"
+                  }
+                },
+                "required": [
+                  "now",
+                  "before"
+                ]
+              },
+              "month": {
+                "type": "object",
+                "properties": {
+                  "now": {
+                    "type": "integer"
+                  },
+                  "before": {
+                    "type": "integer",
+                    "description": "The same number of days before that"
+                  }
+                },
+                "required": [
+                  "now",
+                  "before"
+                ]
+              }
+            },
+            "required": [
+              "day",
+              "week",
+              "month"
+            ],
+            "description": "Different people who used Debrief in the last 1, 7 and 30 days"
+          },
           "accounts": {
             "type": "object",
             "properties": {
@@ -133,38 +192,181 @@
               "before"
             ]
           },
-          "active": {
-            "type": "object",
-            "properties": {
-              "now": {
-                "type": "integer"
+          "daily": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "day1": {
+                  "type": "integer"
+                },
+                "day7": {
+                  "type": "integer"
+                },
+                "day30": {
+                  "type": "integer"
+                },
+                "meetings": {
+                  "type": "integer"
+                }
               },
-              "before": {
-                "type": "integer",
-                "description": "The same number of days before that"
-              }
+              "required": [
+                "day",
+                "day1",
+                "day7",
+                "day30",
+                "meetings"
+              ]
             },
-            "required": [
-              "now",
-              "before"
-            ],
-            "description": "People who recorded a meeting"
+            "description": "Active people in the 1, 7 and 30 days ending on each day"
           },
-          "meetings": {
+          "funnels": {
             "type": "object",
             "properties": {
-              "now": {
-                "type": "integer"
+              "overall": {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "description": "visited, signed up, recorded, got notes"
               },
-              "before": {
-                "type": "integer",
-                "description": "The same number of days before that"
+              "recording": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "description": "started, uploaded, transcribed, notes ready"
+              },
+              "website": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "integer"
+                },
+                "description": "visited, opened sign-up, started it, signed up"
+              },
+              "setup": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "integer"
+                },
+                "description": "opened setup, has the extension, connected it, recorded, got notes"
+              },
+              "notes": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "integer"
+                },
+                "description": "got notes, opened them, used them, recorded again"
+              },
+              "key": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "integer"
+                },
+                "description": "saw the offer, clicked it, saw the steps, opened AssemblyAI, saved a key"
               }
             },
             "required": [
-              "now",
-              "before"
-            ]
+              "overall",
+              "recording",
+              "website",
+              "setup",
+              "notes",
+              "key"
+            ],
+            "description": "How many took each step. null when PostHog can't be read"
+          },
+          "retention": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "week": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "First day of the week they joined in"
+                },
+                "people": {
+                  "type": "integer"
+                },
+                "returned": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "of": {
+                        "type": "integer"
+                      },
+                      "back": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "of",
+                      "back"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "week",
+                "people",
+                "returned"
+              ]
+            },
+            "description": "Active again the next day, then in each week after joining"
+          },
+          "stuck": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "event": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "people": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "event",
+                "detail",
+                "people"
+              ]
+            },
+            "description": "What stopped people, most common first"
+          },
+          "savedKeys": {
+            "type": "integer",
+            "description": "People with their own AssemblyAI key saved now"
           },
           "ready": {
             "type": "integer"
@@ -179,74 +381,6 @@
             ],
             "description": "Median time from upload to notes"
           },
-          "daily": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "day": {
-                  "type": "string",
-                  "format": "date"
-                },
-                "meetings": {
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "day",
-                "meetings"
-              ]
-            }
-          },
-          "newAccounts": {
-            "type": "object",
-            "properties": {
-              "total": {
-                "type": "integer"
-              },
-              "hasExtension": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "connected": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "recorded": {
-                "type": "integer"
-              },
-              "gotNotes": {
-                "type": "integer"
-              },
-              "openedNotes": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "recordedAgain": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "total",
-              "hasExtension",
-              "connected",
-              "recorded",
-              "gotNotes",
-              "openedNotes",
-              "recordedAgain"
-            ],
-            "description": "How far people who signed up in this period have got"
-          },
-          "savedKeys": {
-            "type": "integer",
-            "description": "People with their own AssemblyAI key saved now"
-          },
           "website": {
             "type": [
               "object",
@@ -254,47 +388,10 @@
             ],
             "properties": {
               "visits": {
-                "type": "object",
-                "properties": {
-                  "now": {
-                    "type": "integer"
-                  },
-                  "before": {
-                    "type": "integer",
-                    "description": "The same number of days before that"
-                  }
-                },
-                "required": [
-                  "now",
-                  "before"
-                ]
+                "type": "integer"
               },
               "installClicks": {
                 "type": "integer"
-              },
-              "keySteps": {
-                "type": "object",
-                "properties": {
-                  "offerSeen": {
-                    "type": "integer"
-                  },
-                  "offerClicked": {
-                    "type": "integer"
-                  },
-                  "assemblyaiOpened": {
-                    "type": "integer"
-                  },
-                  "saved": {
-                    "type": "integer"
-                  }
-                },
-                "required": [
-                  "offerSeen",
-                  "offerClicked",
-                  "assemblyaiOpened",
-                  "saved"
-                ],
-                "description": "How many people took each step to adding their own key"
               },
               "sources": {
                 "type": "array",
@@ -321,22 +418,22 @@
             "required": [
               "visits",
               "installClicks",
-              "keySteps",
               "sources"
             ],
             "description": "null when PostHog is off or can't be read"
           }
         },
         "required": [
-          "accounts",
           "active",
-          "meetings",
+          "accounts",
+          "daily",
+          "funnels",
+          "retention",
+          "stuck",
+          "savedKeys",
           "ready",
           "failed",
           "notesSeconds",
-          "daily",
-          "newAccounts",
-          "savedKeys",
           "website"
         ]
       },

@@ -8,7 +8,16 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { LogOut as LogOutIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Bars, DailyMeetings, Figure, Total } from "@/components/admin/figures";
+import {
+  Activity,
+  Bars,
+  Figure,
+  Funnel,
+  percent,
+  Retention,
+  Stuck,
+  Total,
+} from "@/components/admin/figures";
 import { LoadError } from "@/components/load-error";
 import { PageTitle } from "@/components/page";
 import { adminAuthClient } from "@/lib/auth-client";
@@ -101,7 +110,7 @@ function Admin() {
             <LoadError what="numbers" onRetry={() => overview.refetch()} />
           ) : (
             <div className={overview.isPlaceholderData ? "opacity-60" : undefined}>
-              <Numbers data={overview.data} days={overview.data.daily.length} />
+              <Numbers data={overview.data} />
             </div>
           )}
         </div>
@@ -110,59 +119,96 @@ function Admin() {
   );
 }
 
-function Numbers({ data, days }: { data: Overview; days: number }) {
-  const { newAccounts, website, ready, failed } = data;
-  const finished = ready + failed;
+function Numbers({ data }: { data: Overview }) {
+  const { active, accounts, funnels, website, ready, failed } = data;
+  const nextWeek = data.retention.map((w) => w.returned[1]);
+  const total = (key: "of" | "back") => nextWeek.reduce((n, w) => n + (w?.[key] ?? 0), 0);
+  const count = (n: number) => n.toLocaleString();
   return (
     <div className="space-y-4">
-      <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Total label="Website visits" value={website?.visits ?? null} days={days} />
-        <Total label="New accounts" value={data.accounts} days={days} />
-        <Total label="People who recorded" value={data.active} days={days} />
-        <Total label="Meetings" value={data.meetings} days={days} />
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+        <Total
+          label="DAU (today)"
+          value={count(active.day.now)}
+          note={`${count(active.day.before)} yesterday`}
+        />
+        <Total
+          label="WAU (7 days)"
+          value={count(active.week.now)}
+          note={`${count(active.week.before)} before`}
+        />
+        <Total
+          label="MAU (30 days)"
+          value={count(active.month.now)}
+          note={`${count(active.month.before)} before`}
+        />
+        <Total
+          label="New accounts"
+          value={count(accounts.now)}
+          note={`${count(accounts.before)} before`}
+        />
+        <Total
+          label="Overall conversion"
+          value={percent(funnels.overall[3], funnels.overall[0])}
+          note="Visit to notes"
+        />
+        <Total
+          label="Retention"
+          value={percent(total("back"), total("of"))}
+          note="Back in week 1"
+        />
       </dl>
-      <Figure title="Meetings each day">
-        {data.meetings.now ? (
-          <DailyMeetings daily={data.daily} />
-        ) : (
-          <p className="text-sm text-muted-foreground">No meetings in this period.</p>
-        )}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Funnel
+          title="Overall conversion"
+          counts={funnels.overall}
+          steps={["Visited", "Signed up", "Recorded a meeting", "Got notes"]}
+        />
+        <Activity daily={data.daily} />
+        <Funnel
+          title="Signing up"
+          counts={funnels.website}
+          steps={["Visited", "Opened sign-up", "Started signing up", "Signed up"]}
+        />
+        <Funnel
+          title="Setting up"
+          counts={funnels.setup}
+          steps={[
+            "Opened setup",
+            "Has the extension",
+            "Connected it",
+            "Recorded a meeting",
+            "Got notes",
+          ]}
+        />
+        <Funnel
+          title="Each recording"
+          counts={funnels.recording}
+          steps={["Started", "Uploaded", "Transcribed", "Notes ready"]}
+        />
+        <Funnel
+          title="Using notes"
+          counts={funnels.notes}
+          steps={["Got notes", "Opened them", "Did something with them", "Recorded again"]}
+        />
+        <Funnel
+          title="Adding an AssemblyAI key"
+          counts={funnels.key}
+          steps={[
+            "Saw the offer",
+            "Clicked it",
+            "Saw the instructions",
+            "Went to AssemblyAI",
+            "Saved a key",
+          ]}
+          note={`People with a key saved now: ${count(data.savedKeys)}`}
+        />
+        <Stuck stuck={data.stuck} />
+      </div>
+      <Figure title="Retention: who comes back">
+        <Retention weeks={data.retention} />
       </Figure>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Figure title="How far new accounts get">
-          <Bars
-            whole={newAccounts.total}
-            rows={[
-              { name: "Signed up", value: newAccounts.total },
-              { name: "Installed the extension", value: newAccounts.hasExtension },
-              { name: "Connected it", value: newAccounts.connected },
-              { name: "Recorded a meeting", value: newAccounts.recorded },
-              { name: "Got notes", value: newAccounts.gotNotes },
-              { name: "Opened notes", value: newAccounts.openedNotes },
-              { name: "Recorded again", value: newAccounts.recordedAgain },
-            ]}
-          />
-        </Figure>
-        <Figure title="Adding their own AssemblyAI key">
-          {website ? (
-            <Bars
-              whole={Math.max(...Object.values(website.keySteps))}
-              rows={[
-                { name: "Saw the offer", value: website.keySteps.offerSeen },
-                { name: "Clicked it", value: website.keySteps.offerClicked },
-                { name: "Went to AssemblyAI", value: website.keySteps.assemblyaiOpened },
-                { name: "Saved a key", value: website.keySteps.saved },
-              ]}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              These steps didn’t load. Check the PostHog settings on the server.
-            </p>
-          )}
-          <p className="mt-4 text-sm text-muted-foreground">
-            People with a key saved now: {data.savedKeys.toLocaleString()}
-          </p>
-        </Figure>
         <Figure title="Where visitors come from">
           {!website ? (
             <p className="text-sm text-muted-foreground">
@@ -173,14 +219,14 @@ function Numbers({ data, days }: { data: Overview; days: number }) {
           ) : (
             <>
               <Bars
-                whole={website.visits.now}
+                whole={website.visits}
                 rows={website.sources.map(({ source, visits }) => ({
                   name: source ?? "Unknown or direct",
                   value: visits,
                 }))}
               />
               <p className="mt-4 text-sm text-muted-foreground">
-                {website.installClicks.toLocaleString()} went on to click Add to Chrome.
+                Clicked Add to Chrome: {count(website.installClicks)}
               </p>
             </>
           )}
@@ -188,9 +234,9 @@ function Numbers({ data, days }: { data: Overview; days: number }) {
         <Figure title="Processing">
           <dl className="space-y-3 text-sm">
             {[
-              ["Notes ready", ready.toLocaleString()],
-              ["Failed", failed.toLocaleString()],
-              ["Success rate", finished ? `${Math.round((ready / finished) * 100)}%` : "—"],
+              ["Notes ready", count(ready)],
+              ["Failed", count(failed)],
+              ["Success rate", percent(ready, ready + failed)],
               ["Typical wait for notes", formatWait(data.notesSeconds)],
             ].map(([name, value]) => (
               <div key={name} className="flex justify-between gap-4">
@@ -202,8 +248,9 @@ function Numbers({ data, days }: { data: Overview; days: number }) {
         </Figure>
       </div>
       <p className="text-sm text-muted-foreground">
-        Deleted accounts and meetings aren’t counted. Visits and opened notes are counted from 29
-        December 2026, and steps to adding a key from 31 December 2026.
+        Active means they recorded a meeting, or used the dashboard or extension. Most steps are
+        counted from 31 December 2026; before that, active means recorded. Deleted accounts and
+        meetings aren’t counted.
       </p>
     </div>
   );

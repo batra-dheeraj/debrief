@@ -33,6 +33,32 @@ export type PublicConfig = {
 };
 
 export type Overview = {
+    /**
+     * Different people who used Debrief in the last 1, 7 and 30 days
+     */
+    active: {
+        day: {
+            now: number;
+            /**
+             * The same number of days before that
+             */
+            before: number;
+        };
+        week: {
+            now: number;
+            /**
+             * The same number of days before that
+             */
+            before: number;
+        };
+        month: {
+            now: number;
+            /**
+             * The same number of days before that
+             */
+            before: number;
+        };
+    };
     accounts: {
         now: number;
         /**
@@ -41,69 +67,82 @@ export type Overview = {
         before: number;
     };
     /**
-     * People who recorded a meeting
+     * Active people in the 1, 7 and 30 days ending on each day
      */
-    active: {
-        now: number;
+    daily: Array<{
+        day: string;
+        day1: number;
+        day7: number;
+        day30: number;
+        meetings: number;
+    }>;
+    /**
+     * How many took each step. null when PostHog can't be read
+     */
+    funnels: {
         /**
-         * The same number of days before that
+         * visited, signed up, recorded, got notes
          */
-        before: number;
-    };
-    meetings: {
-        now: number;
+        overall: Array<number | null>;
         /**
-         * The same number of days before that
+         * started, uploaded, transcribed, notes ready
          */
-        before: number;
+        recording: Array<number>;
+        /**
+         * visited, opened sign-up, started it, signed up
+         */
+        website: Array<number> | null;
+        /**
+         * opened setup, has the extension, connected it, recorded, got notes
+         */
+        setup: Array<number> | null;
+        /**
+         * got notes, opened them, used them, recorded again
+         */
+        notes: Array<number> | null;
+        /**
+         * saw the offer, clicked it, saw the steps, opened AssemblyAI, saved a key
+         */
+        key: Array<number> | null;
     };
+    /**
+     * Active again the next day, then in each week after joining
+     */
+    retention: Array<{
+        /**
+         * First day of the week they joined in
+         */
+        week: string;
+        people: number;
+        returned: Array<{
+            of: number;
+            back: number;
+        }>;
+    }>;
+    /**
+     * What stopped people, most common first
+     */
+    stuck: Array<{
+        event: string;
+        detail: string | null;
+        people: number;
+    }> | null;
+    /**
+     * People with their own AssemblyAI key saved now
+     */
+    savedKeys: number;
     ready: number;
     failed: number;
     /**
      * Median time from upload to notes
      */
     notesSeconds: number | null;
-    daily: Array<{
-        day: string;
-        meetings: number;
-    }>;
-    /**
-     * How far people who signed up in this period have got
-     */
-    newAccounts: {
-        total: number;
-        hasExtension: number | null;
-        connected: number | null;
-        recorded: number;
-        gotNotes: number;
-        openedNotes: number | null;
-        recordedAgain: number;
-    };
-    /**
-     * People with their own AssemblyAI key saved now
-     */
-    savedKeys: number;
     /**
      * null when PostHog is off or can't be read
      */
     website: {
-        visits: {
-            now: number;
-            /**
-             * The same number of days before that
-             */
-            before: number;
-        };
+        visits: number;
         installClicks: number;
-        /**
-         * How many people took each step to adding their own key
-         */
-        keySteps: {
-            offerSeen: number;
-            offerClicked: number;
-            assemblyaiOpened: number;
-            saved: number;
-        };
         sources: Array<{
             source: string | null;
             visits: number;
