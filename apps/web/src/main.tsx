@@ -43,7 +43,8 @@ const reports = config
 // React keeps errors it handles to itself, so they need passing on. Not the API's own answers, such
 // as "Meeting not found": the page shows those, and the server reports its failures itself.
 const onReactError = (err: unknown) => {
-  if (!isApiError(err)) void reports.then((report) => report?.(err));
+  if (isApiError(err)) return;
+  void reports.then((report) => report?.(err));
 };
 
 const router = createRouter({
