@@ -599,13 +599,41 @@ test.describe("things that need attention", () => {
   });
 });
 
-test("everyone else sees no notices", async ({ page, context }) => {
+test("a key is offered from the first day until one is saved", async ({ page, context }) => {
+  const stats = {
+    ...{ totalMeetings: 0, totalDurationMs: 0, meetingsThisWeek: 0, openActionItems: 0 },
+    ...{ processing: 0, usedMs: 0, limitMs: 3_600_000, ownKeyEnd: null as string | null },
+  };
   await fakeApi(context, {
     signedIn: true,
-    meetings: 1,
-    replies: { "/v1/meetings": { items: [meeting()], nextCursor: null } },
+    replies: {
+      "/v1/stats": () => stats,
+      "/v1/meetings": { items: [meeting()], nextCursor: null },
+      "PUT /v1/me/assemblyai-key": (route) => {
+        stats.ownKeyEnd = "3456";
+        return route.fulfill({ status: 204 }).then(() => undefined);
+      },
+    },
   });
+  const offer = page.getByRole("link", { name: /Add your own AssemblyAI key/ });
   await page.goto("/meetings");
+  await expect(page.getByText("Welcome, Maya")).toBeVisible();
+  await expect(offer).toContainText("free to start");
+
+  stats.totalMeetings = 1;
+  await page.reload();
   await expect(page.getByText(meeting().title)).toBeVisible();
-  await expect(page.getByRole("region", { name: "Needs your attention" })).toHaveCount(0);
+  await offer.click();
+  await expect(page).toHaveURL("/settings#assemblyai-key");
+  await page.getByLabel("API key").fill("abcdef123456");
+  await page.getByRole("button", { name: "Save key" }).click();
+  await expect(page.getByText("Saved key ending in 3456")).toBeVisible();
+
+  for (const totalMeetings of [1, 0]) {
+    stats.totalMeetings = totalMeetings;
+    await page.goto("/meetings");
+    await expect(page.getByText(totalMeetings ? meeting().title : "Welcome, Maya")).toBeVisible();
+    await expect(offer).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Needs your attention" })).toHaveCount(0);
+  }
 });

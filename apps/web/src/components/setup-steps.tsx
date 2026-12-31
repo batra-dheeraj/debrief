@@ -14,6 +14,7 @@ import { API_URL } from "@/lib/config";
 import { copyLink, detectDevice } from "@/lib/device";
 import { detectExtension, sendTokenToExtension } from "@/lib/extension-bridge";
 import { InstallGuide } from "./install-guide";
+import { OwnKeyOffer } from "./notices";
 import { PageTitle } from "./page";
 import { PhoneHandoff } from "./phone-handoff";
 
@@ -138,6 +139,7 @@ export function SetupSteps({ title }: { title: string }) {
           <Link to="/meetings">See your meetings</Link>
         </Button>
       ) : null}
+      <OwnKeyOffer stats={stats.data} />
       <p className="text-sm text-muted-foreground">
         Recording laws differ by country and state. Get everyone’s consent before you record.
       </p>

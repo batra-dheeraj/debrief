@@ -17,6 +17,7 @@ import { SettingsSection } from "./settings-section";
 /** Where links to this card point, as in /settings#assemblyai-key. */
 export const OWN_KEY_HASH = "assemblyai-key";
 
+/** AssemblyAI gave new accounts $50 in December 2026, about 215 hours at $0.23 an hour. */
 function KeySteps() {
   return (
     <ol className="list-decimal space-y-2 pl-5 text-sm">
@@ -29,7 +30,8 @@ function KeySteps() {
         >
           Open the AssemblyAI dashboard <ExternalLink className="size-3.5" />
         </a>{" "}
-        and sign up, or sign in. New accounts get free credit.
+        and sign up, or sign in. It’s free to start: new accounts get credit for about 200 hours of
+        recordings.
       </li>
       <li>Find your API key on the dashboard’s home page or under API Keys, and copy it.</li>
       <li>Paste it below and press Save key. We check that it works first.</li>

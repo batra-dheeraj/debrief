@@ -2,7 +2,7 @@ import type { Meeting, MeetingList, Stats } from "@debrief/api-client";
 import { Panel } from "@debrief/ui/components/panel";
 import { type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { ChevronRight, FileText, Loader2, type LucideIcon, Mic } from "lucide-react";
+import { ChevronRight, FileText, KeyRound, Loader2, type LucideIcon, Mic } from "lucide-react";
 import { OWN_KEY_HASH } from "@/components/own-key-card";
 import { CUT_MEETING_ID, cutNotesOpened } from "@/lib/cut-notes";
 import { isProcessing } from "@/lib/format";
@@ -23,10 +23,20 @@ type Notice = {
  * close button: a row leaves once it is dealt with, and the panel leaves with the last one.
  */
 export function Notices({ stats }: { stats?: Stats }) {
-  const notices = [useCutNotes(), outOfTime(stats)].filter((n) => n !== null);
+  const notices = [useCutNotes(), keyNotice(stats)].filter((n) => n !== null);
+  return <NoticePanel label="Needs your attention" notices={notices} />;
+}
+
+/** For new users: the same offer as on the dashboard, below the steps that matter more. */
+export function OwnKeyOffer({ stats }: { stats?: Stats }) {
+  const notice = keyNotice(stats);
+  return <NoticePanel label="Optional" notices={notice ? [notice] : []} />;
+}
+
+function NoticePanel({ label, notices }: { label: string; notices: Notice[] }) {
   if (notices.length === 0) return null;
   return (
-    <Panel role="region" aria-label="Needs your attention">
+    <Panel role="region" aria-label={label}>
       <ul>
         {notices.map((n) => (
           <li key={n.id} className="group">
@@ -67,16 +77,28 @@ function Row({ notice: { icon: Icon, title, detail, to } }: { notice: Notice }) 
   );
 }
 
-/** Only for someone who can't record any more. Nobody else needs to know there is a limit. */
-function outOfTime(stats?: Stats): Notice | null {
-  if (stats?.limitMs == null || stats.usedMs < stats.limitMs || stats.ownKeyEnd) return null;
-  return {
-    id: "out-of-time",
-    title: "You’re out of recording time",
-    detail: "Add your own AssemblyAI key to keep going.",
-    icon: Mic,
-    to: { to: "/settings", hash: OWN_KEY_HASH },
-  };
+/**
+ * Offers a key from day one, so nobody is stopped later. Only someone who can't record any more is
+ * told about the limit.
+ */
+function keyNotice(stats?: Stats): Notice | null {
+  if (stats?.limitMs == null || stats.ownKeyEnd) return null;
+  const to = { to: "/settings", hash: OWN_KEY_HASH } as const;
+  return stats.usedMs < stats.limitMs
+    ? {
+        id: "own-key",
+        title: "Add your own AssemblyAI key",
+        detail: "Optional, and free to start. It keeps you recording without a break.",
+        icon: KeyRound,
+        to,
+      }
+    : {
+        id: "own-key",
+        title: "You’re out of recording time",
+        detail: "Add your own AssemblyAI key to keep going. It’s free to start.",
+        icon: Mic,
+        to,
+      };
 }
 
 /** Says sorry to the one person it happened to, until they have opened the full notes. */
